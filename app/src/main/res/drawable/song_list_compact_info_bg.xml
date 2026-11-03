@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?attr/colorControlHighlight">
+    <item>
+        <layer-list>
+            <item android:id="@id/song_list_stroke">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/white" />
+                    <corners android:radius="10dp" />
+                    <stroke
+                        android:width="2dp"
+                        android:color="@color/card_stroke" />
+                </shape>
+            </item>
+
+            <item
+                android:id="@+id/song_list_genre_stripe"
+                android:width="3dp"
+                android:bottom="12dp"
+                android:gravity="start|fill_vertical"
+                android:start="6dp"
+                android:top="12dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/pop" />
+                    <corners android:radius="1.5dp" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</ripple>
