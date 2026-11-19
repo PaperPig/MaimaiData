@@ -37,7 +37,7 @@
   {
     "title": "Sweets×Sweets",
     "reading": "Sweets Sweets",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Love or Lies",
@@ -46,8 +46,8 @@
   },
   {
     "title": "ネコ日和。",
-    "reading": "ネコヒヨリ",
-    "reviewed_by": "AI"
+    "reading": "ネコビヨリ",
+    "reviewed_by": "Human"
   },
   {
     "title": "虹と太陽",
@@ -56,8 +56,8 @@
   },
   {
     "title": "炭★坑★節",
-    "reading": "タン コウ ブシ",
-    "reviewed_by": "AI"
+    "reading": "タンコウブシ",
+    "reviewed_by": "Human"
   },
   {
     "title": "NIGHT OF FIRE",
@@ -126,8 +126,8 @@
   },
   {
     "title": "ZIGG-ZAGG",
-    "reading": "ZIGG ZAGG",
-    "reviewed_by": "AI"
+    "reading": "ジグザグ",
+    "reviewed_by": "Human"
   },
   {
     "title": "ワールズエンド・ダンスホール",
@@ -146,8 +146,8 @@
   },
   {
     "title": "BaBan!! －甘い罠－",
-    "reading": "BaBan アマいワナ",
-    "reviewed_by": "AI"
+    "reading": "ババン アマいワナ",
+    "reviewed_by": "Human"
   },
   {
     "title": "ジングルベル",
@@ -176,8 +176,8 @@
   },
   {
     "title": "怪盗Rのテーマ",
-    "reading": "カイトウRのテーマ",
-    "reviewed_by": "AI"
+    "reading": "カイトウアールのテーマ",
+    "reviewed_by": "Human"
   },
   {
     "title": "マリアをはげませ",
@@ -191,13 +191,13 @@
   },
   {
     "title": "City Escape: Act1",
-    "reading": "City Escape Act1",
-    "reviewed_by": "AI"
+    "reading": "シティエスケープ Act One",
+    "reviewed_by": "Human"
   },
   {
     "title": "Rooftop Run: Act1",
-    "reading": "Rooftop Run Act1",
-    "reviewed_by": "AI"
+    "reading": "ルーフトップラン Act One",
+    "reviewed_by": "Human"
   },
   {
     "title": "Reach For The Stars",
@@ -236,8 +236,8 @@
   },
   {
     "title": "BAD∞END∞NIGHT",
-    "reading": "BAD END NIGHT",
-    "reviewed_by": "AI"
+    "reading": "バッド エンド ナイト",
+    "reviewed_by": "Human"
   },
   {
     "title": "ロミオとシンデレラ",
@@ -246,13 +246,13 @@
   },
   {
     "title": "Sweetiex2",
-    "reading": "Sweetiex2",
-    "reviewed_by": "AI"
+    "reading": "スウィーティ スウィーティ",
+    "reviewed_by": "Human"
   },
   {
     "title": "腐れ外道とチョコレゐト",
-    "reading": "クサれゲドウとチョコレゐト",
-    "reviewed_by": "AI"
+    "reading": "クサれゲドウとチョコレイト",
+    "reviewed_by": "Human"
   },
   {
     "title": "Quartet Theme [Reborn]",
@@ -271,8 +271,8 @@
   },
   {
     "title": "YA･DA･YO [Reborn]",
-    "reading": "YA DA YO Reborn",
-    "reviewed_by": "AI"
+    "reading": "ヤダヨ Reborn",
+    "reviewed_by": "Human"
   },
   {
     "title": "Space Harrier Main Theme [Reborn]",
@@ -281,8 +281,8 @@
   },
   {
     "title": "DADDY MULK -Groove remix-",
-    "reading": "DADDY MULK",
-    "reviewed_by": "AI"
+    "reading": "DADDY MULK Groove remix",
+    "reviewed_by": "Human"
   },
   {
     "title": "ぴぴぱぷぅ！",
@@ -292,17 +292,17 @@
   {
     "title": "炎歌 -ほむらうた-",
     "reading": "ホムラウタ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "犬日和。",
-    "reading": "イヌヒヨリ",
-    "reviewed_by": "AI"
+    "reading": "イヌビヨリ",
+    "reviewed_by": "Human"
   },
   {
     "title": "ソーラン☆節",
-    "reading": "ソーラン フシ",
-    "reviewed_by": "AI"
+    "reading": "ソーランブシ",
+    "reviewed_by": "Human"
   },
   {
     "title": "デコボコ体操第二",
@@ -382,12 +382,12 @@
   {
     "title": "Sprintrances",
     "reading": "Sprintrances",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Nerverakes",
-    "reading": "Nerverakes",
-    "reviewed_by": "AI"
+    "reading": "ナーヴレイクス",
+    "reviewed_by": "Human"
   },
   {
     "title": "Black Out",
@@ -411,8 +411,8 @@
   },
   {
     "title": "39",
-    "reading": "39",
-    "reviewed_by": "AI"
+    "reading": "サンキュー",
+    "reviewed_by": "Human"
   },
   {
     "title": "地上の戦士",
@@ -431,13 +431,13 @@
   },
   {
     "title": "DO RORO DERODERO ON DO RORO",
-    "reading": "DO RORO DERODERO ON DO RORO",
-    "reviewed_by": "AI"
+    "reading": "ドロロ デロデロ オン ドロロ",
+    "reviewed_by": "Human"
   },
   {
     "title": "泣き虫O'clock",
-    "reading": "ナきムシO'clock",
-    "reviewed_by": "AI"
+    "reading": "ナきムシオクロック",
+    "reviewed_by": "Human"
   },
   {
     "title": "Natural Flow",
@@ -446,13 +446,13 @@
   },
   {
     "title": "maimaiちゃんのテーマ",
-    "reading": "maimaiちゃんのテーマ",
-    "reviewed_by": "AI"
+    "reading": "マイマイちゃんのテーマ",
+    "reviewed_by": "Human"
   },
   {
     "title": "I ♥",
-    "reading": "I LOVE",
-    "reviewed_by": "AI"
+    "reading": "アイラブ",
+    "reviewed_by": "Human"
   },
   {
     "title": "＊ハロー、プラネット。",
@@ -491,8 +491,8 @@
   },
   {
     "title": "SPiCa",
-    "reading": "SPiCa",
-    "reviewed_by": "AI"
+    "reading": "スピカ",
+    "reviewed_by": "Human"
   },
   {
     "title": "セツナトリップ",
@@ -516,8 +516,8 @@
   },
   {
     "title": "Bad Apple!! feat.nomico",
-    "reading": "Bad Apple feat nomico",
-    "reviewed_by": "AI"
+    "reading": "Bad Apple feat のみこ",
+    "reviewed_by": "Human"
   },
   {
     "title": "魔理沙は大変なものを盗んでいきました",
@@ -531,8 +531,8 @@
   },
   {
     "title": "Help me, ERINNNNNN!!（Band ver.）",
-    "reading": "Help me ERINNNNNN Band ver",
-    "reviewed_by": "AI"
+    "reading": "Help me えーりん Band ver",
+    "reviewed_by": "Human"
   },
   {
     "title": "ナイト・オブ・ナイツ",
@@ -571,8 +571,8 @@
   },
   {
     "title": "KONNANじゃないっ！",
-    "reading": "KONNANじゃないっ",
-    "reviewed_by": "AI"
+    "reading": "コンナンじゃないっ",
+    "reviewed_by": "Human"
   },
   {
     "title": "awake",
@@ -602,7 +602,7 @@
   {
     "title": "セガサターン起動音[H.][Remix]",
     "reading": "セガサターンキドウオン H Remix",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "夜咄ディセイブ",
@@ -626,8 +626,8 @@
   },
   {
     "title": "Garakuta Doll Play",
-    "reading": "Garakuta Doll Play",
-    "reviewed_by": "AI"
+    "reading": "ガラクタ Doll Play",
+    "reviewed_by": "Human"
   },
   {
     "title": "Dreampainter",
@@ -657,7 +657,7 @@
   {
     "title": "MYTHOS",
     "reading": "MYTHOS",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "End of Twilight",
@@ -686,8 +686,8 @@
   },
   {
     "title": "System “Z”",
-    "reading": "System Z",
-    "reviewed_by": "AI"
+    "reading": "システム ズィー",
+    "reviewed_by": "Human"
   },
   {
     "title": "Beat of getting entangled",
@@ -706,23 +706,23 @@
   },
   {
     "title": "おても☆Yan",
-    "reading": "おても Yan",
-    "reviewed_by": "AI"
+    "reading": "おてもやん",
+    "reviewed_by": "Human"
   },
   {
     "title": "maiム・maiム feat.週刊少年マガジン",
-    "reading": "maiム maiム feat シュウカンショウネンマガジン",
-    "reviewed_by": "AI"
+    "reading": "マイム マイム feat シュウカンショウネンマガジン",
+    "reviewed_by": "Human"
   },
   {
     "title": "Danza zandA",
     "reading": "Danza zandA",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Backyun! －悪い女－",
-    "reading": "Backyun ワルいオンナ",
-    "reviewed_by": "AI"
+    "reading": "バッキュン ワルいオンナ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Monochrome Rainbow",
@@ -741,8 +741,8 @@
   },
   {
     "title": "Live & Learn",
-    "reading": "リヴアンドラーン",
-    "reviewed_by": "AI"
+    "reading": "リヴ アンド ラーン",
+    "reviewed_by": "Human"
   },
   {
     "title": "Burning Hearts ～炎のANGEL～",
@@ -756,8 +756,8 @@
   },
   {
     "title": "Nyan Cat EX",
-    "reading": "Nyan Cat EX",
-    "reviewed_by": "AI"
+    "reading": "ニャンキャット イーエックス",
+    "reviewed_by": "Human"
   },
   {
     "title": "ぽっぴっぽー",
@@ -766,8 +766,8 @@
   },
   {
     "title": "LUCIA",
-    "reading": "LUCIA",
-    "reviewed_by": "AI"
+    "reading": "ルチア",
+    "reviewed_by": "Human"
   },
   {
     "title": "Death Scythe",
@@ -782,17 +782,17 @@
   {
     "title": "JUMPIN' JUMPIN'",
     "reading": "JUMPIN JUMPIN",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "L'épilogue",
-    "reading": "L'épilogue",
-    "reviewed_by": "AI"
+    "reading": "レピローグ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Save This World νMIX",
-    "reading": "Save This World NUMIX",
-    "reviewed_by": "AI"
+    "reading": "Save This World ニューミックス",
+    "reviewed_by": "Human"
   },
   {
     "title": "Living Universe",
@@ -887,7 +887,7 @@
   {
     "title": "明星ロケット",
     "reading": "アケボシロケット",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "The Great Journey",
@@ -916,8 +916,8 @@
   },
   {
     "title": "ケロ⑨destiny",
-    "reading": "ケロ9destiny",
-    "reviewed_by": "AI"
+    "reading": "ケロキュウdestiny",
+    "reviewed_by": "Human"
   },
   {
     "title": "Endless, Sleepless Night",
@@ -931,8 +931,8 @@
   },
   {
     "title": "Back 2 Back",
-    "reading": "Back 2 Back",
-    "reviewed_by": "AI"
+    "reading": "バックバック",
+    "reviewed_by": "Human"
   },
   {
     "title": "神々の祈り",
@@ -951,13 +951,13 @@
   },
   {
     "title": "ってゐ！ ～えいえんてゐVer～",
-    "reading": "ってゐ えいえんてゐVer",
-    "reviewed_by": "AI"
+    "reading": "ってい えいえんていVer",
+    "reviewed_by": "Human"
   },
   {
     "title": "待チ人ハ来ズ。",
-    "reading": "マチビトハコズ",
-    "reviewed_by": "AI"
+    "reading": "マチビトはコズ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Cosmic Magic Shooter",
@@ -972,7 +972,7 @@
   {
     "title": "M.S.S.Planet",
     "reading": "M S S Planet",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "東方スイーツ！～鬼畜姉妹と受難メイド～",
@@ -1001,18 +1001,18 @@
   },
   {
     "title": "YATTA!",
-    "reading": "YATTA",
-    "reviewed_by": "AI"
+    "reading": "ヤッタ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Jack-the-Ripper◆",
-    "reading": "Jack the Ripper",
-    "reviewed_by": "AI"
+    "reading": "ジャック ザ リッパー",
+    "reviewed_by": "Human"
   },
   {
     "title": "Windy Hill -Zone 1",
-    "reading": "Windy Hill",
-    "reviewed_by": "AI"
+    "reading": "Windy Hill Zone One",
+    "reviewed_by": "Human"
   },
   {
     "title": "コトバ・カラフル",
@@ -1056,8 +1056,8 @@
   },
   {
     "title": "DRAGONLADY",
-    "reading": "DRAGONLADY",
-    "reviewed_by": "AI"
+    "reading": "ドラゴンレディ",
+    "reviewed_by": "Human"
   },
   {
     "title": "二息歩行",
@@ -1066,13 +1066,13 @@
   },
   {
     "title": "ファンタジーゾーン OPA-OPA! -GMT remix-",
-    "reading": "ファンタジーゾーン OPA OPA GMT remix",
-    "reviewed_by": "AI"
+    "reading": "ファンタジーゾーン オパ オパ GMT remix",
+    "reviewed_by": "Human"
   },
   {
     "title": "電車で電車でGO!GO!GO!GC! -GMT remix-",
-    "reading": "デンシャでデンシャでGO GO GO GC GMT remix",
-    "reviewed_by": "AI"
+    "reading": "デンシャでデンシャでゴゴッゴー GC GMT remix",
+    "reviewed_by": "Human"
   },
   {
     "title": "RIDGE RACER STEPS -GMT remix-",
@@ -1081,23 +1081,23 @@
   },
   {
     "title": "リッジでリッジでGO!GO!GO! -GMT mashup-",
-    "reading": "リッジでリッジでGO GO GO GMT mashup",
-    "reviewed_by": "AI"
+    "reading": "リッジでリッジでゴゴッゴー GMT mashup",
+    "reviewed_by": "Human"
   },
   {
     "title": "オパ! オパ! RACER -GMT mashup-",
     "reading": "オパ オパ RACER GMT mashup",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "電車で電車でOPA!OPA!OPA! -GMT mashup-",
-    "reading": "デンシャでデンシャでOPA OPA OPA GMT mashup",
-    "reviewed_by": "AI"
+    "reading": "デンシャでデンシャでオパ オパ オパ GMT mashup",
+    "reviewed_by": "Human"
   },
   {
     "title": "Axeria",
-    "reading": "Axeria",
-    "reviewed_by": "AI"
+    "reading": "アクセリア",
+    "reviewed_by": "Human"
   },
   {
     "title": "ピーマンたべたら",
@@ -1121,13 +1121,13 @@
   },
   {
     "title": "YU-MU",
-    "reading": "YU MU",
-    "reviewed_by": "AI"
+    "reading": "ユーム",
+    "reviewed_by": "Human"
   },
   {
     "title": "物凄い勢いでけーねが物凄いうた",
     "reading": "モノスゴイイキオイでけーねがモノスゴイうた",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "BETTER CHOICE",
@@ -1136,13 +1136,13 @@
   },
   {
     "title": "Oshama Scramble!",
-    "reading": "Oshama Scramble",
-    "reviewed_by": "AI"
+    "reading": "オシャマ Scramble",
+    "reviewed_by": "Human"
   },
   {
     "title": "D✪N’T  ST✪P  R✪CKIN’",
-    "reading": "DON’T STOP ROCKIN",
-    "reviewed_by": "AI"
+    "reading": "ドント ストップ ロッキン",
+    "reviewed_by": "Human"
   },
   {
     "title": "ガラテアの螺旋",
@@ -1151,8 +1151,8 @@
   },
   {
     "title": "oboro",
-    "reading": "oboro",
-    "reviewed_by": "AI"
+    "reading": "オボロ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Dragoon",
@@ -1171,8 +1171,8 @@
   },
   {
     "title": "L9",
-    "reading": "L9",
-    "reviewed_by": "AI"
+    "reading": "エルナイン",
+    "reviewed_by": "Human"
   },
   {
     "title": "planet dancer",
@@ -1181,8 +1181,8 @@
   },
   {
     "title": "Caliburne ～Story of the Legendary sword～",
-    "reading": "Calibu ne Story of the Legendary sword",
-    "reviewed_by": "AI"
+    "reading": "カリバーン ストーリー オブ ザ レジェンダリー ソード",
+    "reviewed_by": "Human"
   },
   {
     "title": "どうしてこうなった",
@@ -1191,8 +1191,8 @@
   },
   {
     "title": "B.B.K.K.B.K.K.",
-    "reading": "B B K K B K K",
-    "reviewed_by": "AI"
+    "reading": "ビービーケーケービーケーケー",
+    "reviewed_by": "Human"
   },
   {
     "title": "おこちゃま戦争",
@@ -1206,13 +1206,13 @@
   },
   {
     "title": "VERTeX",
-    "reading": "VERTeX",
-    "reviewed_by": "AI"
+    "reading": "ウェルテクス",
+    "reviewed_by": "Human"
   },
   {
     "title": "Ignis Danse",
-    "reading": "Ignis Danse",
-    "reviewed_by": "AI"
+    "reading": "イグニス ダンス",
+    "reviewed_by": "Human"
   },
   {
     "title": "Scars of FAUNA",
@@ -1221,13 +1221,13 @@
   },
   {
     "title": "FUJIN Rumble",
-    "reading": "FUJIN Rumble",
-    "reviewed_by": "AI"
+    "reading": "フウジン ランブル",
+    "reviewed_by": "Human"
   },
   {
     "title": "きたさいたま2000",
-    "reading": "きたさいたま2000",
-    "reviewed_by": "AI"
+    "reading": "きたさいたまニセン",
+    "reviewed_by": "Human"
   },
   {
     "title": "FLOWER",
@@ -1251,8 +1251,8 @@
   },
   {
     "title": "赤心性：カマトト荒療治",
-    "reading": "セキシンセイ カマトトアラリョウシ",
-    "reviewed_by": "AI"
+    "reading": "セキシンセイ カマトトアラリョウジ",
+    "reviewed_by": "Human"
   },
   {
     "title": "悪戯",
@@ -1266,8 +1266,8 @@
   },
   {
     "title": "LOL -lots of laugh-",
-    "reading": "LOL lots of laugh",
-    "reviewed_by": "AI"
+    "reading": "エルオーエル ロッツオブラフ",
+    "reviewed_by": "Human"
   },
   {
     "title": "クローバー♣クラブ",
@@ -1311,8 +1311,8 @@
   },
   {
     "title": "welcome to maimai!! with マイマイマー",
-    "reading": "welcome to maimai with マイマイマー",
-    "reviewed_by": "AI"
+    "reading": "welcome to マイマイ with マイマイマー",
+    "reviewed_by": "Human"
   },
   {
     "title": "ストリーミングハート",
@@ -1321,13 +1321,13 @@
   },
   {
     "title": "Change Our MIRAI！",
-    "reading": "Change Our MIRAI",
-    "reviewed_by": "AI"
+    "reading": "Change Our ミライ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Aiolos",
-    "reading": "Aiolos",
-    "reviewed_by": "AI"
+    "reading": "アイオロス",
+    "reviewed_by": "Human"
   },
   {
     "title": "LANCE",
@@ -1337,7 +1337,7 @@
   {
     "title": "橙の幻想郷音頭",
     "reading": "チェンのゲンソウキョウオンド",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "東方妖々夢 ～the maximum moving about～",
@@ -1347,7 +1347,7 @@
   {
     "title": "蒼空に舞え、墨染の桜",
     "reading": "ソラにマえ スミゾメのサクラ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "少女幻葬戦慄曲 ～ Necro Fantasia",
@@ -1356,8 +1356,8 @@
   },
   {
     "title": "Contrapasso -paradiso-",
-    "reading": "Contrapasso paradiso",
-    "reviewed_by": "AI"
+    "reading": "コントラパッソ パラディーゾ",
+    "reviewed_by": "Human"
   },
   {
     "title": "幸せになれる隠しコマンドがあるらしい",
@@ -1366,8 +1366,8 @@
   },
   {
     "title": "フラグメンツ -T.V. maimai edit-",
-    "reading": "フラグメンツ T V maimai edit",
-    "reviewed_by": "AI"
+    "reading": "フラグメンツ T V マイマイ edit",
+    "reviewed_by": "Human"
   },
   {
     "title": "願いを呼ぶ季節",
@@ -1387,17 +1387,17 @@
   {
     "title": "最終鬼畜妹・一部声",
     "reading": "サイシュウキチクイモウト イチブコエ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "GEMINI -M-",
-    "reading": "GEMINI M",
-    "reviewed_by": "AI"
+    "reading": "ジェミニ エム",
+    "reviewed_by": "Human"
   },
   {
     "title": "+♂",
     "reading": "プラスダンシ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "ありふれたせかいせいふく",
@@ -1412,7 +1412,7 @@
   {
     "title": "頓珍漢の宴",
     "reading": "トンチンカンのエン",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Garden Of The Dragon",
@@ -1446,8 +1446,8 @@
   },
   {
     "title": "幾四音-Ixion-",
-    "reading": "イクシオン Ixion",
-    "reviewed_by": "AI"
+    "reading": "イクシオン",
+    "reviewed_by": "Human"
   },
   {
     "title": "閃鋼のブリューナク",
@@ -1461,8 +1461,8 @@
   },
   {
     "title": "7thSense",
-    "reading": "7thSense",
-    "reviewed_by": "AI"
+    "reading": "セブンスセンス",
+    "reviewed_by": "Human"
   },
   {
     "title": "FEEL the BEATS",
@@ -1481,8 +1481,8 @@
   },
   {
     "title": "Jimang Shot",
-    "reading": "Jimang Shot",
-    "reviewed_by": "AI"
+    "reading": "ジマング ショット",
+    "reviewed_by": "Human"
   },
   {
     "title": "儚きもの人間",
@@ -1511,13 +1511,13 @@
   },
   {
     "title": "HIMITSUスパーク",
-    "reading": "HIMITSUスパーク",
-    "reviewed_by": "AI"
+    "reading": "ヒミツ スパーク",
+    "reviewed_by": "Human"
   },
   {
     "title": "Party 4U ”holy nite mix”",
-    "reading": "Party 4U holy nite mix",
-    "reviewed_by": "AI"
+    "reading": "Party フォーユー holy nite mix",
+    "reviewed_by": "Human"
   },
   {
     "title": "囲い無き世は一期の月影",
@@ -1526,13 +1526,13 @@
   },
   {
     "title": "Lividi",
-    "reading": "Lividi",
-    "reviewed_by": "AI"
+    "reading": "リヴィディ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Infantoon Fantasy",
-    "reading": "Infantoon Fantasy",
-    "reviewed_by": "AI"
+    "reading": "インファントゥーン ファンタジー",
+    "reviewed_by": "Human"
   },
   {
     "title": "Jumble Rumble",
@@ -1556,8 +1556,8 @@
   },
   {
     "title": "AMAZING MIGHTYYYY!!!!",
-    "reading": "AMAZING MIGHTYYYY",
-    "reviewed_by": "AI"
+    "reading": "アメイジング マイティー",
+    "reviewed_by": "Human"
   },
   {
     "title": "fake!fake!",
@@ -1591,8 +1591,8 @@
   },
   {
     "title": "StargazeR",
-    "reading": "StargazeR",
-    "reviewed_by": "AI"
+    "reading": "スターゲイザー",
+    "reviewed_by": "Human"
   },
   {
     "title": "だんだん早くなる",
@@ -1676,8 +1676,8 @@
   },
   {
     "title": "Prophesy One",
-    "reading": "Prophesy One",
-    "reviewed_by": "AI"
+    "reading": "プロフェシー ワン",
+    "reviewed_by": "Human"
   },
   {
     "title": "洗脳",
@@ -1696,8 +1696,8 @@
   },
   {
     "title": "色は匂へど散りぬるを",
-    "reading": "イロはニオへどチりぬるを",
-    "reviewed_by": "AI"
+    "reading": "イロはニオえどチりぬるを",
+    "reviewed_by": "Human"
   },
   {
     "title": "月に叢雲華に風",
@@ -1731,8 +1731,8 @@
   },
   {
     "title": "METATRON",
-    "reading": "METATRON",
-    "reviewed_by": "AI"
+    "reading": "メタトロン",
+    "reviewed_by": "Human"
   },
   {
     "title": "終わりなき物語",
@@ -1751,8 +1751,8 @@
   },
   {
     "title": "DETARAME ROCK&ROLL THEORY",
-    "reading": "DETARAME ROCK ROLL THEORY",
-    "reviewed_by": "AI"
+    "reading": "デタラメ ROCK ROLL THEORY",
+    "reviewed_by": "Human"
   },
   {
     "title": "ゴーストルール",
@@ -1767,12 +1767,12 @@
   {
     "title": "GOODMEN",
     "reading": "GOODMEN",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "夜明けまであと３秒",
-    "reading": "ヨアけまであと3ビョウ",
-    "reviewed_by": "AI"
+    "reading": "ヨアケまであとサンビョウ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Last Brave ～ Go to zero",
@@ -1791,8 +1791,8 @@
   },
   {
     "title": "回レ！雪月花",
-    "reading": "マワレ セツゲッカ",
-    "reviewed_by": "AI"
+    "reading": "マワレ セツゲツカ",
+    "reviewed_by": "Human"
   },
   {
     "title": "いっしそう電☆舞舞神拳！",
@@ -1801,8 +1801,8 @@
   },
   {
     "title": "ENJOY POLIS",
-    "reading": "ENJOY POLIS",
-    "reviewed_by": "AI"
+    "reading": "エンジョイポリス",
+    "reviewed_by": "Human"
   },
   {
     "title": "生きてるおばけは生きている",
@@ -1812,12 +1812,12 @@
   {
     "title": "天火明命",
     "reading": "アメノホアカリノミコト",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "HERA",
-    "reading": "HERA",
-    "reviewed_by": "AI"
+    "reading": "ヘラ",
+    "reviewed_by": "Human"
   },
   {
     "title": "分からない",
@@ -1826,13 +1826,13 @@
   },
   {
     "title": "Our Wrenally",
-    "reading": "Our Wrenally",
-    "reviewed_by": "AI"
+    "reading": "アワレナリ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Scream out! -maimai SONIC WASHER Edit-",
-    "reading": "Scream out maimai SONIC WASHER Edit",
-    "reviewed_by": "AI"
+    "reading": "Scream out マイマイ SONIC WASHER Edit",
+    "reviewed_by": "Human"
   },
   {
     "title": "四月の雨",
@@ -1861,13 +1861,13 @@
   },
   {
     "title": "ねぇ、壊れタ人形ハ何処へ棄テらレるノ？",
-    "reading": "ねぇ コワれタニンギョウハドコへステらレるノ",
-    "reviewed_by": "AI"
+    "reading": "ねぇ コワれタニンギョウはドコへステらレるノ",
+    "reviewed_by": "Human"
   },
   {
     "title": "幽闇に目醒めしは",
-    "reading": "ユウヤミにメサめしは",
-    "reviewed_by": "AI"
+    "reading": "ユウヤミにメザめしは",
+    "reviewed_by": "Human"
   },
   {
     "title": "Starlight Vision",
@@ -1876,8 +1876,8 @@
   },
   {
     "title": "Club Ibuki in Break All",
-    "reading": "Club Ibuki in Break All",
-    "reviewed_by": "AI"
+    "reading": "Club イブキ in Break All",
+    "reviewed_by": "Human"
   },
   {
     "title": "Phantasm Brigade",
@@ -1896,13 +1896,13 @@
   },
   {
     "title": "Panopticon",
-    "reading": "Panopticon",
-    "reviewed_by": "AI"
+    "reading": "パノプティコン",
+    "reviewed_by": "Human"
   },
   {
     "title": "Sakura Fubuki",
-    "reading": "Sakura Fubuki",
-    "reviewed_by": "AI"
+    "reading": "サクラ フブキ",
+    "reviewed_by": "Human"
   },
   {
     "title": "conflict",
@@ -1951,8 +1951,8 @@
   },
   {
     "title": "GO BACK 2 YOUR RAVE",
-    "reading": "GO BACK 2 YOUR RAVE",
-    "reviewed_by": "AI"
+    "reading": "GO BACK to YOUR RAVE",
+    "reviewed_by": "Human"
   },
   {
     "title": "天国と地獄 -言ノ葉リンネ-",
@@ -1961,8 +1961,8 @@
   },
   {
     "title": "夢花火",
-    "reading": "ユメハナヒ",
-    "reviewed_by": "AI"
+    "reading": "ユメハナビ",
+    "reviewed_by": "Human"
   },
   {
     "title": "オトヒメモリー☆ウタゲーション",
@@ -1996,8 +1996,8 @@
   },
   {
     "title": "Maxi",
-    "reading": "Maxi",
-    "reviewed_by": "AI"
+    "reading": "マキシ",
+    "reviewed_by": "Human"
   },
   {
     "title": "相思創愛",
@@ -2036,13 +2036,13 @@
   },
   {
     "title": "GET!! 夢&DREAM",
-    "reading": "GET ユメ DREAM",
-    "reviewed_by": "AI"
+    "reading": "ゲット ユメ アンド ドリーム",
+    "reviewed_by": "Human"
   },
   {
     "title": "日本の米は世界一",
-    "reading": "ニホンのコメはセカイイチ",
-    "reviewed_by": "AI"
+    "reading": "ニッポンのコメはセカイイチ",
+    "reviewed_by": "Human"
   },
   {
     "title": "ないせんのうた",
@@ -2131,8 +2131,8 @@
   },
   {
     "title": "チルノのパーフェクトさんすう教室　⑨周年バージョン",
-    "reading": "チルノのパーフェクトさんすうキョウシツ 9シュウネンバージョン",
-    "reviewed_by": "AI"
+    "reading": "チルノのパーフェクトさんすうキョウシツ キュウシュウネンバージョン",
+    "reviewed_by": "Human"
   },
   {
     "title": "デスパレイト",
@@ -2151,8 +2151,8 @@
   },
   {
     "title": "MilK",
-    "reading": "MilK",
-    "reviewed_by": "AI"
+    "reading": "ミルク",
+    "reviewed_by": "Human"
   },
   {
     "title": "咲キ誇レ常世ノ華",
@@ -2172,7 +2172,7 @@
   {
     "title": "好き！雪！本気マジック",
     "reading": "スき ユキ マジマジック",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "スターナイトスノウ",
@@ -2261,8 +2261,8 @@
   },
   {
     "title": "天狗の落とし文 feat. ｙｔｒ",
-    "reading": "テングのオトシブミ feat ytr",
-    "reviewed_by": "AI"
+    "reading": "テングのオトシブミ feat ゆとり",
+    "reviewed_by": "Human"
   },
   {
     "title": "疾走あんさんぶる",
@@ -2286,8 +2286,8 @@
   },
   {
     "title": "Mare Maris",
-    "reading": "Mare Maris",
-    "reviewed_by": "AI"
+    "reading": "マレ マリス",
+    "reviewed_by": "Human"
   },
   {
     "title": "シャルル",
@@ -2311,8 +2311,8 @@
   },
   {
     "title": "REVIVER オルタンシア・サーガ -蒼の騎士団- オリジナルVer.",
-    "reading": "REVIVER オルタンシア サーガ アオのキシダン オリジナルVer",
-    "reviewed_by": "AI"
+    "reading": "リヴァイバー オルタンシア サーガ アオのキシダン オリジナルVer",
+    "reviewed_by": "Human"
   },
   {
     "title": "拝啓ドッペルゲンガー",
@@ -2346,13 +2346,13 @@
   },
   {
     "title": "Bang Babang Bang!!!",
-    "reading": "Bang Babang Bang",
-    "reviewed_by": "AI"
+    "reading": "バン ババン バン",
+    "reviewed_by": "Human"
   },
   {
     "title": "Tic Tac DREAMIN’",
     "reading": "Tic Tac DREAMIN",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "SPICY SWINGY STYLE",
@@ -2361,8 +2361,8 @@
   },
   {
     "title": "砂の惑星 feat. HATSUNE MIKU",
-    "reading": "スナのワクセイ feat HATSUNE MIKU",
-    "reviewed_by": "AI"
+    "reading": "スナのワクセイ feat ハツネミク",
+    "reviewed_by": "Human"
   },
   {
     "title": "アンノウン・マザーグース",
@@ -2392,7 +2392,7 @@
   {
     "title": "Session High⤴",
     "reading": "Session High",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "World Vanquisher",
@@ -2401,8 +2401,8 @@
   },
   {
     "title": "FestivaLight",
-    "reading": "FestivaLight",
-    "reviewed_by": "AI"
+    "reading": "フェスティバライト",
+    "reviewed_by": "Human"
   },
   {
     "title": "Brain Power",
@@ -2417,7 +2417,7 @@
   {
     "title": "ULTRA B+K",
     "reading": "ウルトラ ベース キック",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "インビジブル",
@@ -2436,8 +2436,8 @@
   },
   {
     "title": "larva",
-    "reading": "larva",
-    "reviewed_by": "AI"
+    "reading": "ラーバ",
+    "reviewed_by": "Human"
   },
   {
     "title": "えれくとりっく・えんじぇぅ",
@@ -2456,7 +2456,7 @@
   },
   {
     "title": "ガチャガチャきゅ～と・ふぃぎゅ@メイト",
-    "reading": "ガチャガチャきゅ と ふぃぎゅアットメイト",
+    "reading": "ガチャガチャきゅーと ふぃぎゅアットメイト",
     "reviewed_by": "Human"
   },
   {
@@ -2476,8 +2476,8 @@
   },
   {
     "title": "Xevel",
-    "reading": "Xevel",
-    "reviewed_by": "AI"
+    "reading": "ゼヴェル",
+    "reviewed_by": "Human"
   },
   {
     "title": "INFINITE WORLD",
@@ -2491,8 +2491,8 @@
   },
   {
     "title": "Ragnarok",
-    "reading": "Ragnarok",
-    "reviewed_by": "AI"
+    "reading": "ラグナロク",
+    "reviewed_by": "Human"
   },
   {
     "title": "このふざけた素晴らしき世界は、僕の為にある",
@@ -2501,8 +2501,8 @@
   },
   {
     "title": "このピアノでお前を8759632145回ぶん殴る",
-    "reading": "このピアノでおマエを8759632145カイぶんナグる",
-    "reviewed_by": "AI"
+    "reading": "このピアノでおマエをハチジュウナナオクゴセンキュウヒャクロクジュウサンマンニセンヒャクヨンジュウゴカイぶんナグる",
+    "reviewed_by": "Human"
   },
   {
     "title": "はやくそれになりたい！",
@@ -2521,8 +2521,8 @@
   },
   {
     "title": "アマノジャクリバース feat. ｙｔｒ",
-    "reading": "アマノジャクリバース feat ytr",
-    "reviewed_by": "AI"
+    "reading": "アマノジャクリバース feat ゆとり",
+    "reviewed_by": "Human"
   },
   {
     "title": "進捗どうですか？",
@@ -2551,8 +2551,8 @@
   },
   {
     "title": "FREEDOM DiVE (tpz Overcute Remix)",
-    "reading": "FREEDOM DiVE tpz Overcute Remix",
-    "reviewed_by": "AI"
+    "reading": "FREEDOM DiVE トパゾ Overcute Remix",
+    "reviewed_by": "Human"
   },
   {
     "title": "SILENT BLUE",
@@ -2576,18 +2576,18 @@
   },
   {
     "title": "Conquista Ciela",
-    "reading": "Conquista Ciela",
-    "reviewed_by": "AI"
+    "reading": "コンキスタ シエラ",
+    "reviewed_by": "Human"
   },
   {
     "title": "怒槌",
     "reading": "イカヅチ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Seyana. ～何でも言うことを聞いてくれるアカネチャン～",
-    "reading": "Seyana ナンでもイうことをキいてくれるアカネチャン",
-    "reviewed_by": "AI"
+    "reading": "セヤナ ナンでもイうことをキいてくれるアカネチャン",
+    "reviewed_by": "Human"
   },
   {
     "title": "おねがいダーリン",
@@ -2601,8 +2601,8 @@
   },
   {
     "title": "ネ！コ！",
-    "reading": "ネ コ",
-    "reviewed_by": "AI"
+    "reading": "ネコ",
+    "reviewed_by": "Human"
   },
   {
     "title": "ロールプレイングゲーム",
@@ -2641,8 +2641,8 @@
   },
   {
     "title": "QZKago Requiem",
-    "reading": "QZKago Requiem",
-    "reviewed_by": "AI"
+    "reading": "クズカゴ レクイエム",
+    "reviewed_by": "Human"
   },
   {
     "title": "EVERGREEN",
@@ -2652,7 +2652,7 @@
   {
     "title": "金の聖夜霜雪に朽ちて",
     "reading": "コガネノセイヤソウセツニクチテ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "不思議の国のクリスマス",
@@ -2661,8 +2661,8 @@
   },
   {
     "title": "Schwarzschild",
-    "reading": "Schwarzschild",
-    "reviewed_by": "AI"
+    "reading": "シュヴァルツシルト",
+    "reviewed_by": "Human"
   },
   {
     "title": "Magical Sound Shower",
@@ -2701,13 +2701,13 @@
   },
   {
     "title": "Alea jacta est!",
-    "reading": "Alea jacta est",
-    "reviewed_by": "AI"
+    "reading": "アーレア ヤクタ エスト",
+    "reviewed_by": "Human"
   },
   {
     "title": "L4TS:2018 (feat. あひる & KTA)",
-    "reading": "L4TS 2018 feat あひる and KTA",
-    "reviewed_by": "AI"
+    "reading": "L4TS 2018 feat あひる and ケイタ",
+    "reviewed_by": "Human"
   },
   {
     "title": "クレイジークレイジーダンサーズ",
@@ -2716,8 +2716,8 @@
   },
   {
     "title": "【東方ニコカラ】秘神マターラ feat.魂音泉【IOSYS】",
-    "reading": "トウホウニコカラ ヒシンマターラ feat タマオンセン IOSYS",
-    "reviewed_by": "AI"
+    "reading": "トウホウニコカラ ヒシンマターラ feat タマオンセン イオシス",
+    "reviewed_by": "Human"
   },
   {
     "title": "隠然",
@@ -2726,18 +2726,18 @@
   },
   {
     "title": "White Traveling Girl",
-    "reading": "White Travering Girl",
-    "reviewed_by": "AI"
+    "reading": "White Traveling Girl",
+    "reviewed_by": "Human"
   },
   {
     "title": "FFT",
-    "reading": "FFT",
-    "reviewed_by": "AI"
+    "reading": "エフエフティー",
+    "reviewed_by": "Human"
   },
   {
     "title": "-OutsideR:RequieM-",
-    "reading": "OutsideR RequieM",
-    "reviewed_by": "AI"
+    "reading": "Outsider Requiem",
+    "reviewed_by": "Human"
   },
   {
     "title": "イロトリドリのメロディ",
@@ -2747,12 +2747,12 @@
   {
     "title": "奏者はただ背中と提琴で語るのみ",
     "reading": "ソウシャはただセナカとバイオリンでカタるのみ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "雷切-RAIKIRI-",
-    "reading": "ライキリ RAIKIRI",
-    "reviewed_by": "AI"
+    "reading": "ライキリ",
+    "reviewed_by": "Human"
   },
   {
     "title": "キミとボクのミライ",
@@ -2781,13 +2781,13 @@
   },
   {
     "title": "the EmpErroR",
-    "reading": "the EmpErroR",
-    "reviewed_by": "AI"
+    "reading": "ジ エンペラー",
+    "reviewed_by": "Human"
   },
   {
     "title": "PANDORA PARADOXXX",
-    "reading": "PANDORA PARADOXXX",
-    "reviewed_by": "AI"
+    "reading": "パンドラ パラドックス",
+    "reviewed_by": "Human"
   },
   {
     "title": "Believe the Rainbow",
@@ -2801,18 +2801,18 @@
   },
   {
     "title": "Altale",
-    "reading": "Altale",
-    "reviewed_by": "AI"
+    "reading": "アルテール",
+    "reviewed_by": "Human"
   },
   {
     "title": "最終鬼畜妹フランドール・S",
-    "reading": "サイシュウキチクイモウトフランドール S",
-    "reviewed_by": "AI"
+    "reading": "サイシュウキチクイモウトフランドール スカーレット",
+    "reviewed_by": "Human"
   },
   {
     "title": "ネクロファンタジア～Arr.Demetori",
-    "reading": "ネクロファンタジア Arr Demetori",
-    "reviewed_by": "AI"
+    "reading": "ネクロファンタジア アレンジ デメトリ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Imperishable Night 2006 (2016 Refine)",
@@ -2846,18 +2846,18 @@
   },
   {
     "title": "Kattobi KEIKYU Rider",
-    "reading": "Kattobi KEIKYU Rider",
-    "reviewed_by": "AI"
+    "reading": "カットビ ケイキュウ ライダー",
+    "reviewed_by": "Human"
   },
   {
     "title": "B.M.S.",
     "reading": "B M S",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "TiamaT:F minor",
-    "reading": "TiamaT F minor",
-    "reviewed_by": "AI"
+    "reading": "ティアマト エフ マイナー",
+    "reviewed_by": "Human"
   },
   {
     "title": "前前前世",
@@ -2871,8 +2871,8 @@
   },
   {
     "title": "Destr0yer",
-    "reading": "Destr0yer",
-    "reviewed_by": "AI"
+    "reading": "デストロイヤー",
+    "reviewed_by": "Human"
   },
   {
     "title": "サンバランド",
@@ -2881,8 +2881,8 @@
   },
   {
     "title": "Halcyon",
-    "reading": "Halcyon",
-    "reviewed_by": "AI"
+    "reading": "ハルシオン",
+    "reviewed_by": "Human"
   },
   {
     "title": "渦状銀河のシンフォニエッタ",
@@ -2896,8 +2896,8 @@
   },
   {
     "title": "VIIIbit Explorer",
-    "reading": "VIIIbit Explorer",
-    "reviewed_by": "AI"
+    "reading": "ビビット エクスプローラー",
+    "reviewed_by": "Human"
   },
   {
     "title": "華の集落、秋のお届け",
@@ -2912,7 +2912,7 @@
   {
     "title": "プリズム△▽リズム",
     "reading": "プリズム リズム",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "AFTER PANDORA",
@@ -2931,13 +2931,13 @@
   },
   {
     "title": "でらっくmaimai♪てんてこまい!",
-    "reading": "でらっくmaimai てんてこまい",
-    "reviewed_by": "AI"
+    "reading": "でらっくマイマイ てんてこまい",
+    "reviewed_by": "Human"
   },
   {
     "title": "MAXRAGE",
     "reading": "MAXRAGE",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "バーチャルダム　ネーション",
@@ -2946,8 +2946,8 @@
   },
   {
     "title": "P-qoq",
-    "reading": "P qoq",
-    "reviewed_by": "AI"
+    "reading": "ピーコック",
+    "reviewed_by": "Human"
   },
   {
     "title": "超常マイマイン",
@@ -2962,12 +2962,12 @@
   {
     "title": "STEREOSCAPE",
     "reading": "STEREOSCAPE",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "STARTLINER",
-    "reading": "STARTLINER",
-    "reviewed_by": "AI"
+    "reading": "スタートライナー",
+    "reviewed_by": "Human"
   },
   {
     "title": "♡マイマイマイラブ♡",
@@ -2977,17 +2977,17 @@
   {
     "title": "一か罰",
     "reading": "イチかバチ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "キリキリ舞Mine",
-    "reading": "キリキリマイMine",
-    "reviewed_by": "AI"
+    "reading": "キリキリマイマイン",
+    "reviewed_by": "Human"
   },
   {
     "title": "福宿音屋魂音泉",
     "reading": "フクヤドルオトヤタマオンセン",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Now or Never",
@@ -3007,7 +3007,7 @@
   {
     "title": "TwisteD! XD",
     "reading": "TwisteD",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Blows Up Everything",
@@ -3021,18 +3021,18 @@
   },
   {
     "title": "管弦楽組曲 第3番 ニ長調「第2曲（G線上のアリア）」BWV.1068-2",
-    "reading": "カンゲンガククミキョク ダイ3バン ニチョウチョウ ダイ2キョク Gセンジョウのアリア BWV 1068 2",
-    "reviewed_by": "AI"
+    "reading": "カンゲンガククミキョク ダイサンバン ニチョウチョウ ダイニキョク Gセンジョウのアリア BWV 1068 2",
+    "reviewed_by": "Human"
   },
   {
     "title": "TEmPTaTiON",
-    "reading": "TEmPTaTiON",
-    "reviewed_by": "AI"
+    "reading": "テンプテーション",
+    "reviewed_by": "Human"
   },
   {
     "title": "アポカリプスに反逆の焔を焚べろ",
     "reading": "アポカリプスにハンギャクのホノオをクべろ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "玩具狂奏曲 -終焉-",
@@ -3041,13 +3041,13 @@
   },
   {
     "title": "Titania",
-    "reading": "Titania",
-    "reviewed_by": "AI"
+    "reading": "ティターニア",
+    "reviewed_by": "Human"
   },
   {
     "title": "BOKUTO",
     "reading": "BOKUTO",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "立川浄穢捕物帳",
@@ -3091,8 +3091,8 @@
   },
   {
     "title": "Bad Apple!! feat.nomico (REDALiCE Remix)",
-    "reading": "Bad Apple feat nomico REDALiCE Remix",
-    "reviewed_by": "AI"
+    "reading": "Bad Apple feat のみこ レッドアリス Remix",
+    "reviewed_by": "Human"
   },
   {
     "title": "Strobe♡Girl",
@@ -3131,8 +3131,8 @@
   },
   {
     "title": "Yakumo >>JOINT STRUGGLE (2019 Update)",
-    "reading": "Yakumo JOINT STRUGGLE 2019 Update",
-    "reviewed_by": "AI"
+    "reading": "ヤクモ JOINT STRUGGLE 2019 Update",
+    "reviewed_by": "Human"
   },
   {
     "title": "げきオコスティックファイナリアリティぷんぷんマスタースパーク",
@@ -3141,8 +3141,8 @@
   },
   {
     "title": "CocktaiL",
-    "reading": "CocktaiL",
-    "reviewed_by": "AI"
+    "reading": "Cocktail",
+    "reviewed_by": "Human"
   },
   {
     "title": "太陽系デスコ",
@@ -3197,12 +3197,12 @@
   {
     "title": "幾望の月",
     "reading": "キボウノツキ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "39みゅーじっく！",
-    "reading": "39みゅーじっく",
-    "reviewed_by": "AI"
+    "reading": "サンキューみゅーじっく",
+    "reviewed_by": "Human"
   },
   {
     "title": "STEEL TRANSONIC",
@@ -3226,8 +3226,8 @@
   },
   {
     "title": "UniTas",
-    "reading": "UniTas",
-    "reviewed_by": "AI"
+    "reading": "ユニタス",
+    "reviewed_by": "Human"
   },
   {
     "title": "ここからはじまるプロローグ。",
@@ -3241,8 +3241,8 @@
   },
   {
     "title": "モ°ルモ°ル",
-    "reading": "モ°ルモ°ル",
-    "reviewed_by": "AI"
+    "reading": "モルモル",
+    "reviewed_by": "Human"
   },
   {
     "title": "ブレインジャックシンドローム",
@@ -3256,8 +3256,8 @@
   },
   {
     "title": "Ututu",
-    "reading": "Ututu",
-    "reviewed_by": "AI"
+    "reading": "ウツツ",
+    "reviewed_by": "Human"
   },
   {
     "title": "シエルブルーマルシェ",
@@ -3266,13 +3266,13 @@
   },
   {
     "title": "GRÄNDIR",
-    "reading": "GRÄNDIR",
-    "reviewed_by": "AI"
+    "reading": "グレンディール",
+    "reviewed_by": "Human"
   },
   {
     "title": "封焔の135秒",
-    "reading": "フウエンの135ビョウ",
-    "reviewed_by": "AI"
+    "reading": "フウエンのヒャクサンジュウゴビョウ",
+    "reviewed_by": "Human"
   },
   {
     "title": "ヤミツキ",
@@ -3286,23 +3286,23 @@
   },
   {
     "title": "Valsqotch",
-    "reading": "Valsqotch",
-    "reviewed_by": "AI"
+    "reading": "ヴァルスコッチ",
+    "reviewed_by": "Human"
   },
   {
     "title": "最強 the サマータイム!!!!!",
     "reading": "サイキョウ the サマータイム",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "UTAKATA",
-    "reading": "UTAKATA",
-    "reviewed_by": "AI"
+    "reading": "ウタカタ",
+    "reviewed_by": "Human"
   },
   {
     "title": "タテマエと本心の大乱闘",
-    "reading": "タテマエとホンシンのタイラントウ",
-    "reviewed_by": "AI"
+    "reading": "タテマエとホンシンのダイラントウ",
+    "reviewed_by": "Human"
   },
   {
     "title": "はちみつアドベンチャー",
@@ -3376,8 +3376,8 @@
   },
   {
     "title": "アスヘノBRAVE",
-    "reading": "アスヘノBRAVE",
-    "reviewed_by": "AI"
+    "reading": "アスへのBRAVE",
+    "reviewed_by": "Human"
   },
   {
     "title": "深海シティアンダーグラウンド",
@@ -3431,18 +3431,18 @@
   },
   {
     "title": "energy trixxx",
-    "reading": "energy trixxx",
-    "reviewed_by": "AI"
+    "reading": "エナジー トリックス",
+    "reviewed_by": "Human"
   },
   {
     "title": "NULCTRL",
-    "reading": "NULCTRL",
-    "reviewed_by": "AI"
+    "reading": "ヌルコントロール",
+    "reviewed_by": "Human"
   },
   {
     "title": "アトロポスと最果の探究者",
     "reading": "アトロポスとサイハテのタンキュウシャ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Entrance",
@@ -3451,23 +3451,23 @@
   },
   {
     "title": "Lunar Mare",
-    "reading": "Lunar Mare",
-    "reviewed_by": "AI"
+    "reading": "ルナマーレ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Saika",
-    "reading": "Saika",
-    "reviewed_by": "AI"
+    "reading": "サイカ",
+    "reviewed_by": "Human"
   },
   {
     "title": "CHAOS",
-    "reading": "CHAOS",
-    "reviewed_by": "AI"
+    "reading": "カオス",
+    "reviewed_by": "Human"
   },
   {
     "title": "Maboroshi",
-    "reading": "Maboroshi",
-    "reviewed_by": "AI"
+    "reading": "マボロシ",
+    "reviewed_by": "Human"
   },
   {
     "title": "ウマイネームイズうまみちゃん",
@@ -3481,8 +3481,8 @@
   },
   {
     "title": "Boys O’Clock",
-    "reading": "Boys O’Clock",
-    "reviewed_by": "AI"
+    "reading": "ボーイズオクロック",
+    "reviewed_by": "Human"
   },
   {
     "title": "居並ぶ穀物と溜息まじりの運送屋",
@@ -3492,7 +3492,7 @@
   {
     "title": "ARAIS",
     "reading": "ARAIS",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "マイオドレ！舞舞タイム",
@@ -3501,13 +3501,13 @@
   },
   {
     "title": "Aetheric Energy",
-    "reading": "Aetheric Energy",
-    "reviewed_by": "AI"
+    "reading": "エーテリック エナジー",
+    "reviewed_by": "Human"
   },
   {
     "title": "Komplexe",
-    "reading": "Komplexe",
-    "reviewed_by": "AI"
+    "reading": "コンプレクセ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Beautiful Future",
@@ -3541,8 +3541,8 @@
   },
   {
     "title": "Regulus",
-    "reading": "Regulus",
-    "reviewed_by": "AI"
+    "reading": "レグルス",
+    "reviewed_by": "Human"
   },
   {
     "title": "ワンダーシャッフェンの法則",
@@ -3571,8 +3571,8 @@
   },
   {
     "title": "YURUSHITE",
-    "reading": "YURUSHITE",
-    "reviewed_by": "AI"
+    "reading": "ユルシテ",
+    "reviewed_by": "Human"
   },
   {
     "title": "ポケットからぬりつぶせ！",
@@ -3592,7 +3592,7 @@
   {
     "title": "宛城、炎上！！",
     "reading": "エンジョウ エンジョウ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Climax",
@@ -3611,8 +3611,8 @@
   },
   {
     "title": "Virtual to LIVE",
-    "reading": "Virtual to LIVE",
-    "reviewed_by": "AI"
+    "reading": "バーチャル トゥ ライブ",
+    "reviewed_by": "Human"
   },
   {
     "title": "命に嫌われている",
@@ -3647,7 +3647,7 @@
   {
     "title": "明星ギャラクティカ",
     "reading": "ミョウジョウギャラクティカ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "絶対にチョコミントを食べるアオイチャン",
@@ -3687,7 +3687,7 @@
   {
     "title": "絡繰りドール",
     "reading": "カラクリドール",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "物凄いヴァイブスで魔理沙が物凄いラップ",
@@ -3706,8 +3706,8 @@
   },
   {
     "title": "BATTLE NO.1",
-    "reading": "BATTLE NO 1",
-    "reviewed_by": "AI"
+    "reading": "バトルナンバーワン",
+    "reviewed_by": "Human"
   },
   {
     "title": "Ether Strike",
@@ -3716,8 +3716,8 @@
   },
   {
     "title": "Cyaegha",
-    "reading": "Cyaegha",
-    "reviewed_by": "AI"
+    "reading": "シアエガ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Grievous Lady",
@@ -3726,8 +3726,8 @@
   },
   {
     "title": "c.s.q.n.",
-    "reading": "c s q n",
-    "reviewed_by": "AI"
+    "reading": "シー エス キュー エヌ",
+    "reviewed_by": "Human"
   },
   {
     "title": "カラッポ・ノンフィクション",
@@ -3736,8 +3736,8 @@
   },
   {
     "title": "emomomo",
-    "reading": "emomomo",
-    "reviewed_by": "AI"
+    "reading": "エモモモ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Arty Party",
@@ -3746,18 +3746,18 @@
   },
   {
     "title": "Jörqer",
-    "reading": "Jörqer",
-    "reviewed_by": "AI"
+    "reading": "ジョーカー",
+    "reviewed_by": "Human"
   },
   {
     "title": "Sqlupp (Camellia's \"Sqleipd*Hiytex\" Remix)",
-    "reading": "Sqlupp Camellia' Remix",
-    "reviewed_by": "AI"
+    "reading": "Sqlupp Camellia's Sqleipd Hiytex Remix",
+    "reviewed_by": "Human"
   },
   {
     "title": "felys -final remix-",
-    "reading": "felys final remix",
-    "reviewed_by": "AI"
+    "reading": "フェリス final remix",
+    "reviewed_by": "Human"
   },
   {
     "title": "自傷無色",
@@ -3772,12 +3772,12 @@
   {
     "title": "≠彡\"/了→",
     "reading": "キミツアー",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "BREaK! BREaK! BREaK!",
-    "reading": "BREaK BREaK BREaK",
-    "reviewed_by": "AI"
+    "reading": "BREAK BREAK BREAK",
+    "reviewed_by": "Human"
   },
   {
     "title": "Heavenly Blast",
@@ -3786,13 +3786,13 @@
   },
   {
     "title": "Paradisoda",
-    "reading": "Paradisoda",
-    "reviewed_by": "AI"
+    "reading": "パラダイソーダ",
+    "reviewed_by": "Human"
   },
   {
     "title": "VANTABLACK RAVER",
-    "reading": "VANTABLACK RAVER",
-    "reviewed_by": "AI"
+    "reading": "ベンタブラック レイバー",
+    "reviewed_by": "Human"
   },
   {
     "title": "時計の国のジェミニ",
@@ -3801,8 +3801,8 @@
   },
   {
     "title": "Xenovcipher",
-    "reading": "Xenovcipher",
-    "reviewed_by": "AI"
+    "reading": "ゼノサイファー",
+    "reviewed_by": "Human"
   },
   {
     "title": "星めぐり、果ての君へ。",
@@ -3851,8 +3851,8 @@
   },
   {
     "title": "AMABIE",
-    "reading": "AMABIE",
-    "reviewed_by": "AI"
+    "reading": "アマビエ",
+    "reviewed_by": "Human"
   },
   {
     "title": "オーケー？　オーライ！",
@@ -3866,8 +3866,8 @@
   },
   {
     "title": "単一指向性オーバーブルーム",
-    "reading": "タンイツシコウセイオウバーブルーム",
-    "reviewed_by": "AI"
+    "reading": "タンイツシコウセイオーバーブルーム",
+    "reviewed_by": "Human"
   },
   {
     "title": "みなえをチェック！",
@@ -3881,8 +3881,8 @@
   },
   {
     "title": "BOUNCE & DANCE",
-    "reading": "BOUNCE DANCE",
-    "reviewed_by": "AI"
+    "reading": "バウンス アンド ダンス",
+    "reviewed_by": "Human"
   },
   {
     "title": "Kiss Me Kiss",
@@ -3956,8 +3956,8 @@
   },
   {
     "title": "猫猫的宇宙論",
-    "reading": "ニャーニャーテキウチュウロン",
-    "reviewed_by": "AI"
+    "reading": "ニャンニャンテキウチュウロン",
+    "reviewed_by": "Human"
   },
   {
     "title": "ラットが死んだnew words",
@@ -3996,8 +3996,8 @@
   },
   {
     "title": "今、誰が為のかがり火へ",
-    "reading": "イマ ダレがタメのかがりヒへ",
-    "reviewed_by": "AI"
+    "reading": "イマ タがタメのかがりビへ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Melody！",
@@ -4021,8 +4021,8 @@
   },
   {
     "title": "Re：End of a Dream",
-    "reading": "Re End of a Dream",
-    "reviewed_by": "AI"
+    "reading": "リー エンド オブ ア ドリーム",
+    "reviewed_by": "Human"
   },
   {
     "title": "もぺもぺ",
@@ -4036,8 +4036,8 @@
   },
   {
     "title": "CO5M1C R4ILR0AD",
-    "reading": "COSMIC RAILROAD",
-    "reviewed_by": "AI"
+    "reading": "コズミックレールロード",
+    "reviewed_by": "Human"
   },
   {
     "title": "MAKE IT FUNKY NOW",
@@ -4061,13 +4061,13 @@
   },
   {
     "title": "ベースラインやってる？笑",
-    "reading": "ベースラインやってる ワライ",
-    "reviewed_by": "AI"
+    "reading": "ベースラインやってる ワラ",
+    "reviewed_by": "Human"
   },
   {
     "title": "ALiVE",
-    "reading": "ALiVE",
-    "reviewed_by": "AI"
+    "reading": "ALIVE",
+    "reviewed_by": "Human"
   },
   {
     "title": "ヒミツCULT",
@@ -4101,8 +4101,8 @@
   },
   {
     "title": "噛み係",
-    "reading": "カみカカリ",
-    "reviewed_by": "AI"
+    "reading": "カみガカリ",
+    "reviewed_by": "Human"
   },
   {
     "title": "トリアージ",
@@ -4111,13 +4111,13 @@
   },
   {
     "title": "NAGAREBOSHI☆ROCKET",
-    "reading": "NAGAREBOSHI ROCKET",
-    "reviewed_by": "AI"
+    "reading": "ナガレボシ ロケット",
+    "reviewed_by": "Human"
   },
   {
     "title": "U&iVERSE -銀河鸞翔-",
     "reading": "UNIVERSE ギンガランショウ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "BLACK SWAN",
@@ -4136,8 +4136,8 @@
   },
   {
     "title": "Alcyone",
-    "reading": "Alcyone",
-    "reviewed_by": "AI"
+    "reading": "アルキオネ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Raven Emperor",
@@ -4146,8 +4146,8 @@
   },
   {
     "title": "Yorugao",
-    "reading": "Yorugao",
-    "reviewed_by": "AI"
+    "reading": "ヨルガオ",
+    "reviewed_by": "Human"
   },
   {
     "title": "ヨミビトシラズ",
@@ -4162,12 +4162,12 @@
   {
     "title": "Trick tear",
     "reading": "Trick tear",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "躯樹の墓守",
     "reading": "ムクロジュノハカモリ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "ぱくぱく☆がーる",
@@ -4181,13 +4181,13 @@
   },
   {
     "title": "LiftOff",
-    "reading": "LiftOff",
-    "reviewed_by": "AI"
+    "reading": "Lift Off",
+    "reviewed_by": "Human"
   },
   {
     "title": "Falsum Atlantis.",
-    "reading": "Falsum Atlantis",
-    "reviewed_by": "AI"
+    "reading": "ファルスム アトランティス",
+    "reviewed_by": "Human"
   },
   {
     "title": "We Are Us",
@@ -4246,8 +4246,8 @@
   },
   {
     "title": "MOBILYS",
-    "reading": "MOBILYS",
-    "reviewed_by": "AI"
+    "reading": "モビリス",
+    "reviewed_by": "Human"
   },
   {
     "title": "ドラゴンエネルギー",
@@ -4266,8 +4266,8 @@
   },
   {
     "title": "紅星ミゼラブル～廃憶編",
-    "reading": "アカホシミゼラブル ハイオクヘン",
-    "reviewed_by": "AI"
+    "reading": "アカボシミゼラブル ハイオクヘン",
+    "reviewed_by": "Human"
   },
   {
     "title": "幻想に咲いた花",
@@ -4317,7 +4317,7 @@
   {
     "title": "春嵐",
     "reading": "シュンラン",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "ラグトレイン",
@@ -4326,8 +4326,8 @@
   },
   {
     "title": "なだめスかし Negotiation（TVsize）",
-    "reading": "なだめスかし Negotiation TVsize",
-    "reviewed_by": "AI"
+    "reading": "なだめスかし Negotiation テレビサイズ",
+    "reviewed_by": "Human"
   },
   {
     "title": "インドア系ならトラックメイカー",
@@ -4351,8 +4351,8 @@
   },
   {
     "title": "響け！CHIREI MY WAY!",
-    "reading": "ヒビけ CHIREI MY WAY",
-    "reviewed_by": "AI"
+    "reading": "ヒビけ チレイ MY WAY",
+    "reviewed_by": "Human"
   },
   {
     "title": "神々が恋した幻想郷",
@@ -4361,8 +4361,8 @@
   },
   {
     "title": "Lia=Fail",
-    "reading": "Lia Fail",
-    "reviewed_by": "AI"
+    "reading": "リア ファル",
+    "reviewed_by": "Human"
   },
   {
     "title": "アンビバレンス",
@@ -4381,8 +4381,8 @@
   },
   {
     "title": "needLe",
-    "reading": "needLe",
-    "reviewed_by": "AI"
+    "reading": "ニードル",
+    "reviewed_by": "Human"
   },
   {
     "title": "ヒステリックナイトガール",
@@ -4391,8 +4391,8 @@
   },
   {
     "title": "GIGANTØMAKHIA",
-    "reading": "GIGANTOMAKHIA",
-    "reviewed_by": "AI"
+    "reading": "ギガントマキア",
+    "reviewed_by": "Human"
   },
   {
     "title": "ミルキースター・シューティングスター",
@@ -4401,8 +4401,8 @@
   },
   {
     "title": "ｉｓｏｐｈｏｔｅ",
-    "reading": "isophote",
-    "reviewed_by": "AI"
+    "reading": "アイソフォト",
+    "reviewed_by": "Human"
   },
   {
     "title": "パラマウント☆ショータイム！！",
@@ -4416,8 +4416,8 @@
   },
   {
     "title": "sølips",
-    "reading": "solips",
-    "reviewed_by": "AI"
+    "reading": "ソリプス",
+    "reviewed_by": "Human"
   },
   {
     "title": "パーフェクション",
@@ -4431,8 +4431,8 @@
   },
   {
     "title": "HECATONCHEIR",
-    "reading": "HECATONCHEIR",
-    "reviewed_by": "AI"
+    "reading": "ヘカトンケイル",
+    "reviewed_by": "Human"
   },
   {
     "title": "Irresistible",
@@ -4442,12 +4442,12 @@
   {
     "title": "HAGAKIRI",
     "reading": "HAGAKIRI",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "N3V3R G3T OV3R",
-    "reading": "N3V3R G3T OV3R",
-    "reviewed_by": "AI"
+    "reading": "ネバーゲットオーバー",
+    "reviewed_by": "Human"
   },
   {
     "title": "Swift Swing",
@@ -4466,28 +4466,28 @@
   },
   {
     "title": "Sage",
-    "reading": "Sage",
-    "reviewed_by": "AI"
+    "reading": "サゲ",
+    "reviewed_by": "Human"
   },
   {
     "title": "OTOGEMA",
-    "reading": "OTOGEMA",
-    "reviewed_by": "AI"
+    "reading": "オトゲーマー",
+    "reviewed_by": "Human"
   },
   {
     "title": "WiPE OUT MEMORIES",
-    "reading": "WiPE OUT MEMORIES",
-    "reviewed_by": "AI"
+    "reading": "WIPE OUT MEMORIES",
+    "reviewed_by": "Human"
   },
   {
     "title": "Metamorphosism",
-    "reading": "Metamorphosism",
-    "reviewed_by": "AI"
+    "reading": "メタモルフォシズム",
+    "reviewed_by": "Human"
   },
   {
     "title": "白花の天使",
     "reading": "ハクカのテンシ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "World's end loneliness",
@@ -4496,8 +4496,8 @@
   },
   {
     "title": "Jouez Avec Moi?",
-    "reading": "Jouez Avec Moi",
-    "reviewed_by": "AI"
+    "reading": "ジュエ アヴェク モワ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Good bye, Merry-Go-Round.",
@@ -4511,8 +4511,8 @@
   },
   {
     "title": "folern",
-    "reading": "folern",
-    "reviewed_by": "AI"
+    "reading": "フォレン",
+    "reviewed_by": "Human"
   },
   {
     "title": "コスモポップファンクラブ",
@@ -4572,7 +4572,7 @@
   {
     "title": "　",
     "reading": "",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "BLUE ZONE",
@@ -4581,8 +4581,8 @@
   },
   {
     "title": "Estahv",
-    "reading": "Estahv",
-    "reviewed_by": "AI"
+    "reading": "エスターヴ",
+    "reviewed_by": "Human"
   },
   {
     "title": "First Dance",
@@ -4591,8 +4591,8 @@
   },
   {
     "title": "Mjölnir",
-    "reading": "Mjölnir",
-    "reviewed_by": "AI"
+    "reading": "ミョルニル",
+    "reviewed_by": "Human"
   },
   {
     "title": "Define",
@@ -4612,7 +4612,7 @@
   {
     "title": "Princess♂",
     "reading": "Princess",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "ヒトガタ",
@@ -4626,8 +4626,8 @@
   },
   {
     "title": "大輪の魂 (feat. AO, 司芭扶)",
-    "reading": "タイリンノソウル feat AO シバフ",
-    "reviewed_by": "AI"
+    "reading": "タイリンノソウル feat アオ シバフ",
+    "reviewed_by": "Human"
   },
   {
     "title": "紅に染まる恋の花",
@@ -4636,8 +4636,8 @@
   },
   {
     "title": "三妖精SAY YA!!!",
-    "reading": "サンヨウセイSAY YA",
-    "reviewed_by": "AI"
+    "reading": "サンヨウセイセイヤ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Reach For The Stars (Re-Colors)",
@@ -4656,8 +4656,8 @@
   },
   {
     "title": "8-EM",
-    "reading": "8 EM",
-    "reviewed_by": "AI"
+    "reading": "エーティーエム",
+    "reviewed_by": "Human"
   },
   {
     "title": "若い力",
@@ -4667,12 +4667,12 @@
   {
     "title": "遺伝子レベル∞スパイラル",
     "reading": "イデンシレベル スパイラル",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "otorii INNOVATED -[i]3-",
-    "reading": "otorii INNOVATED i 3",
-    "reviewed_by": "AI"
+    "reading": "オオトリイ イノベイテッド",
+    "reviewed_by": "Human"
   },
   {
     "title": "エゴロック",
@@ -4706,13 +4706,13 @@
   },
   {
     "title": "Tricolor⁂circuS",
-    "reading": "Tricolor circuS",
-    "reviewed_by": "AI"
+    "reading": "トリコロール サーカス",
+    "reviewed_by": "Human"
   },
   {
     "title": "[X]",
-    "reading": "INFINITY",
-    "reviewed_by": "AI"
+    "reading": "インフィニティ",
+    "reviewed_by": "Human"
   },
   {
     "title": "分解収束テイル",
@@ -4721,8 +4721,8 @@
   },
   {
     "title": "mystique as iris",
-    "reading": "mystique as iris",
-    "reviewed_by": "AI"
+    "reading": "ミスティーク アズ アイリス",
+    "reviewed_by": "Human"
   },
   {
     "title": "Rising on the horizon",
@@ -4741,18 +4741,18 @@
   },
   {
     "title": "#狂った民族２ PRAVARGYAZOOQA",
-    "reading": "クルったミンゾク2 PRAVARGYAZOOQA",
-    "reviewed_by": "AI"
+    "reading": "クルったミンゾクツー プラヴァルギャズーカ",
+    "reviewed_by": "Human"
   },
   {
     "title": "VSpook!",
     "reading": "バーサスプーク",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "RIFFRAIN",
-    "reading": "RIFFRAIN",
-    "reviewed_by": "AI"
+    "reading": "リフレイン",
+    "reviewed_by": "Human"
   },
   {
     "title": "Falling",
@@ -4771,13 +4771,13 @@
   },
   {
     "title": "Beat Opera op.1",
-    "reading": "Beat Opera op 1",
-    "reviewed_by": "AI"
+    "reading": "Beat Opera opus 1",
+    "reviewed_by": "Human"
   },
   {
     "title": "星見草",
     "reading": "ホシミソウ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "\"411Ψ892\"",
@@ -4787,7 +4787,7 @@
   {
     "title": "康莊大道",
     "reading": "ヒカリニテラサレルオオミチ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "蜘蛛の糸",
@@ -4826,8 +4826,8 @@
   },
   {
     "title": "Hainuwele",
-    "reading": "Hainuwele",
-    "reviewed_by": "AI"
+    "reading": "ハイヌウェレ",
+    "reviewed_by": "Human"
   },
   {
     "title": "アニマル",
@@ -4842,7 +4842,7 @@
   {
     "title": "踊",
     "reading": "オド",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "フォニイ",
@@ -4861,8 +4861,8 @@
   },
   {
     "title": "スカーレット警察のゲットーパトロール24時",
-    "reading": "スカーレットケイサツのゲットーパトロール24シ",
-    "reviewed_by": "AI"
+    "reading": "スカーレットケイサツのゲットーパトロールニジュウヨジ",
+    "reviewed_by": "Human"
   },
   {
     "title": "田中",
@@ -4876,8 +4876,8 @@
   },
   {
     "title": "Luminaria",
-    "reading": "Luminaria",
-    "reviewed_by": "AI"
+    "reading": "ルミナリア",
+    "reviewed_by": "Human"
   },
   {
     "title": "群青讃歌",
@@ -4897,7 +4897,7 @@
   {
     "title": "銀のめぐり",
     "reading": "ギンのめぐり",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Destiny Runner",
@@ -4921,8 +4921,8 @@
   },
   {
     "title": "Dive into the ZONe",
-    "reading": "Dive into the ZONe",
-    "reviewed_by": "AI"
+    "reading": "Dive into the ZONE",
+    "reviewed_by": "Human"
   },
   {
     "title": "エナドリおいしいソング",
@@ -4946,13 +4946,13 @@
   },
   {
     "title": "Blank Paper (Prod. TEMPLIME)",
-    "reading": "Blank Paper Prod TEMPLIME",
-    "reviewed_by": "AI"
+    "reading": "Blank Paper Prod テンプライム",
+    "reviewed_by": "Human"
   },
   {
     "title": "In my world (Prod. KOTONOHOUSE)",
-    "reading": "In my world Prod KOTONOHOUSE",
-    "reviewed_by": "AI"
+    "reading": "In my world Prod コトノハウス",
+    "reviewed_by": "Human"
   },
   {
     "title": "アイム・マイヒーロー",
@@ -4961,8 +4961,8 @@
   },
   {
     "title": "NightTheater",
-    "reading": "NightTheater",
-    "reviewed_by": "AI"
+    "reading": "ナイトシアター",
+    "reviewed_by": "Human"
   },
   {
     "title": "キュートなカノジョ",
@@ -4991,8 +4991,8 @@
   },
   {
     "title": "Aegleseeker",
-    "reading": "Aegleseeker",
-    "reviewed_by": "AI"
+    "reading": "アイグレシーカー",
+    "reviewed_by": "Human"
   },
   {
     "title": "最強STRONGER",
@@ -5021,8 +5021,8 @@
   },
   {
     "title": "ViRTUS",
-    "reading": "ViRTUS",
-    "reviewed_by": "AI"
+    "reading": "ウィルトス",
+    "reviewed_by": "Human"
   },
   {
     "title": "Alice's Suitcase",
@@ -5047,7 +5047,7 @@
   {
     "title": "Comet Panto Men!",
     "reading": "Comet Panto Men",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "ツムギボシ",
@@ -5057,12 +5057,12 @@
   {
     "title": "VeRForTe αRtE:VEiN",
     "reading": "ヴェルフォルテアーテベイン",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "ヱデン",
-    "reading": "ヱデン",
-    "reviewed_by": "AI"
+    "reading": "エデン",
+    "reviewed_by": "Human"
   },
   {
     "title": "にゃーにゃー冒険譚",
@@ -5101,33 +5101,33 @@
   },
   {
     "title": "Kairos",
-    "reading": "Kairos",
-    "reviewed_by": "AI"
+    "reading": "カイロス",
+    "reviewed_by": "Human"
   },
   {
     "title": "宵の鳥",
     "reading": "ヨイノトリ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "ここからはじまるプロローグ。 (Kanon Remix)",
-    "reading": "ここからはじまるプロローグ Kanon Remix",
-    "reviewed_by": "AI"
+    "reading": "ここからはじまるプロローグ カノン Remix",
+    "reviewed_by": "Human"
   },
   {
     "title": "モ°ルモ°ル (MZK Skippin' Remix)",
-    "reading": "モ°ルモ°ル MZK Skippin Remix",
-    "reviewed_by": "AI"
+    "reading": "モルモル MZK Skippin Remix",
+    "reviewed_by": "Human"
   },
   {
     "title": "VERTeX (rintaro soma deconstructed remix)",
-    "reading": "VERTeX rintaro soma deconstructed remix",
-    "reviewed_by": "AI"
+    "reading": "ウェルテクス rintaro soma deconstructed remix",
+    "reviewed_by": "Human"
   },
   {
     "title": "隠密あんみつDX",
     "reading": "オンミツあんみつDX",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "地球",
@@ -5136,18 +5136,18 @@
   },
   {
     "title": "Churros Parlor",
-    "reading": "Churros Parlor",
-    "reviewed_by": "AI"
+    "reading": "チュロス Parlor",
+    "reviewed_by": "Human"
   },
   {
     "title": "超熊猫的周遊記（ワンダーパンダートラベラー）",
     "reading": "ワンダーパンダートラベラー",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Trrricksters!!",
-    "reading": "Trrricksters",
-    "reviewed_by": "AI"
+    "reading": "トリックスターズ",
+    "reviewed_by": "Human"
   },
   {
     "title": "FLUFFY FLASH",
@@ -5161,8 +5161,8 @@
   },
   {
     "title": "Y.Y.Y.計画!!!!",
-    "reading": "Y Y Y ケイカク",
-    "reviewed_by": "AI"
+    "reading": "ワイワイワイ ケイカク",
+    "reviewed_by": "Human"
   },
   {
     "title": "Last Kingdom",
@@ -5171,8 +5171,8 @@
   },
   {
     "title": "LAMIA",
-    "reading": "LAMIA",
-    "reviewed_by": "AI"
+    "reading": "ラミア",
+    "reviewed_by": "Human"
   },
   {
     "title": "ヒバリ",
@@ -5196,8 +5196,8 @@
   },
   {
     "title": "魔法少女とチョコレゐト",
-    "reading": "マホウショウジョとチョコレゐト",
-    "reviewed_by": "AI"
+    "reading": "マホウショウジョとチョコレイト",
+    "reviewed_by": "Human"
   },
   {
     "title": "阿修羅ちゃん",
@@ -5236,8 +5236,8 @@
   },
   {
     "title": "I’m Here (feat. Merry Kirk-Holmes)",
-    "reading": "I’m Here feat Merry Kirk Holmes",
-    "reviewed_by": "AI"
+    "reading": "アイム ヒア feat メリー カーク ホームズ",
+    "reviewed_by": "Human"
   },
   {
     "title": "INTERNET OVERDOSE",
@@ -5262,7 +5262,7 @@
   {
     "title": "tape/stop/night",
     "reading": "tape stop night",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Final Step!",
@@ -5271,8 +5271,8 @@
   },
   {
     "title": "The 90's Decision",
-    "reading": "The 90's Decision",
-    "reviewed_by": "AI"
+    "reading": "The ナインティーズ Decision",
+    "reviewed_by": "Human"
   },
   {
     "title": "僕の和風本当上手",
@@ -5281,8 +5281,8 @@
   },
   {
     "title": "Cthugha",
-    "reading": "Cthugha",
-    "reviewed_by": "AI"
+    "reading": "クトゥグア",
+    "reviewed_by": "Human"
   },
   {
     "title": "はんぶんこ",
@@ -5291,13 +5291,13 @@
   },
   {
     "title": "PUPA",
-    "reading": "PUPA",
-    "reviewed_by": "AI"
+    "reading": "ピューパ",
+    "reviewed_by": "Human"
   },
   {
     "title": "解けないように",
     "reading": "ホドケナイヨウニ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "インターネットサバイバー",
@@ -5311,13 +5311,13 @@
   },
   {
     "title": "Sunday Night feat Kanata.N",
-    "reading": "Sunday Night feat Kanata N",
-    "reviewed_by": "AI"
+    "reading": "Sunday Night feat カナタン",
+    "reviewed_by": "Human"
   },
   {
     "title": "PERSONA feat. PANXI",
-    "reading": "PERSONA feat PANXI",
-    "reviewed_by": "AI"
+    "reading": "PERSONA feat パンシー",
+    "reviewed_by": "Human"
   },
   {
     "title": "Halfway(>∀<)",
@@ -5331,8 +5331,8 @@
   },
   {
     "title": "DROPS feat. Such",
-    "reading": "DROPS feat Such",
-    "reviewed_by": "AI"
+    "reading": "DROPS feat サチ",
+    "reviewed_by": "Human"
   },
   {
     "title": "あつすぎの歌",
@@ -5362,7 +5362,7 @@
   {
     "title": "Vallista",
     "reading": "Vallista",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "ノンブレス・オブリージュ",
@@ -5401,13 +5401,13 @@
   },
   {
     "title": "『ウソテイ』 ～一回戦せりなvsしろなvsなずな～",
-    "reading": "ウソテイ イッカイセンせりなvsしろなvsなずな",
-    "reviewed_by": "AI"
+    "reading": "ウソテイ イッカイセン せりな バーサス しろな バーサス なずな",
+    "reviewed_by": "Human"
   },
   {
     "title": "Bad Apple!! feat.nomico ～五十嵐 撫子 Ver.～",
-    "reading": "Bad Apple feat nomico イガラシ ナデシコ Ver",
-    "reviewed_by": "AI"
+    "reading": "Bad Apple feat のみこ イガラシ ナデシコ Ver",
+    "reviewed_by": "Human"
   },
   {
     "title": "Snow Colored Score",
@@ -5422,7 +5422,7 @@
   {
     "title": "NOIZY BOUNCE",
     "reading": "NOIZY BOUNCE",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "サンバディ！",
@@ -5476,8 +5476,8 @@
   },
   {
     "title": "KHYMΞXΛ",
-    "reading": "KHYMERA",
-    "reviewed_by": "AI"
+    "reading": "キメラ",
+    "reviewed_by": "Human"
   },
   {
     "title": "フェイクフェイス・フェイルセイフ",
@@ -5502,7 +5502,7 @@
   {
     "title": "SQUAD-Phvntom-",
     "reading": "スクワッド ファントム",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "GEOMETRIC DANCE",
@@ -5531,13 +5531,13 @@
   },
   {
     "title": "1000年生きてる",
-    "reading": "1000ネンイキテル",
-    "reviewed_by": "AI"
+    "reading": "センネンイキテル",
+    "reviewed_by": "Human"
   },
   {
     "title": "IMAWANOKIWA",
-    "reading": "IMAWANOKIWA",
-    "reviewed_by": "AI"
+    "reading": "イマワノキワ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Play merrily NEO",
@@ -5546,8 +5546,8 @@
   },
   {
     "title": "OMAKENO Stroke",
-    "reading": "OMAKENO Stroke",
-    "reviewed_by": "AI"
+    "reading": "オマケノ ストローク",
+    "reviewed_by": "Human"
   },
   {
     "title": "青春コンプレックス",
@@ -5567,7 +5567,7 @@
   {
     "title": "星界ちゃんと可不ちゃんのおつかい合騒曲",
     "reading": "セカイちゃんとカフちゃんのおつかいガッソウキョク",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Burn My Soul",
@@ -5586,8 +5586,8 @@
   },
   {
     "title": "DANGEROOOOUS JUNGLE",
-    "reading": "DANGEROOOOUS JUNGLE",
-    "reviewed_by": "AI"
+    "reading": "デンジャラス ジャングル",
+    "reviewed_by": "Human"
   },
   {
     "title": "天使光輪",
@@ -5611,8 +5611,8 @@
   },
   {
     "title": "ozma",
-    "reading": "ozma",
-    "reviewed_by": "AI"
+    "reading": "オズマ",
+    "reviewed_by": "Human"
   },
   {
     "title": "月面基地",
@@ -5631,8 +5631,8 @@
   },
   {
     "title": "HUMANBORG",
-    "reading": "HUMANBORG",
-    "reviewed_by": "AI"
+    "reading": "ヒューマンボーグ",
+    "reviewed_by": "Human"
   },
   {
     "title": "ULTRA POWER",
@@ -5651,8 +5651,8 @@
   },
   {
     "title": "HANIPAGANDA",
-    "reading": "HANIPAGANDA",
-    "reviewed_by": "AI"
+    "reading": "ハニパガンダ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Rush-Hour",
@@ -5681,13 +5681,13 @@
   },
   {
     "title": "raputa",
-    "reading": "raputa",
-    "reviewed_by": "AI"
+    "reading": "ラピュタ",
+    "reviewed_by": "Human"
   },
   {
     "title": "系ぎて",
     "reading": "ツナぎて",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "アルカンシエル",
@@ -5711,8 +5711,8 @@
   },
   {
     "title": "PinqPiq (xovevox Remix)",
-    "reading": "PinqPiq xovevox Remix",
-    "reviewed_by": "AI"
+    "reading": "ピンク ピック ゾヴォックス リミックス",
+    "reviewed_by": "Human"
   },
   {
     "title": "エスオーエス",
@@ -5726,18 +5726,18 @@
   },
   {
     "title": "Edelweiss",
-    "reading": "Edelweiss",
-    "reviewed_by": "AI"
+    "reading": "エーデルワイス",
+    "reviewed_by": "Human"
   },
   {
     "title": "QuiQ",
-    "reading": "QuiQ",
-    "reviewed_by": "AI"
+    "reading": "クイック",
+    "reviewed_by": "Human"
   },
   {
     "title": "IF:U",
     "reading": "IF U",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Cider P@rty",
@@ -5747,7 +5747,7 @@
   {
     "title": "勦滅",
     "reading": "ソウメツ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Lunatic Vibes",
@@ -5761,8 +5761,8 @@
   },
   {
     "title": "RE:INCARNATED DRAGNER",
-    "reading": "RE INCARNATED DRAGNER",
-    "reviewed_by": "AI"
+    "reading": "リインカーネイテッド ドラグナー",
+    "reviewed_by": "Human"
   },
   {
     "title": "Beginning together!",
@@ -5781,8 +5781,8 @@
   },
   {
     "title": "Geranium",
-    "reading": "Geranium",
-    "reviewed_by": "AI"
+    "reading": "ゼラニウム",
+    "reviewed_by": "Human"
   },
   {
     "title": "The Cursed Doll",
@@ -5791,23 +5791,23 @@
   },
   {
     "title": "RondeauX of RagnaroQ",
-    "reading": "RondeauX of RagnaroQ",
-    "reviewed_by": "AI"
+    "reading": "ロンドー オブ ラグナロク",
+    "reviewed_by": "Human"
   },
   {
     "title": "ℝ∈Χ LUNATiCA",
-    "reading": "REX LUNATiCA",
-    "reviewed_by": "AI"
+    "reading": "レックス ルナティカ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Λzure Vixen",
-    "reading": "Azure Vixen",
-    "reviewed_by": "AI"
+    "reading": "アジュール ヴィクセン",
+    "reviewed_by": "Human"
   },
   {
     "title": "MarbleBlue.",
-    "reading": "MarbleBlue",
-    "reviewed_by": "AI"
+    "reading": "マーブルブルー",
+    "reviewed_by": "Human"
   },
   {
     "title": "まっすぐ→→→ストリーム！",
@@ -5821,18 +5821,18 @@
   },
   {
     "title": "Baqeela",
-    "reading": "Baqeela",
-    "reviewed_by": "AI"
+    "reading": "パギーラ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Ai C",
-    "reading": "Ai C",
-    "reviewed_by": "AI"
+    "reading": "アイシー",
+    "reviewed_by": "Human"
   },
   {
     "title": "INTERNET YAMERO",
-    "reading": "INTERNET YAMERO",
-    "reviewed_by": "AI"
+    "reading": "インターネット ヤメロ",
+    "reviewed_by": "Human"
   },
   {
     "title": "過去を喰らう",
@@ -5871,8 +5871,8 @@
   },
   {
     "title": "Freak Out Hr.",
-    "reading": "Freak Out Hr",
-    "reviewed_by": "AI"
+    "reading": "Freak Out Hour",
+    "reviewed_by": "Human"
   },
   {
     "title": "さよならヒストリー",
@@ -5886,8 +5886,8 @@
   },
   {
     "title": "DUAL ROZES",
-    "reading": "DUAL ROZES",
-    "reviewed_by": "AI"
+    "reading": "デュアル ローゼズ",
+    "reviewed_by": "Human"
   },
   {
     "title": "VOLT",
@@ -5901,8 +5901,8 @@
   },
   {
     "title": "ouroboros -twin stroke of the end-",
-    "reading": "ouroboros twin stroke of the end",
-    "reviewed_by": "AI"
+    "reading": "ウロボロス ツイン ストローク オブ ジ エンド",
+    "reviewed_by": "Human"
   },
   {
     "title": "カーニバルハッピー",
@@ -5931,13 +5931,13 @@
   },
   {
     "title": "QUATTUORUX",
-    "reading": "QUATTUORUX",
-    "reviewed_by": "AI"
+    "reading": "クァトラクス",
+    "reviewed_by": "Human"
   },
   {
     "title": "匿名M",
-    "reading": "トクメイM",
-    "reviewed_by": "AI"
+    "reading": "トクメイエム",
+    "reviewed_by": "Human"
   },
   {
     "title": "ライアーダンサー",
@@ -5951,28 +5951,28 @@
   },
   {
     "title": "LOSTPHANTASIA",
-    "reading": "LOSTPHANTASIA",
-    "reviewed_by": "AI"
+    "reading": "ロストファンタジア",
+    "reviewed_by": "Human"
   },
   {
     "title": "Bad Apple!! feat.nomico (Tetsuya Komuro Remix)",
-    "reading": "Bad Apple feat nomico Tetsuya Komuro Remix",
-    "reviewed_by": "AI"
+    "reading": "Bad Apple feat のみこ テツヤ コムロ Remix",
+    "reviewed_by": "Human"
   },
   {
     "title": "Re:Unknown X",
-    "reading": "Re Unknown X",
-    "reviewed_by": "AI"
+    "reading": "リ アンノウン エックス",
+    "reviewed_by": "Human"
   },
   {
     "title": "INFiNiTE ENERZY -Overdoze-",
-    "reading": "INFiNiTE ENERZY Overdoze",
-    "reviewed_by": "AI"
+    "reading": "インフィニット エナジー オーバードーズ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Make Up Your World feat. キョンシーのCiちゃん & らっぷびと",
-    "reading": "Make Up Your World feat キョンシーのCiちゃん らっぷびと",
-    "reviewed_by": "AI"
+    "reading": "Make Up Your World feat キョンシーのシィちゃん らっぷびと",
+    "reviewed_by": "Human"
   },
   {
     "title": "BOOM! BOOM!! BOOM!!!",
@@ -5981,8 +5981,8 @@
   },
   {
     "title": "Everybody Say HARDCORE TANO*C",
-    "reading": "Everybody Say HARDCORE TANO C",
-    "reviewed_by": "AI"
+    "reading": "Everybody Say HARDCORE タノシー",
+    "reviewed_by": "Human"
   },
   {
     "title": "ミラクルポップ☆アドベンチャー!!!!!",
@@ -6021,13 +6021,13 @@
   },
   {
     "title": "MUSIC PЯAYER",
-    "reading": "MUSIC PRAYER",
-    "reviewed_by": "AI"
+    "reading": "ミュージック プレイヤー",
+    "reviewed_by": "Human"
   },
   {
     "title": "壱雫空",
     "reading": "ヒトシズク",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "ザムザ",
@@ -6041,13 +6041,13 @@
   },
   {
     "title": "YKWTD",
-    "reading": "YKWTD",
-    "reviewed_by": "AI"
+    "reading": "ユー ノウ ワット トゥ ドゥ",
+    "reviewed_by": "Human"
   },
   {
     "title": "184億回のマルチトニック",
-    "reading": "184オクカイのマルチトニック",
-    "reviewed_by": "AI"
+    "reading": "ヒャクハチジュウヨンオクカイのマルチトニック",
+    "reviewed_by": "Human"
   },
   {
     "title": "果ての空、僕らが見た光。",
@@ -6057,12 +6057,12 @@
   {
     "title": "Cryptarithm",
     "reading": "Cryptarithm",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Ourania",
-    "reading": "Ourania",
-    "reviewed_by": "AI"
+    "reading": "ウラニア",
+    "reviewed_by": "Human"
   },
   {
     "title": "天蓋",
@@ -6071,18 +6071,18 @@
   },
   {
     "title": "Deicide",
-    "reading": "Deicide",
-    "reviewed_by": "AI"
+    "reading": "ディーサイド",
+    "reviewed_by": "Human"
   },
   {
     "title": "氷滅の135小節",
-    "reading": "ヒョウメツの135ショウセツ",
-    "reviewed_by": "AI"
+    "reading": "ヒョウメツのヒャクサンジュウゴショウセツ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Divide et impera!",
     "reading": "ディヴィデ エト インペラ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "地獄",
@@ -6096,8 +6096,8 @@
   },
   {
     "title": "有明/Ariake",
-    "reading": "アリアケ Ariake",
-    "reviewed_by": "AI"
+    "reading": "アリアケ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Flashback",
@@ -6107,17 +6107,17 @@
   {
     "title": "Colorfull:Encounter",
     "reading": "Colorfull Encounter",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "雨露霜雪",
     "reading": "ウロソウセツ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "宙天",
     "reading": "チュウテン",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Elemental Ethnic",
@@ -6127,7 +6127,7 @@
   {
     "title": "美夜月鏡",
     "reading": "ミヤゲッキョウ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Resolution",
@@ -6147,7 +6147,7 @@
   {
     "title": "R'N'R Monsta",
     "reading": "ロックンロールモンスター",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "勇者",
@@ -6167,17 +6167,17 @@
   {
     "title": "唱",
     "reading": "ショウ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "愛包ダンスホール",
     "reading": "アイパイダンスホール",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "マツケンサンバⅡ",
-    "reading": "マツケンサンバII",
-    "reviewed_by": "AI"
+    "reading": "マツケンサンバ ツー",
+    "reviewed_by": "Human"
   },
   {
     "title": "デビルじゃないもん",
@@ -6196,8 +6196,8 @@
   },
   {
     "title": "Chronomia",
-    "reading": "Chronomia",
-    "reviewed_by": "AI"
+    "reading": "クロノミア",
+    "reviewed_by": "Human"
   },
   {
     "title": "人マニア",
@@ -6211,8 +6211,8 @@
   },
   {
     "title": "メイトなやつら（FEAT. 天開司, 佐藤ホームズ, あっくん大魔王 & 歌衣メイカ）",
-    "reading": "メイトなやつら FEAT テンカイツカサ サトウホームズ あっくんダイマオウ ウタイメイカ",
-    "reviewed_by": "AI"
+    "reading": "メイトなやつら feat テンカイツカサ サトウホームズ あっくんダイマオウ ウタイメイカ",
+    "reviewed_by": "Human"
   },
   {
     "title": "モンスターカミング",
@@ -6221,8 +6221,8 @@
   },
   {
     "title": "ゆけむり魂温泉 II",
-    "reading": "ゆけむりタマオンセン II",
-    "reviewed_by": "AI"
+    "reading": "ゆけむりタマオンセン ツー",
+    "reviewed_by": "Human"
   },
   {
     "title": "人間が大好きなこわれた妖怪の唄",
@@ -6246,13 +6246,13 @@
   },
   {
     "title": "無間嫉妬劇場『666』",
-    "reading": "ネタミニティーシアター 666",
-    "reviewed_by": "AI"
+    "reading": "ネタミニティーシアター ロクロクロク",
+    "reviewed_by": "Human"
   },
   {
     "title": "夢現妄想世界",
     "reading": "ムゲンマイワールド",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "snooze",
@@ -6281,8 +6281,8 @@
   },
   {
     "title": "Löschen",
-    "reading": "Löschen",
-    "reviewed_by": "AI"
+    "reading": "レッシェン",
+    "reviewed_by": "Human"
   },
   {
     "title": "Abstruse Dilemma",
@@ -6291,18 +6291,18 @@
   },
   {
     "title": "HYP3RTRIBE",
-    "reading": "HYP3RTRIBE",
-    "reviewed_by": "AI"
+    "reading": "ハイパートライブ",
+    "reviewed_by": "Human"
   },
   {
     "title": "On your mark (104期 Ver.)",
-    "reading": "On your mark 104キ Ver",
-    "reviewed_by": "AI"
+    "reading": "On your mark ヒャクヨンキ Ver",
+    "reviewed_by": "Human"
   },
   {
     "title": "はげしこの夜 -Psylent Crazy Night-",
-    "reading": "はげしこのヨル Psylent Crazy Night",
-    "reviewed_by": "AI"
+    "reading": "はげしこのヨル サイレント Crazy Night",
+    "reviewed_by": "Human"
   },
   {
     "title": "エイプリルスター",
@@ -6351,13 +6351,13 @@
   },
   {
     "title": "MORNINGLOOM",
-    "reading": "MORNINGLOOM",
-    "reviewed_by": "AI"
+    "reading": "モーニンググルーム",
+    "reviewed_by": "Human"
   },
   {
     "title": "How To Make 音ゲ～曲！",
-    "reading": "How To Make オトゲ キョク",
-    "reviewed_by": "AI"
+    "reading": "How To Make オトゲーキョク",
+    "reviewed_by": "Human"
   },
   {
     "title": "リアライズ",
@@ -6366,8 +6366,8 @@
   },
   {
     "title": "Fraq",
-    "reading": "Fraq",
-    "reviewed_by": "AI"
+    "reading": "フラッグ",
+    "reviewed_by": "Human"
   },
   {
     "title": "ウタヒメナイトストーム",
@@ -6377,12 +6377,12 @@
   {
     "title": "Feel The Luv",
     "reading": "Feel The Luv",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Åntinomiε",
-    "reading": "Åntinomie",
-    "reviewed_by": "AI"
+    "reading": "アンチノミー",
+    "reviewed_by": "Human"
   },
   {
     "title": "ATLAS RUSH",
@@ -6392,7 +6392,7 @@
   {
     "title": "概して過誤",
     "reading": "ガイしてカゴ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Unfinished Epic",
@@ -6402,27 +6402,27 @@
   {
     "title": "忙シー日",
     "reading": "イソガシーヒ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "FLΛME/FRΦST",
     "reading": "FLAME FROST",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "IMBRUED:FLUX",
-    "reading": "IMBRUED FLUX",
-    "reviewed_by": "AI"
+    "reading": "インブルード FLUX",
+    "reviewed_by": "Human"
   },
   {
     "title": "砂の函",
     "reading": "スナのハコ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Amereistr",
-    "reading": "Amereistr",
-    "reviewed_by": "AI"
+    "reading": "アメレイストル",
+    "reviewed_by": "Human"
   },
   {
     "title": "World's end BLACKBOX",
@@ -6432,12 +6432,12 @@
   {
     "title": "Xaleid◆scopiX",
     "reading": "カレイドスコーピクス",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Ref:rain (for 7th Heaven)",
-    "reading": "Ref rain for 7th Heaven",
-    "reviewed_by": "AI"
+    "reading": "リフレイン for 7th Heaven",
+    "reviewed_by": "Human"
   },
   {
     "title": "Supersonic Generation",
@@ -6446,8 +6446,8 @@
   },
   {
     "title": "Zitronectar",
-    "reading": "Zitronectar",
-    "reviewed_by": "AI"
+    "reading": "シトロネクタ",
+    "reviewed_by": "Human"
   },
   {
     "title": "なんかノイズにきこえる",
@@ -6456,8 +6456,8 @@
   },
   {
     "title": "JIGOKU STATION CENTRAL GATE",
-    "reading": "JIGOKU STATION CENTRAL GATE",
-    "reviewed_by": "AI"
+    "reading": "ジゴク STATION CENTRAL GATE",
+    "reviewed_by": "Human"
   },
   {
     "title": "Lover's Trick",
@@ -6477,7 +6477,7 @@
   {
     "title": "Drivessover",
     "reading": "Drivessover",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Tidal Wave",
@@ -6536,8 +6536,8 @@
   },
   {
     "title": "Idoratrize World",
-    "reading": "Idoratrize World",
-    "reviewed_by": "AI"
+    "reading": "アイドラトライズ ワールド",
+    "reviewed_by": "Human"
   },
   {
     "title": "Synthesis.",
@@ -6566,8 +6566,8 @@
   },
   {
     "title": "M@GICAL☆CURE! LOVE ♥ SHOT!",
-    "reading": "MAGICAL CURE LOVE SHOT",
-    "reviewed_by": "AI"
+    "reading": "マジカル キュア ラブ ショット",
+    "reviewed_by": "Human"
   },
   {
     "title": "Overjoy ★ OVERDOSE!!",
@@ -6576,8 +6576,8 @@
   },
   {
     "title": "DATAERR0R",
-    "reading": "DATAERR0R",
-    "reviewed_by": "AI"
+    "reading": "データエラー",
+    "reviewed_by": "Human"
   },
   {
     "title": "あいたい星人",
@@ -6596,13 +6596,13 @@
   },
   {
     "title": "Help me, ERINNNNNN!!",
-    "reading": "Help me ERINNNNNN",
-    "reviewed_by": "AI"
+    "reading": "Help me えーりん",
+    "reviewed_by": "Human"
   },
   {
     "title": "超最終鬼畜妹フランドール・S",
-    "reading": "チョウサイシュウキチクイモウトフランドール S",
-    "reviewed_by": "AI"
+    "reading": "チョウサイシュウキチクイモウトフランドール スカーレット",
+    "reviewed_by": "Human"
   },
   {
     "title": "Destined Marionette",
@@ -6611,8 +6611,8 @@
   },
   {
     "title": "MIRA",
-    "reading": "MIRA",
-    "reviewed_by": "AI"
+    "reading": "ミラ",
+    "reviewed_by": "Human"
   },
   {
     "title": "空回りライブラリ",
@@ -6622,7 +6622,7 @@
   {
     "title": "お呪い",
     "reading": "オマジナイ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "ありきたりな恋の歌",
@@ -6631,8 +6631,8 @@
   },
   {
     "title": "MYTH Re：LEASE",
-    "reading": "MYTH Re LEASE",
-    "reviewed_by": "AI"
+    "reading": "ミスリリース",
+    "reviewed_by": "Human"
   },
   {
     "title": "∀",
@@ -6656,8 +6656,8 @@
   },
   {
     "title": "少女A",
-    "reading": "ショウジョA",
-    "reviewed_by": "AI"
+    "reading": "ショウジョエー",
+    "reviewed_by": "Human"
   },
   {
     "title": "帝国少女",
@@ -6681,8 +6681,8 @@
   },
   {
     "title": "BlackFlagBreaker!!",
-    "reading": "BlackFlagBreaker",
-    "reviewed_by": "AI"
+    "reading": "ブラックフラッグブレーカー",
+    "reviewed_by": "Human"
   },
   {
     "title": "クーネル・エンゲイザー",
@@ -6726,8 +6726,8 @@
   },
   {
     "title": "CiRCLE CAMPAiGN",
-    "reading": "CiRCLE CAMPAiGN",
-    "reviewed_by": "AI"
+    "reading": "CIRCLE CAMPAIGN",
+    "reviewed_by": "Human"
   },
   {
     "title": "Magical Paradox",
@@ -6736,8 +6736,8 @@
   },
   {
     "title": "殿ッ！？ご乱心！？",
-    "reading": "ドノッ ごランシン",
-    "reviewed_by": "AI"
+    "reading": "トノッ ごランシン",
+    "reviewed_by": "Human"
   },
   {
     "title": "廃墟にいますキャンペーン",
@@ -6751,8 +6751,8 @@
   },
   {
     "title": "False Amber (from the Black Bazaar, Or by A Kervan Trader from the Lands Afar, Or Buried Beneath the Shifting Sands That Lead Everywhere but Nowhere)",
-    "reading": "False Amber from the Black Bazaar Or by A Kervan Trader from the Lands Afar Or Buried Beneath the Shifting Sands That Lead Everywhere but Nowhere",
-    "reviewed_by": "AI"
+    "reading": "フォールス アンバー",
+    "reviewed_by": "Human"
   },
   {
     "title": "真空都市",
@@ -6772,7 +6772,7 @@
   {
     "title": "Get U ♭ack",
     "reading": "Get U Back",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "ミクマリ",
@@ -6787,12 +6787,12 @@
   {
     "title": "鬼女紅妖",
     "reading": "キジョコウヨウ",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "華天月兎",
     "reading": "カテンゲット",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "スローグロー",
@@ -6807,7 +6807,7 @@
   {
     "title": "Phase: Theatre",
     "reading": "フェーズ シアター",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Sky Trails",
@@ -6816,8 +6816,8 @@
   },
   {
     "title": "7 Wonders",
-    "reading": "7 Wonders",
-    "reviewed_by": "AI"
+    "reading": "セブン Wonders",
+    "reviewed_by": "Human"
   },
   {
     "title": "イーヴィルガール",
@@ -6836,8 +6836,8 @@
   },
   {
     "title": "WakeUP MakeUP FEVER!",
-    "reading": "WakeUP MakeUP FEVER",
-    "reviewed_by": "AI"
+    "reading": "ウェイクアップ メイクアップ フィーバー",
+    "reviewed_by": "Human"
   },
   {
     "title": "give it up to you",
@@ -6847,7 +6847,7 @@
   {
     "title": "ICEBURN",
     "reading": "ICEBURN",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Daredevil Glaive",
@@ -6901,8 +6901,8 @@
   },
   {
     "title": "み　む　かｩ　わ　ナ　イ　ス　ト　ラ　イ",
-    "reading": "み む かｩ わ ナ イ ス ト ラ イ",
-    "reviewed_by": "AI"
+    "reading": "ミムカウワ ナイス トライ",
+    "reviewed_by": "Human"
   },
   {
     "title": "有頂天ドリーマーズ",
@@ -6912,7 +6912,7 @@
   {
     "title": "Eureka",
     "reading": "Eureka",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "ニルヴの心臓",
@@ -6931,8 +6931,8 @@
   },
   {
     "title": "しゅ～しん？変身☆ハカイシンzzZ",
-    "reading": "しゅーしん？ヘンシン ハカイシンzzZ",
-    "reviewed_by": "AI"
+    "reading": "シュウシン？ヘンシン ハカイシン",
+    "reviewed_by": "Human"
   },
   {
     "title": "命テステス",
@@ -6961,8 +6961,8 @@
   },
   {
     "title": "Worlders",
-    "reading": "Worlders",
-    "reviewed_by": "AI"
+    "reading": "ワールダーズ",
+    "reviewed_by": "Human"
   },
   {
     "title": "化けの花",
@@ -7011,8 +7011,8 @@
   },
   {
     "title": "スノーマン (Rerec)",
-    "reading": "スノーマン Rerec",
-    "reviewed_by": "AI"
+    "reading": "スノーマン リレック",
+    "reviewed_by": "Human"
   },
   {
     "title": "JINGLE DEATH",
@@ -7031,8 +7031,8 @@
   },
   {
     "title": "アイアイ傘",
-    "reading": "アイアイカサ",
-    "reviewed_by": "AI"
+    "reading": "アイアイガサ",
+    "reviewed_by": "Human"
   },
   {
     "title": "ヤミナベ!!!!",
@@ -7041,8 +7041,8 @@
   },
   {
     "title": "INTJINTPENTJENTPINFJENFJINFPENFPISTJISFJESTJESFJESTPISTPISFPESFP",
-    "reading": "INTJINTPENTJENTPINFJENFJINFPENFPISTJISFJESTJESFJESTPISTPISFPESFP",
-    "reviewed_by": "AI"
+    "reading": "INTJ INTP ENTJ ENTP INFJ ENFJ INFP ENFP ISTJ ISFJ ESTJ ESFJ ESTP ISTP ISFP ESFP",
+    "reviewed_by": "Human"
   },
   {
     "title": "Restricted Access",
@@ -7087,12 +7087,12 @@
   {
     "title": "KNØCK ØUT!!",
     "reading": "KNOCK OUT",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Aides",
-    "reading": "Aides",
-    "reviewed_by": "AI"
+    "reading": "アイデース",
+    "reviewed_by": "Human"
   },
   {
     "title": "Treasure Chest Expedition",
@@ -7126,8 +7126,8 @@
   },
   {
     "title": "TECHNOPOLIS 2085",
-    "reading": "TECHNOPOLIS 2085",
-    "reviewed_by": "AI"
+    "reading": "テクノポリス 2085",
+    "reviewed_by": "Human"
   },
   {
     "title": "Galaxy Blaster",
@@ -7141,13 +7141,13 @@
   },
   {
     "title": "BOW AND ARROW （アニメ・オープニングver.）",
-    "reading": "BOW AND ARROW アニメ オープニングver",
-    "reviewed_by": "AI"
+    "reading": "ボウ アンド アロー アニメ オープニングver",
+    "reviewed_by": "Human"
   },
   {
     "title": "無敵的ハピネス！(SOS団5人Ver.)",
-    "reading": "ムテキテキハピネス SOSダン5ニンVer",
-    "reviewed_by": "AI"
+    "reading": "ムテキテキハピネス SOSダンゴニンVer",
+    "reviewed_by": "Human"
   },
   {
     "title": "Chasing destiny",
@@ -7161,8 +7161,8 @@
   },
   {
     "title": "愛♡スクリ～ム！",
-    "reading": "アイ スクリーム",
-    "reviewed_by": "AI"
+    "reading": "アイスクリーム",
+    "reviewed_by": "Human"
   },
   {
     "title": "テレパシ",
@@ -7181,8 +7181,8 @@
   },
   {
     "title": "T氏の話を信じるな",
-    "reading": "Tシのハナシをシンじるな",
-    "reviewed_by": "AI"
+    "reading": "ティーシのハナシをシンじるな",
+    "reviewed_by": "Human"
   },
   {
     "title": "超ナイト・オブ・ナイツ",
@@ -7197,7 +7197,7 @@
   {
     "title": "AiAe",
     "reading": "AiAe",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "奇々解体",
@@ -7216,8 +7216,8 @@
   },
   {
     "title": "ZEUS",
-    "reading": "ZEUS",
-    "reviewed_by": "AI"
+    "reading": "ゼウス",
+    "reviewed_by": "Human"
   },
   {
     "title": "Nine Point Eight",
@@ -7226,28 +7226,28 @@
   },
   {
     "title": "Myosotis",
-    "reading": "Myosotis",
-    "reviewed_by": "AI"
+    "reading": "ミオソティス",
+    "reviewed_by": "Human"
   },
   {
     "title": "ANiMA",
-    "reading": "ANiMA",
-    "reviewed_by": "AI"
+    "reading": "アニマ",
+    "reviewed_by": "Human"
   },
   {
     "title": "Operation☆DOTABATA!",
-    "reading": "Operation DOTABATA",
-    "reviewed_by": "AI"
+    "reading": "Operation ドタバタ",
+    "reviewed_by": "Human"
   },
   {
     "title": "RE Aoharu",
     "reading": "RE Aoharu",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "Usagi Flap",
-    "reading": "Usagi Flap",
-    "reviewed_by": "AI"
+    "reading": "ウサギ Flap",
+    "reviewed_by": "Human"
   },
   {
     "title": "キスキツネ",
@@ -7256,8 +7256,8 @@
   },
   {
     "title": "WWW",
-    "reading": "WWW",
-    "reviewed_by": "AI"
+    "reading": "ダブダブ",
+    "reviewed_by": "Human"
   },
   {
     "title": "うたかたよいかないで",
@@ -7276,8 +7276,8 @@
   },
   {
     "title": "3rd Avenue",
-    "reading": "3rd Avenue",
-    "reviewed_by": "AI"
+    "reading": "サード アベニュー",
+    "reviewed_by": "Human"
   },
   {
     "title": "[協]Love You",
@@ -7302,12 +7302,12 @@
   {
     "title": "[宴]セガサターン起動音[H.][Remix]",
     "reading": "セガサターンキドウオン H Remix",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "[は]Garakuta Doll Play",
-    "reading": "Garakuta Doll Play",
-    "reviewed_by": "AI"
+    "reading": "ガラクタ Doll Play",
+    "reviewed_by": "Human"
   },
   {
     "title": "[宴]CYCLES",
@@ -7321,8 +7321,8 @@
   },
   {
     "title": "[宴]Oshama Scramble!",
-    "reading": "Oshama Scramble",
-    "reviewed_by": "AI"
+    "reading": "オシャマ Scramble",
+    "reviewed_by": "Human"
   },
   {
     "title": "[蔵]Glorious Crown",
@@ -7346,8 +7346,8 @@
   },
   {
     "title": "[疑]DETARAME ROCK&ROLL THEORY",
-    "reading": "DETARAME ROCK ROLL THEORY",
-    "reviewed_by": "AI"
+    "reading": "デタラメ ROCK ROLL THEORY",
+    "reviewed_by": "Human"
   },
   {
     "title": "[協]疾走あんさんぶる",
@@ -7356,13 +7356,13 @@
   },
   {
     "title": "[幸]犬日和。(はっぴー歌唱Ver)",
-    "reading": "イヌヒヨリ はっぴーカショウVer",
-    "reviewed_by": "AI"
+    "reading": "イヌビヨリ はっぴーカショウVer",
+    "reviewed_by": "Human"
   },
   {
     "title": "[宴]Oshama Scramble! (Cranky Remix)",
-    "reading": "Oshama Scramble Cranky Remix",
-    "reviewed_by": "AI"
+    "reading": "オシャマ Scramble Cranky Remix",
+    "reviewed_by": "Human"
   },
   {
     "title": "[耐]Space Harrier Main Theme [Reborn]",
@@ -7376,8 +7376,8 @@
   },
   {
     "title": "[J]Garakuta Doll Play",
-    "reading": "Garakuta Doll Play",
-    "reviewed_by": "AI"
+    "reading": "ガラクタ Doll Play",
+    "reviewed_by": "Human"
   },
   {
     "title": "[回]ダブルラリアット",
@@ -7426,13 +7426,13 @@
   },
   {
     "title": "[邪]アマノジャクリバース feat. ｙｔｒ",
-    "reading": "アマノジャクリバース feat ytr",
-    "reviewed_by": "AI"
+    "reading": "アマノジャクリバース feat ゆとり",
+    "reviewed_by": "Human"
   },
   {
     "title": "[協]Seyana. ～何でも言うことを聞いてくれるアカネチャン～",
-    "reading": "Seyana ナンでもイうことをキいてくれるアカネチャン",
-    "reviewed_by": "AI"
+    "reading": "セヤナ ナンでもイうことをキいてくれるアカネチャン",
+    "reviewed_by": "Human"
   },
   {
     "title": "[疑]ロキ",
@@ -7516,18 +7516,18 @@
   },
   {
     "title": "[協]三妖精SAY YA!!!",
-    "reading": "サンヨウセイSAY YA",
-    "reviewed_by": "AI"
+    "reading": "サンヨウセイセイヤ",
+    "reviewed_by": "Human"
   },
   {
     "title": "[覚]Hainuwele",
-    "reading": "Hainuwele",
-    "reviewed_by": "AI"
+    "reading": "ハイヌウェレ",
+    "reviewed_by": "Human"
   },
   {
     "title": "[覚]スカーレット警察のゲットーパトロール24時",
-    "reading": "スカーレットケイサツのゲットーパトロール24シ",
-    "reviewed_by": "AI"
+    "reading": "スカーレットケイサツのゲットーパトロールニジュウヨジ",
+    "reviewed_by": "Human"
   },
   {
     "title": "[回]回る空うさぎ",
@@ -7542,7 +7542,7 @@
   {
     "title": "[餡]隠密あんみつDX",
     "reading": "オンミツあんみつDX",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "[蛸]不機嫌なスリーカード",
@@ -7577,7 +7577,7 @@
   {
     "title": "[耐]星界ちゃんと可不ちゃんのおつかい合騒曲",
     "reading": "セカイちゃんとカフちゃんのおつかいガッソウキョク",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "[奏]のじゃロリック",
@@ -7591,8 +7591,8 @@
   },
   {
     "title": "[匿]匿名M",
-    "reading": "トクメイM",
-    "reviewed_by": "AI"
+    "reading": "トクメイエム",
+    "reviewed_by": "Human"
   },
   {
     "title": "[嘘]ライアーダンサー",
@@ -7602,7 +7602,7 @@
   {
     "title": "[音]愛包ダンスホール",
     "reading": "アイパイダンスホール",
-    "reviewed_by": "AI"
+    "reviewed_by": "Human"
   },
   {
     "title": "[協]Ultimate taste",
@@ -7621,8 +7621,8 @@
   },
   {
     "title": "[音]On your mark (104期 Ver.)",
-    "reading": "On your mark 104キ Ver",
-    "reviewed_by": "AI"
+    "reading": "On your mark ヒャクヨンキ Ver",
+    "reviewed_by": "Human"
   },
   {
     "title": "[助]メズマライザー",
@@ -7656,13 +7656,13 @@
   },
   {
     "title": "[覚]3rd Avenue",
-    "reading": "3rd Avenue",
-    "reviewed_by": "AI"
+    "reading": "サード アベニュー",
+    "reviewed_by": "Human"
   },
   {
     "title": "[r]Garakuta Doll Play",
-    "reading": "Garakuta Doll Play",
-    "reviewed_by": "AI"
+    "reading": "ガラクタ Doll Play",
+    "reviewed_by": "Human"
   },
   {
     "title": "[宴]Wonderland Wars　オープニング",
@@ -7681,8 +7681,8 @@
   },
   {
     "title": "[玉]Garakuta Doll Play",
-    "reading": "Garakuta Doll Play",
-    "reviewed_by": "AI"
+    "reading": "ガラクタ Doll Play",
+    "reviewed_by": "Human"
   },
   {
     "title": "[宴]Wonderland Wars　オープニング",
@@ -7696,8 +7696,8 @@
   },
   {
     "title": "[某]Garakuta Doll Play",
-    "reading": "Garakuta Doll Play",
-    "reviewed_by": "AI"
+    "reading": "ガラクタ Doll Play",
+    "reviewed_by": "Human"
   },
   {
     "title": "[宴]Wonderland Wars　オープニング",
@@ -7726,8 +7726,8 @@
   },
   {
     "title": "Bad Apple!! feat nomico",
-    "reading": "Bad Apple feat nomico",
-    "reviewed_by": "AI"
+    "reading": "Bad Apple feat のみこ",
+    "reviewed_by": "Human"
   },
   {
     "title": "[蔵]In Chaos",
@@ -7756,13 +7756,13 @@
   },
   {
     "title": "[光]BREaK! BREaK! BREaK!",
-    "reading": "BREaK BREaK BREaK",
-    "reviewed_by": "AI"
+    "reading": "BREAK BREAK BREAK",
+    "reviewed_by": "Human"
   },
   {
     "title": "[蔵]Aegleseeker",
-    "reading": "Aegleseeker",
-    "reviewed_by": "AI"
+    "reading": "アイグレシーカー",
+    "reviewed_by": "Human"
   },
   {
     "title": "魔法仕掛けのファンタジア",
