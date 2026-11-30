@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_panel_clear_history">清除搜索历史</string>
+    <string name="search_filter_dx" translatable="false">DX</string>
+    <string name="search_filter_dx2021" translatable="false">DX2021</string>
+    <string name="search_filter_dx2022" translatable="false">DX2022</string>
+    <string name="search_filter_dx2023" translatable="false">DX2023</string>
+    <string name="search_filter_dx2024" translatable="false">DX2024</string>
+    <string name="search_filter_dx2025" translatable="false">DX2025</string>
+    <string name="search_filter_dx2026" translatable="false">DX2026</string>
+
+    <color name="search_panel_chip_neutral">#F0F2F5</color>
+
+    <dimen name="search_panel_chip_corner_radius">8dp</dimen>
+
+    <style name="ShapeAppearance.SearchFilter" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/search_panel_chip_corner_radius</item>
+    </style>
+
+    <style name="SearchFilterChip" parent="Widget.Material3.Chip.Filter">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">@color/search_filter_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="chipBackgroundColor">@color/search_filter_background</item>
+        <item name="chipEndPadding">6dp</item>
+        <item name="chipMinHeight">28dp</item>
+        <item name="chipStartPadding">6dp</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="ensureMinTouchTargetSize">false</item>
+        <item name="rippleColor">@color/nav_bar_ripple</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.SearchFilter</item>
+        <item name="textStartPadding">0dp</item>
+        <item name="textEndPadding">0dp</item>
+    </style>
+</resources>

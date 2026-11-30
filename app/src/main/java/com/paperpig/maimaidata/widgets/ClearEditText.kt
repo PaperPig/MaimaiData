@@ -8,6 +8,7 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import androidx.appcompat.widget.AppCompatEditText
 import androidx.core.content.ContextCompat
+import androidx.core.content.withStyledAttributes
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.utils.toDp
 
@@ -39,6 +40,11 @@ class ClearEditText(context: Context, attrs: AttributeSet?) :
                 20.toDp().toInt()
             )
             drawable
+        }
+        this.context.withStyledAttributes(attrs, R.styleable.ClearEditText) {
+            getColorStateList(R.styleable.ClearEditText_searchLensTint)?.let { tint ->
+                searchLensDrawable?.mutate()?.setTintList(tint)
+            }
         }
         setCompoundDrawables(
             searchLensDrawable,
@@ -74,7 +80,9 @@ class ClearEditText(context: Context, attrs: AttributeSet?) :
                 performClick()
 
             MotionEvent.ACTION_UP ->
-                if (compoundDrawables[2] != null && event.x <= (width - paddingRight) && event.x >= (width - paddingRight - compoundDrawables[2].bounds.width())) {
+                if (compoundDrawables[2] != null &&
+                    event.x >= width - compoundPaddingRight && event.x <= width
+                ) {
                     setText("")
                 }
         }

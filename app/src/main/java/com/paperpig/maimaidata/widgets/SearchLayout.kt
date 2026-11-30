@@ -204,7 +204,7 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
     private fun getVersionCheck(): List<String> {
         val versionList = mutableListOf<String>()
         for (cb in versionCheckBoxList) {
-            if (cb.isChecked) versionList.add(cb.text.toString())
+            if (cb.isChecked) versionList.add(cb.tag?.toString() ?: cb.text.toString())
         }
         return versionList
     }

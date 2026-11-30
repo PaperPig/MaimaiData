@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/nav_bar_ripple">
+    <item>
+        <shape>
+            <corners android:radius="@dimen/search_panel_chip_corner_radius" />
+            <solid android:color="@color/search_panel_chip_neutral" />
+        </shape>
+    </item>
+</ripple>
