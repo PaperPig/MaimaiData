@@ -1,12 +1,11 @@
 package com.paperpig.maimaidata.ui.songdetail
 
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import com.paperpig.maimaidata.MaimaiDataApplication
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.FragmentSongLevelBinding
@@ -19,7 +18,6 @@ import com.paperpig.maimaidata.utils.Constants
 import com.paperpig.maimaidata.utils.applyBottomSystemBarsPadding
 import com.paperpig.maimaidata.utils.setCopyOnLongClick
 import com.paperpig.maimaidata.utils.setShrinkOnTouch
-import com.paperpig.maimaidata.utils.toDp
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
@@ -58,24 +56,24 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
             useRootInsets = true
         )
 
-        if (record != null) {
-            binding.chartStatusGroup.visibility = View.VISIBLE
-            binding.chartNoStatusGroup.visibility = View.GONE
+        val chartRecord = record
+        binding.chartStatusGroup.isVisible = chartRecord != null
+        binding.recordTips.isVisible = chartRecord == null
+        if (chartRecord != null) {
             binding.chartAchievement.text =
-                getString(R.string.maimaidx_achievement_desc, record!!.achievements)
-            binding.chartRank.setImageDrawable(
-                ContextCompat.getDrawable(requireContext(), record!!.getRankIcon())
-            )
-            binding.chartFcap.setImageDrawable(
-                ContextCompat.getDrawable(requireContext(), record!!.getFcIcon())
-            )
-            binding.chartFsfsd.setImageDrawable(
-                ContextCompat.getDrawable(requireContext(), record!!.getFsIcon())
-            )
+                getString(R.string.maimaidx_achievement_desc, chartRecord.achievements)
+            binding.chartRank.setImageResource(chartRecord.getRankIcon())
+            binding.chartRank.contentDescription = chartRecord.rate.uppercase().replace('P', '+')
+            binding.chartFcap.setImageResource(chartRecord.getFcIcon())
+            binding.chartFcap.contentDescription = when (chartRecord.fc) {
+                "fcp" -> "FC+"
+                "app" -> "AP+"
+                else -> chartRecord.fc.uppercase().ifBlank { null }
+            }
+            binding.chartFsfsd.setImageResource(chartRecord.getFsIcon())
+            binding.chartFsfsd.contentDescription = chartRecord.fs.uppercase().replace('P', '+')
+                .ifBlank { null }
         } else {
-            binding.chartStatusGroup.visibility = View.GONE
-            binding.chartNoStatusGroup.visibility = View.VISIBLE
-
             binding.recordTips.setOnClickListener {
                 Toast.makeText(context, R.string.no_record_tips, Toast.LENGTH_LONG).show()
             }
@@ -84,13 +82,10 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
         val songData = data.songData
         //显示拟合定数
         ChartStatsRepository.getInstance(AppDataBase.getInstance().chartStatsDao())
-            .getChartStatsBySongIdAndDifficultyIndex(songData.id, position).observe(requireActivity()) {
-                //没有拟合定数数据显示为"-"
-                val fitDiff = it?.fitDiff?.let {
+            .getChartStatsBySongIdAndDifficultyIndex(songData.id, position).observe(viewLifecycleOwner) { stats ->
+                binding.songFitDiff.text = stats?.fitDiff?.let {
                     BigDecimal(it).setScale(2, RoundingMode.HALF_UP).toString()
-                } ?: "-"
-
-                binding.songFitDiff.text = fitDiff
+                } ?: getString(R.string.song_detail_empty_value)
             }
 
         val totalScore =
@@ -99,11 +94,12 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
         format.roundingMode = RoundingMode.DOWN
 
         chart.oldDs?.let {
+            binding.oldLevel.isVisible = true
             if (it < chart.ds) {
                 binding.songLevel.setTextColor(
                     ContextCompat.getColor(
                         requireContext(),
-                        R.color.mmd_color_red
+                        R.color.song_detail_increase_text
                     )
                 )
                 binding.songLevel.text = getString(R.string.inner_level_up, chart.ds)
@@ -113,7 +109,7 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
                 binding.songLevel.setTextColor(
                     ContextCompat.getColor(
                         requireContext(),
-                        R.color.mmd_color_green
+                        R.color.song_detail_good_text
                     )
                 )
                 binding.songLevel.text = getString(R.string.inner_level_down, chart.ds)
@@ -177,29 +173,6 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
         binding.breakMissScore.text = format.format(5f / totalScore + 0.01 / chart.notesBreak)
         binding.break50Score.text = format.format(0.01 / chart.notesBreak * 0.25)
         binding.break100Score.text = (format.format((0.01 / chart.notesBreak) * 0.5))
-
-
-        val notesAchievementStoke =
-            (binding.noteAchievementLayout.background as LayerDrawable).findDrawableByLayerId(
-                R.id.note_achievement_stroke
-            ) as GradientDrawable
-        val notesAchievementInnerStoke =
-            (binding.noteAchievementLayout.background as LayerDrawable).findDrawableByLayerId(
-                R.id.note_achievement_inner_stroke
-            ) as GradientDrawable
-
-        notesAchievementStoke.setStroke(
-            4.toDp().toInt(),
-            ContextCompat.getColor(requireContext(), songData.strokeColor)
-        )
-
-        notesAchievementInnerStoke.setStroke(
-            3.toDp().toInt(), ContextCompat.getColor(
-                requireContext(),
-                songData.bgColor
-            )
-        )
-
         if (chart.type == Constants.CHART_TYPE_DX) {
             binding.finaleGroup.visibility = View.GONE
         } else {

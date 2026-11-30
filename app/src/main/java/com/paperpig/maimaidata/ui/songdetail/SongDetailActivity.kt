@@ -10,25 +10,29 @@ import android.graphics.drawable.Animatable
 import android.graphics.drawable.ColorDrawable
 import android.media.MediaPlayer
 import android.os.Bundle
+import android.text.TextUtils
 import android.util.Log
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowManager
 import android.view.animation.LinearInterpolator
 import android.widget.ImageView
 import android.widget.PopupWindow
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.DrawableRes
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentPagerAdapter
 import androidx.lifecycle.lifecycleScope
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
+import com.google.android.flexbox.FlexboxLayout
+import com.google.android.material.appbar.AppBarLayout
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivitySongDetailBinding
 import com.paperpig.maimaidata.db.AppDataBase
@@ -42,6 +46,7 @@ import com.paperpig.maimaidata.ui.BaseActivity
 import com.paperpig.maimaidata.utils.Constants
 import com.paperpig.maimaidata.utils.SpUtil
 import com.paperpig.maimaidata.utils.TtsManager
+import com.paperpig.maimaidata.utils.applyTopSystemBarsPadding
 import com.paperpig.maimaidata.utils.setCopyOnLongClick
 import com.paperpig.maimaidata.utils.setShrinkOnTouch
 import com.paperpig.maimaidata.utils.toDp
@@ -52,6 +57,8 @@ import kotlinx.coroutines.launch
 
 
 class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
+
+    override val lightStatusBar = true
 
     private lateinit var data: SongWithChartsEntity
 
@@ -79,6 +86,8 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
 
     companion object {
         const val EXTRA_DATA_KEY = "data"
+        private const val STATE_TITLE_EXPANDED = "song_title_expanded"
+        private const val COLLAPSED_TITLE_LINES = 2
 
         fun actionStart(context: Context, songWithChartsEntity: SongWithChartsEntity) {
             val intent = Intent(context, SongDetailActivity::class.java).apply {
@@ -89,10 +98,16 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
     }
 
     override fun onBeforeSetContentView() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
         window.requestFeature(Window.FEATURE_CONTENT_TRANSITIONS)
     }
 
     override fun inflateBinding() = ActivitySongDetailBinding.inflate(layoutInflater)
+
+    override fun onApplyCustomEdgeToEdgeInsets() {
+        // 由固定的根布局留出状态栏空间，并裁剪滑动中的页头和谱面。
+        binding.root.applyTopSystemBarsPadding(includeHorizontal = false)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,45 +122,30 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
             data = intent.getParcelableExtra<SongWithChartsEntity>(EXTRA_DATA_KEY)!!
             val songData = data.songData
 
-            //设置背景颜色
-            appbarLayout.setBackgroundColor(
-                ContextCompat.getColor(
-                    this@SongDetailActivity,
-                    songData.bgColor
-                )
-            )
-            tabLayout.apply {
-                setSelectedTabIndicatorColor(
-                    ContextCompat.getColor(
-                        this@SongDetailActivity,
-                        songData.bgColor
-                    )
-                )
-                setTabTextColors(
-                    Color.BLACK, ContextCompat.getColor(
-                        this@SongDetailActivity,
-                        songData.bgColor
-                    )
-                )
-            }
-            toolbarLayout.setContentScrimResource(songData.bgColor)
+            val genreColor = ContextCompat.getColor(this@SongDetailActivity, songData.bgColor)
+            val headerColor = ColorUtils.blendARGB(Color.WHITE, genreColor, 0.13f)
+            root.setBackgroundColor(headerColor)
+            appbarLayout.setBackgroundColor(headerColor)
+            toolbar.setBackgroundColor(headerColor)
+            val expandedToolbarTitle = getString(R.string.song_detail_title)
+            supportActionBar?.title = expandedToolbarTitle
+            appbarLayout.addOnOffsetChangedListener(AppBarLayout.OnOffsetChangedListener { appBar, offset ->
+                val collapseRange = appBar.totalScrollRange
+                val collapsed = collapseRange > 0 && -offset >= collapseRange * 0.8f
+                val title = if (collapsed) songData.title else expandedToolbarTitle
+                if (toolbar.title != title) {
+                    supportActionBar?.title = title
+                }
+            })
+            songJacket.clipToOutline = true
             GlideApp.with(this@SongDetailActivity)
                 .load(MaimaiDataClient.IMAGE_BASE_URL + songData.imageUrl)
+                .placeholder(R.drawable.mmd_song_jacket_placeholder)
+                .error(R.drawable.mmd_song_jacket_placeholder)
                 .into(songJacket)
-            songJacket.setBackgroundColor(
-                ContextCompat.getColor(
-                    this@SongDetailActivity,
-                    songData.strokeColor
-                )
-            )
 
             //显示歌曲信息
-            songTitle.apply {
-                text = songData.title
-
-                setShrinkOnTouch()
-                setCopyOnLongClick(songData.title)
-            }
+            setupSongTitle(songData.title, savedInstanceState?.getBoolean(STATE_TITLE_EXPANDED) == true)
 
             songIdText.apply {
                 text = songData.id.toString()
@@ -157,15 +157,16 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
             songArtist.text = songData.artist
             songBpm.text = songData.bpm.toString()
             songGenre.text = songData.genre
-            GlideApp.with(this@SongDetailActivity).apply {
-                if (songData.type == Constants.CHART_TYPE_DX) {
-                    load(R.drawable.ic_deluxe).into(binding.songType)
-                } else {
-                    load(R.drawable.ic_standard).into(binding.songType)
-                }
+            songType.apply {
+                val isDx = songData.type == Constants.CHART_TYPE_DX
+                setImageResource(if (isDx) R.drawable.ic_deluxe else R.drawable.ic_standard)
+                contentDescription = getString(
+                    if (isDx) R.string.song_detail_dx_chart else R.string.song_detail_standard_chart
+                )
             }
             setVersionImage(songAddVersion, songData.version)
             setCnVersionImage(songAddCnVersion, songData.from)
+            songVersions.isVisible = songAddVersion.isVisible || songAddCnVersion.isVisible
 
             // 同一按钮负责播放和取消，加载期间也能立即停止。
             ttsPlayButton.setOnClickListener {
@@ -177,44 +178,30 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
             }
 
 
-            //显示别名
             if (Settings.getEnableShowAlias()) {
                 AliasRepository.getInstance(AppDataBase.getInstance().aliasDao())
-                    .getAliasListBySongId(songData.id).observe(this@SongDetailActivity) {
-                        //对添加的别名进行flow约束
-                        if (it.isNotEmpty()) {
-                            val aliasViewIds = songAliasFlow.referencedIds.toMutableList()
-                            it.forEachIndexed { _, item ->
-                                val textView = TextView(this@SongDetailActivity).apply {
-                                    text = item.alias
-                                    id = View.generateViewId()
-                                    aliasViewIds.add(id)
-                                    val padding = 5.toDp().toInt()
-                                    setPadding(padding, padding, padding, padding)
-                                    setBackgroundResource(R.drawable.mmd_song_alias_info_bg)
-                                    setTextColor(
-                                        ContextCompat.getColor(
-                                            this@SongDetailActivity,
-                                            songData.bgColor
-                                        )
-                                    )
-                                    layoutParams = ConstraintLayout.LayoutParams(
-                                        ConstraintLayout.LayoutParams.WRAP_CONTENT,
-                                        ConstraintLayout.LayoutParams.WRAP_CONTENT
-                                    )
-
-                                    setShrinkOnTouch()
-                                    setCopyOnLongClick(item.alias)
+                    .getAliasListBySongId(songData.id).observe(this@SongDetailActivity) { aliases ->
+                        aliasSection.isVisible = aliases.isNotEmpty()
+                        songAliases.removeAllViews()
+                        aliases.forEach { item ->
+                            val chip = TextView(this@SongDetailActivity).apply {
+                                text = item.alias
+                                textSize = 13f
+                                setTextColor(ContextCompat.getColor(context, R.color.song_detail_text))
+                                setBackgroundResource(R.drawable.song_detail_alias)
+                                layoutParams = FlexboxLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT
+                                ).apply {
+                                    marginEnd = 6.toDp().toInt()
+                                    bottomMargin = 4.toDp().toInt()
                                 }
-                                constraintLayout.addView(textView)
+                                setShrinkOnTouch()
+                                setCopyOnLongClick(item.alias)
                             }
-                            songAliasFlow.referencedIds = aliasViewIds.toIntArray()
-                        } else {
-                            aliasLabel.visibility = View.GONE
+                            songAliases.addView(chip)
                         }
                     }
-            } else {
-                aliasLabel.visibility = View.GONE
             }
 
             //打开歌曲大图
@@ -233,21 +220,12 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
                 )
             }
 
-            //设置收藏
-            favButton.apply {
-                val colorFilter: (Boolean) -> Int = { isFavor: Boolean ->
-                    if (isFavor) {
-                        0
-                    } else {
-                        Color.WHITE
-                    }
-                }
-                setColorFilter(colorFilter.invoke(SpUtil.isFavorite(songData.id.toString())))
-                setOnClickListener {
-                    val isFavor = SpUtil.isFavorite(songData.id.toString())
-                    SpUtil.setFavorite(songData.id.toString(), !isFavor)
-                    setColorFilter(colorFilter.invoke(!isFavor))
-                }
+            val songId = songData.id.toString()
+            updateFavoriteState(SpUtil.isFavorite(songId))
+            favButton.setOnClickListener {
+                val favorite = !SpUtil.isFavorite(songId)
+                SpUtil.setFavorite(songId, favorite)
+                updateFavoriteState(favorite)
             }
 
             //获取成绩数据
@@ -255,6 +233,49 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
                 .getRecordsBySongId(songData.id).observe(this@SongDetailActivity) {
                     setupFragments(it)
                 }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_TITLE_EXPANDED, binding.songTitle.maxLines > COLLAPSED_TITLE_LINES)
+    }
+
+    private fun setupSongTitle(title: String, expanded: Boolean) = with(binding) {
+        songTitle.apply {
+            text = title
+            setShrinkOnTouch()
+            setCopyOnLongClick(title)
+            setOnClickListener { setSongTitleExpanded(maxLines == COLLAPSED_TITLE_LINES) }
+            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                post {
+                    val titleLayout = layout ?: return@post
+                    val lastLine = titleLayout.lineCount - 1
+                    val canToggle = maxLines > COLLAPSED_TITLE_LINES ||
+                        (lastLine >= 0 && titleLayout.getEllipsisCount(lastLine) > 0)
+                    isClickable = canToggle
+                    songTitleToggle.isVisible = canToggle
+                }
+            }
+        }
+        songTitleToggle.setOnClickListener { songTitle.performClick() }
+        setSongTitleExpanded(expanded)
+    }
+
+    private fun setSongTitleExpanded(expanded: Boolean) = with(binding) {
+        songTitle.maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_TITLE_LINES
+        songTitle.ellipsize = if (expanded) null else TextUtils.TruncateAt.END
+        songTitleToggle.setText(
+            if (expanded) R.string.song_detail_collapse_title else R.string.song_detail_expand_title
+        )
+    }
+
+    private fun updateFavoriteState(favorite: Boolean) {
+        binding.favButton.apply {
+            isSelected = favorite
+            contentDescription = getString(
+                if (favorite) R.string.song_detail_favorite_remove else R.string.song_detail_favorite_add
+            )
         }
     }
 
@@ -465,10 +486,8 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
                 startsWith("270") -> versionDrawable = R.drawable.maimaidx_magical
             }
         }
-        Glide.with(view.context)
-            .load(versionDrawable)
-            .transition(DrawableTransitionOptions.withCrossFade())
-            .into(view)
+        setVersionLogo(view, versionDrawable)
+        view.contentDescription = getString(R.string.song_detail_jp_version)
     }
 
     private fun setCnVersionImage(view: ImageView, addVersion: String) {
@@ -485,9 +504,24 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
                 equals("舞萌DX 2026") -> versionDrawable = R.drawable.maimaidx_2026
             }
         }
-        Glide.with(view.context)
-            .load(versionDrawable)
-            .transition(DrawableTransitionOptions.withCrossFade())
-            .into(view)
+        setVersionLogo(view, versionDrawable)
+        view.contentDescription = getString(R.string.song_detail_cn_version, addVersion)
+    }
+
+    private fun setVersionLogo(view: ImageView, @DrawableRes versionDrawable: Int) {
+        view.isVisible = versionDrawable != 0
+        view.setImageResource(versionDrawable)
+        val logo = view.drawable ?: return
+
+        val maxHeight = resources.getDimensionPixelSize(R.dimen.song_detail_version_logo_max_height)
+        val maxWidth = resources.getDimensionPixelSize(R.dimen.song_detail_version_logo_max_width)
+        view.updateLayoutParams {
+            height = if (logo.intrinsicWidth > 0 && logo.intrinsicHeight > 0) {
+                val heightAtMaxWidth = maxWidth.toFloat() * logo.intrinsicHeight / logo.intrinsicWidth
+                heightAtMaxWidth.toInt().coerceIn(1, maxHeight)
+            } else {
+                maxHeight
+            }
+        }
     }
 }
