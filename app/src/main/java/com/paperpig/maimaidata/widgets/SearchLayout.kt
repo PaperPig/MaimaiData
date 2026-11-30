@@ -18,11 +18,8 @@ import com.google.android.material.slider.Slider
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ItemSearchHistoryBinding
 import com.paperpig.maimaidata.databinding.LayoutSongSearchBinding
-import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.model.SongData
 import com.paperpig.maimaidata.utils.SpUtil
-import java.math.BigDecimal
-import java.math.RoundingMode
 
 
 class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs),
@@ -32,9 +29,7 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
         LayoutSongSearchBinding.inflate(LayoutInflater.from(context), this, true)
 
     private val levels = resources.getStringArray(R.array.dxp_song_level)
-    private var dataList: List<SongWithChartsEntity> = listOf()
 
-    private var searchLevelDs = 1.0f
     private var searchLevelString = ""
 
     val transition: Transition by lazy {
@@ -83,16 +78,17 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
             addOnSliderTouchListener(this@SearchLayout)
         }
 
-        binding.levelDsIntSlider.addOnSliderTouchListener(this)
-
-        binding.levelDsDecimalSlider.addOnSliderTouchListener(this)
+        listOf(binding.levelDsIntSlider, binding.levelDsDecimalSlider).forEach { slider ->
+            slider.addOnChangeListener { _, _, _ ->
+                if (binding.levelDsSwitch.isChecked) showSelectedConstant()
+            }
+        }
 
         binding.levelDsSwitch.setOnCheckedChangeListener { _, checked ->
             binding.searchLayout.apply {
                 TransitionManager.beginDelayedTransition(binding.searchLayout, transition)
                 if (checked) {
-                    binding.levelText.text =
-                        context.getString(R.string.search_level_ds, searchLevelDs)
+                    showSelectedConstant()
 
                     binding.dsGroup.visibility = VISIBLE
                     binding.levelGroup.visibility = GONE
@@ -169,11 +165,7 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
         binding.searchScrollView.updatePadding(bottom = bottomInset)
     }
 
-    fun setOnSearchResultListener(
-        list: List<SongWithChartsEntity>,
-        onSearchResultListener: OnSearchListener
-    ) {
-        dataList = list
+    fun setOnSearchResultListener(onSearchResultListener: OnSearchListener) {
         listener = onSearchResultListener
     }
 
@@ -184,12 +176,21 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
             getVersionCheck(),
             if (binding.levelDsSwitch.isChecked) null else searchLevelString,
             if (binding.levelDsSwitch.isChecked) null else binding.levelSortSpinner.selectedItem.toString(),
-            if (binding.levelDsSwitch.isChecked) BigDecimal(searchLevelDs.toDouble())
-                .setScale(1, RoundingMode.HALF_UP).toDouble() else null,
+            if (binding.levelDsSwitch.isChecked) selectedConstant() else null,
             binding.favorCheckbox.isChecked
         )
         updateHistoryRecyclerView(binding.searchEditText.text.toString())
         binding.searchEditText.clearFocus()
+    }
+
+    private fun selectedConstant(): Double {
+        val whole = binding.levelDsIntSlider.value.toInt()
+        val tenths = binding.levelDsDecimalSlider.value.toInt()
+        return (whole * 10 + tenths) / 10.0
+    }
+
+    private fun showSelectedConstant() {
+        binding.levelText.text = context.getString(R.string.search_level_ds, selectedConstant())
     }
 
     private fun getSortCheck(): List<String> {
@@ -258,21 +259,9 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
     }
 
     override fun onStopTrackingTouch(slider: Slider) {
-        when (slider) {
-            binding.levelSlider -> {
-                val index = binding.levelSlider.value.toInt()
-                searchLevelString = levels.getOrNull(index) ?: "UNKNOWN"
-                binding.levelText.text =
-                    context.getString(R.string.search_level_string, searchLevelString)
-            }
-
-            binding.levelDsIntSlider, binding.levelDsDecimalSlider -> {
-                searchLevelDs =
-                    binding.levelDsIntSlider.value + binding.levelDsDecimalSlider.value / 10
-                binding.levelText.text =
-                    context.getString(R.string.search_level_ds, searchLevelDs)
-            }
-        }
+        val index = slider.value.toInt()
+        searchLevelString = levels.getOrNull(index) ?: "UNKNOWN"
+        binding.levelText.text = context.getString(R.string.search_level_string, searchLevelString)
     }
 
     class HistoryAdapter(

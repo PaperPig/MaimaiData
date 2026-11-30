@@ -11,21 +11,22 @@ import androidx.activity.OnBackPressedCallback
 import androidx.core.animation.doOnEnd
 import androidx.core.animation.doOnStart
 import androidx.core.view.MenuProvider
-import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import androidx.lifecycle.LiveData
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.FragmentSongListBinding
 import com.paperpig.maimaidata.db.AppDataBase
+import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.repository.SongWithChartRepository
 import com.paperpig.maimaidata.ui.BaseFragment
 import com.paperpig.maimaidata.ui.MainActivity
-import com.paperpig.maimaidata.utils.Constants
 import com.paperpig.maimaidata.utils.SpUtil
 import com.paperpig.maimaidata.widgets.SearchLayout
 import com.paperpig.maimaidata.widgets.Settings
 import me.zhanghai.android.fastscroll.FastScrollerBuilder
+import androidx.core.view.isVisible
 
 
 class SongListFragment : BaseFragment<FragmentSongListBinding>() {
@@ -58,10 +59,8 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
 
     private val searchBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            if (binding.searchLayout.isVisible) {
-                showOrHideSearchBar()
-                hideKeyboard(view)
-            }
+            setSearchPanelVisible(false)
+            hideKeyboard(view)
         }
     }
 
@@ -151,7 +150,7 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
                     }
 
                     R.id.search -> {
-                        showOrHideSearchBar()
+                        setSearchPanelVisible(!isShowingSearchLayout)
                         hideKeyboard(view)
                         return true
                     }
@@ -174,7 +173,7 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
         (activity as? MainActivity)?.let {
             updateBottomPadding(it.getBottomContentPaddingPx(), it.getSystemBottomInsetPx())
         }
-        loadData()
+        setupSongSearch()
     }
 
     private var lastToggleTime = 0L
@@ -236,8 +235,8 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
 
 
     private var isPrioritizeNewSongs: Boolean? = null
-    private var baseSongList: List<com.paperpig.maimaidata.db.entity.SongWithChartsEntity> =
-        emptyList()
+    private var baseSongList: List<SongWithChartsEntity> = emptyList()
+    private var activeSongQuery: LiveData<List<SongWithChartsEntity>>? = null
 
     private fun isPrioritizeNewSongsEnabled(): Boolean {
         return isPrioritizeNewSongs
@@ -264,7 +263,7 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
     }
 
     private fun updateSongList(
-        songs: List<com.paperpig.maimaidata.db.entity.SongWithChartsEntity>,
+        songs: List<SongWithChartsEntity>,
         scrollToTop: Boolean = false
     ) {
         baseSongList = songs
@@ -283,51 +282,57 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
         }
     }
 
-    fun loadData() {
-        SongWithChartRepository.getInstance(AppDataBase.getInstance().songWithChartDao())
-            .getAllSongWithCharts().observe(requireActivity()) {
-
-                updateSongList(it.filterNot { it.songData.genre == Constants.GENRE_UTAGE })
-
-                binding.searchLayout.setOnSearchResultListener(it, object :
-                    SearchLayout.OnSearchListener {
-                    override fun onSearch(
-                        searchText: String,
-                        genreList: List<String>,
-                        versionList: List<String>,
-                        selectLevel: String?,
-                        sequencing: String?,
-                        ds: Double?,
-                        isFavor: Boolean
-                    ) {
-                        val repository = SongWithChartRepository.getInstance(
-                            AppDataBase.getInstance().songWithChartDao()
-                        )
-                        repository.searchSongsWithCharts(
-                            searchText,
-                            genreList,
-                            versionList,
-                            selectLevel,
-                            sequencing,
-                            ds,
-                            isFavor,
-                            Settings.getEnableAliasSearch(),
-                            Settings.getEnableCharterSearch(),
-                            true
-                        )
-                            .observe(requireActivity()) {
-                                updateSongList(it, scrollToTop = true)
-                                showOrHideSearchBar()
-                                hideKeyboard(view)
-                            }
-                    }
-                })
+    private fun setupSongSearch() {
+        val repository = SongWithChartRepository.getInstance(AppDataBase.getInstance().songWithChartDao())
+        observeSongQuery(activeSongQuery ?: repository.getAllSongWithCharts())
+        binding.searchLayout.setOnSearchResultListener(object : SearchLayout.OnSearchListener {
+            override fun onSearch(
+                searchText: String,
+                genreList: List<String>,
+                versionList: List<String>,
+                selectLevel: String?,
+                sequencing: String?,
+                ds: Double?,
+                isFavor: Boolean
+            ) {
+                setSearchPanelVisible(false)
+                hideKeyboard(view)
+                val query = repository.searchSongsWithCharts(
+                    searchText,
+                    genreList,
+                    versionList,
+                    selectLevel,
+                    sequencing,
+                    ds,
+                    isFavor,
+                    Settings.getEnableAliasSearch(),
+                    Settings.getEnableCharterSearch(),
+                    true
+                )
+                observeSongQuery(query, scrollToTop = true)
             }
+        })
     }
 
-    private fun showOrHideSearchBar() {
+    private fun observeSongQuery(
+        query: LiveData<List<SongWithChartsEntity>>,
+        scrollToTop: Boolean = false
+    ) {
+        val owner = viewLifecycleOwner
+        activeSongQuery?.removeObservers(owner)
+        activeSongQuery = query
+        var scrollOnFirstResult = scrollToTop
+        query.observe(owner) { songs ->
+            updateSongList(songs, scrollToTop = scrollOnFirstResult)
+            scrollOnFirstResult = false
+        }
+    }
+
+    private fun setSearchPanelVisible(visible: Boolean) {
+        if (isShowingSearchLayout == visible) return
+        isShowingSearchLayout = visible
         binding.root.requestFocus()
-        if (!isShowingSearchLayout) {
+        if (visible) {
             hiddenAnimator.cancel()
             showAnimator.run {
                 setIntValues(binding.searchLayout.height, binding.root.height)
@@ -340,9 +345,8 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
                 start()
             }
         }
-        isShowingSearchLayout = !isShowingSearchLayout
-        searchBackCallback.isEnabled = !isHidden && isShowingSearchLayout
-        (activity as? MainActivity)?.setBottomBarVisible(!isShowingSearchLayout)
+        searchBackCallback.isEnabled = !isHidden && visible
+        (activity as? MainActivity)?.setBottomBarVisible(!visible)
     }
 
     fun updateBottomPadding(contentPaddingBottom: Int, systemBottomInset: Int) {
@@ -356,8 +360,8 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
      */
     fun onTabReselected() {
         if (!isAdded) return
-        if (binding.searchLayout.isVisible) {
-            showOrHideSearchBar()
+        if (isShowingSearchLayout) {
+            setSearchPanelVisible(false)
             hideKeyboard(view)
             return
         }
