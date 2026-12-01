@@ -12,15 +12,16 @@ import com.paperpig.maimaidata.databinding.FragmentSongLevelBinding
 import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
+import com.paperpig.maimaidata.model.DxJudgmentLoss
 import com.paperpig.maimaidata.repository.ChartStatsRepository
 import com.paperpig.maimaidata.ui.BaseFragment
+import com.paperpig.maimaidata.ui.bindLoss
 import com.paperpig.maimaidata.utils.Constants
 import com.paperpig.maimaidata.utils.applyBottomSystemBarsPadding
 import com.paperpig.maimaidata.utils.setCopyOnLongClick
 import com.paperpig.maimaidata.utils.setShrinkOnTouch
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.text.DecimalFormat
 
 private const val ARG_SONG_DATA = "song_data"
 private const val ARG_POSITION = "position"
@@ -88,10 +89,6 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
                 } ?: getString(R.string.song_detail_empty_value)
             }
 
-        val totalScore =
-            (chart.notesTap + chart.notesTouch) + chart.notesHold * 2 + chart.notesSlide * 3 + chart.notesBreak * 5
-        val format = DecimalFormat("0.#####%")
-        format.roundingMode = RoundingMode.DOWN
 
         chart.oldDs?.let {
             binding.oldLevel.isVisible = true
@@ -153,26 +150,7 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
 
         binding.chartView.setBarColor(songData.bgColor)
 
-        binding.tapGreatScore.text = format.format(1f / totalScore * 0.2)
-        binding.tapGoodScore.text = format.format(1f / totalScore * 0.5)
-        binding.tapMissScore.text = format.format(1f / totalScore)
-        binding.holdGreatScore.text = format.format(2f / totalScore * 0.2)
-        binding.holdGoodScore.text = format.format(2f / totalScore * 0.5)
-        binding.holdMissScore.text = format.format(2f / totalScore)
-        binding.slideGreatScore.text = format.format(3f / totalScore * 0.2)
-        binding.slideGoodScore.text = format.format(3f / totalScore * 0.5)
-        binding.slideMissScore.text = format.format(3f / totalScore)
-        binding.breakGreat4xScore.text =
-            format.format(5f / totalScore * 0.2 + (0.01 / chart.notesBreak) * 0.6)
-        binding.breakGreat3xScore.text =
-            format.format(5f / totalScore * 0.4 + (0.01 / chart.notesBreak) * 0.6)
-        binding.breakGreat25xScore.text =
-            format.format(5f / totalScore * 0.5 + (0.01 / chart.notesBreak) * 0.6)
-        binding.breakGoodScore.text =
-            format.format(5f / totalScore * 0.6 + (0.01 / chart.notesBreak) * 0.7)
-        binding.breakMissScore.text = format.format(5f / totalScore + 0.01 / chart.notesBreak)
-        binding.break50Score.text = format.format(0.01 / chart.notesBreak * 0.25)
-        binding.break100Score.text = (format.format((0.01 / chart.notesBreak) * 0.5))
+        binding.judgmentLossTable.bindLoss(DxJudgmentLoss(noteValueList.drop(1)))
         if (chart.type == Constants.CHART_TYPE_DX) {
             binding.finaleGroup.visibility = View.GONE
         } else {

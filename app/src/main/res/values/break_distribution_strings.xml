@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="break_distribution">判定计算</string>
+    <string name="break_input_hint">填写各类音符的总数和判定次数。PF 填成绩单上 BREAK（绝赞）的普通 PERFECT 次数，即 50 落和 100 落的合计。判定次数留空按 0 计算，剩余音符自动计入 CRITICAL PERFECT。</string>
+    <string name="break_count_label">总数</string>
+    <string name="break_show_judgment_loss">查看判定扣分</string>
+    <string name="break_note_total_error">请至少填写一种音符的总数</string>
+    <string name="break_perfect_short">PF</string>
+    <string name="break_great_short">GR</string>
+    <string name="break_good_short">GD</string>
+    <string name="break_miss_short">MS</string>
+    <string name="break_input_label">%1$s %2$s</string>
+    <string name="break_target_optional">达成率（可选）</string>
+    <string name="break_target_error">请输入 0 到 101 之间的达成率</string>
+    <string name="break_count_error">%1$s 的判定次数不能超过音符总数</string>
+    <string name="break_number_error">请输入非负整数</string>
+    <string name="break_total_error">BREAK 总数必须大于 0</string>
+    <string name="break_calculate">计算可能的分布</string>
+    <string name="break_calculating">正在计算…</string>
+    <string name="break_no_results">没有符合达成率的分布</string>
+    <string name="break_result_count">已显示 %1$d 种分布</string>
+    <string name="break_more_results">显示更多</string>
+    <string name="break_result_achievement">%1$.8f%%</string>
+    <string name="break_great_2000" formatted="false">GREAT 80%</string>
+    <string name="break_great_1500" formatted="false">GREAT 60%</string>
+    <string name="break_great_1250" formatted="false">GREAT 50%</string>
+</resources>

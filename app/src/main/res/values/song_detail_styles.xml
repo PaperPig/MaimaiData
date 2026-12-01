@@ -29,6 +29,9 @@
     <string name="song_detail_jp_version">日版收录版本</string>
     <string name="song_detail_cn_version">国服 %1$s</string>
     <string name="song_detail_empty_value">—</string>
+    <string name="song_detail_great_80" formatted="false">80%</string>
+    <string name="song_detail_great_60" formatted="false">60%</string>
+    <string name="song_detail_great_50" formatted="false">50%</string>
 
     <style name="SongDetailCard">
         <item name="cardBackgroundColor">@color/white</item>
@@ -78,5 +81,13 @@
 
     <style name="SongDetailTableHeading" parent="SongDetailTableCell">
         <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="SongDetailGreatTier" parent="SongDetailTableHeading">
+        <item name="android:minHeight">0dp</item>
+        <item name="android:paddingTop">3dp</item>
+        <item name="android:paddingBottom">0dp</item>
+        <item name="android:textColor">@color/song_detail_great_text</item>
+        <item name="android:textSize">11sp</item>
     </style>
 </resources>

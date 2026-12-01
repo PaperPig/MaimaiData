@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/SongDetailTableHeading"
+            android:layout_width="0dp"
+            android:layout_weight="0.9"
+            android:background="@color/song_detail_muted_surface"
+            android:text="@string/song_detail_note_type" />
+
+        <TextView
+            style="@style/SongDetailTableHeading"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            android:background="@color/song_detail_great_surface"
+            android:textColor="@color/song_detail_great_text"
+            android:text="@string/great" />
+
+        <TextView
+            style="@style/SongDetailTableHeading"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            android:background="@color/song_detail_good_surface"
+            android:textColor="@color/song_detail_good_text"
+            android:text="@string/good" />
+
+        <TextView
+            style="@style/SongDetailTableHeading"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            android:background="@color/song_detail_muted_surface"
+            android:textColor="@color/song_detail_secondary"
+            android:text="@string/miss" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/card_stroke" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/SongDetailTableHeading"
+            android:layout_width="0dp"
+            android:layout_weight="0.9"
+            android:text="@string/tap" />
+
+        <TextView
+            android:id="@+id/tap_great_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+
+        <TextView
+            android:id="@+id/tap_good_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+
+        <TextView
+            android:id="@+id/tap_miss_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/card_stroke" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/SongDetailTableHeading"
+            android:layout_width="0dp"
+            android:layout_weight="0.9"
+            android:text="@string/hold" />
+
+        <TextView
+            android:id="@+id/hold_great_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+
+        <TextView
+            android:id="@+id/hold_good_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+
+        <TextView
+            android:id="@+id/hold_miss_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/card_stroke" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/SongDetailTableHeading"
+            android:layout_width="0dp"
+            android:layout_weight="0.9"
+            android:text="@string/slide" />
+
+        <TextView
+            android:id="@+id/slide_great_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+
+        <TextView
+            android:id="@+id/slide_good_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+
+        <TextView
+            android:id="@+id/slide_miss_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/card_stroke" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/SongDetailTableHeading"
+            android:layout_width="0dp"
+            android:layout_weight="0.9"
+            android:text="@string/touch" />
+
+        <TextView
+            android:id="@+id/touch_great_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+
+        <TextView
+            android:id="@+id/touch_good_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+
+        <TextView
+            android:id="@+id/touch_miss_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/card_stroke" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/SongDetailTableHeading"
+            android:layout_width="0dp"
+            android:layout_weight="0.9"
+            android:text="@string/_break" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.17"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/SongDetailGreatTier"
+                android:layout_width="match_parent"
+                android:text="@string/song_detail_great_80" />
+
+            <TextView
+                android:id="@+id/break_great_4x_score"
+                style="@style/SongDetailTableCell"
+                android:layout_width="match_parent"
+                android:minHeight="22dp"
+                android:paddingTop="0dp"
+                tools:text="0.12345%" />
+
+            <TextView
+                style="@style/SongDetailGreatTier"
+                android:layout_width="match_parent"
+                android:text="@string/song_detail_great_60" />
+
+            <TextView
+                android:id="@+id/break_great_3x_score"
+                style="@style/SongDetailTableCell"
+                android:layout_width="match_parent"
+                android:minHeight="22dp"
+                android:paddingTop="0dp"
+                tools:text="0.12345%" />
+
+            <TextView
+                style="@style/SongDetailGreatTier"
+                android:layout_width="match_parent"
+                android:text="@string/song_detail_great_50" />
+
+            <TextView
+                android:id="@+id/break_great_25x_score"
+                style="@style/SongDetailTableCell"
+                android:layout_width="match_parent"
+                android:minHeight="22dp"
+                android:paddingTop="0dp"
+                tools:text="0.12345%" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/break_good_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+
+        <TextView
+            android:id="@+id/break_miss_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.17"
+            tools:text="0.12345%" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/card_stroke" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/SongDetailTableHeading"
+            android:layout_width="0dp"
+            android:layout_weight="0.95"
+            android:background="@color/song_detail_muted_surface"
+            android:text="@string/down50" />
+
+        <TextView
+            android:id="@+id/break50_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.25"
+            tools:text="0.12345%" />
+
+        <TextView
+            style="@style/SongDetailTableHeading"
+            android:layout_width="0dp"
+            android:layout_weight="0.95"
+            android:background="@color/song_detail_muted_surface"
+            android:text="@string/down100" />
+
+        <TextView
+            android:id="@+id/break100_score"
+            style="@style/SongDetailTableCell"
+            android:layout_width="0dp"
+            android:layout_weight="1.25"
+            tools:text="0.12345%" />
+    </LinearLayout>
+</LinearLayout>

@@ -32,6 +32,9 @@
         <activity android:name=".ui.finaletodx.FinaleToDxActivity" />
         <activity android:name=".ui.rating.RatingCalculatorActivity" />
         <activity
+            android:name=".ui.rating.BreakDistributionActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ui.MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustPan">

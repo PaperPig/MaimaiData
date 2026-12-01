@@ -235,6 +235,10 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
             startActivity(Intent(context, RatingCalculatorActivity::class.java))
         }
 
+        binding.proberBreakDistributionBtn.setOnClickListener {
+            startActivity(Intent(context, BreakDistributionActivity::class.java))
+        }
+
         binding.lxnsBindBtn.setOnClickListener {
             lxnsBindDialog.refreshState()
             lxnsBindDialog.show()
