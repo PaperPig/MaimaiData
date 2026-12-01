@@ -18,6 +18,7 @@ import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityPinchImageBinding
 import com.paperpig.maimaidata.glide.GlideApp
 import com.paperpig.maimaidata.network.MaimaiDataClient
+import com.paperpig.maimaidata.network.lxns.LxnsClient
 import com.paperpig.maimaidata.ui.BaseActivity
 import com.paperpig.maimaidata.utils.PermissionHelper
 import com.paperpig.maimaidata.utils.PictureUtils
@@ -69,11 +70,23 @@ class PinchImageActivity : BaseActivity<ActivityPinchImageBinding>() {
         val largeImageId = intent.getStringExtra(COVER_ID)?.padStart(5, '0')
 
         val largeCoverUrl = "${MaimaiDataClient.DIVING_FISH_COVER_URL}$largeImageId.png"
+        // 落雪曲绘按基础曲目 ID 查找，标准、DX 和宴会场共用曲绘编号。
+        val lxnsCoverId = largeImageId?.toIntOrNull()?.rem(10000)
+        val lxnsCoverUrl = lxnsCoverId?.let { "${LxnsClient.COVER_URL}$it.png" }
 
-        GlideApp.with(this)
+        // 水鱼大图加载失败后再请求落雪，避免备用请求和失败提示提前触发。
+        val glide = GlideApp.with(this)
+        val thumbnail = glide.load(thumbnailUrl)
+        glide
             .load(largeCoverUrl)
-            .thumbnail(GlideApp.with(this).load(thumbnailUrl))
-            .addListener(coverLoadListener())
+            .thumbnail(thumbnail)
+            .addListener(coverLoadListener(showError = false))
+            .error(
+                glide.load(lxnsCoverUrl)
+                    // 回退时继续用缩略图预览，避免切换图源时清空画面。
+                    .thumbnail(thumbnail)
+                    .addListener(coverLoadListener(showError = true))
+            )
             .into(binding.pinchImageView)
 
         //图片保存
@@ -146,9 +159,9 @@ class PinchImageActivity : BaseActivity<ActivityPinchImageBinding>() {
 
 
     /**
-     * 网络图片加载监听
+     * 记录已加载的大图以供保存和分享，并按需提示最终加载失败。
      */
-    private fun coverLoadListener(): RequestListener<Drawable> {
+    private fun coverLoadListener(showError: Boolean): RequestListener<Drawable> {
         return object : RequestListener<Drawable> {
             override fun onLoadFailed(
                 e: GlideException?,
@@ -156,11 +169,13 @@ class PinchImageActivity : BaseActivity<ActivityPinchImageBinding>() {
                 target: Target<Drawable?>?,
                 isFirstResource: Boolean
             ): Boolean {
-                Toast.makeText(
-                    this@PinchImageActivity,
-                    R.string.download_cover_error,
-                    Toast.LENGTH_SHORT
-                ).show()
+                if (showError) {
+                    Toast.makeText(
+                        this@PinchImageActivity,
+                        R.string.download_cover_error,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
                 return false
             }
 

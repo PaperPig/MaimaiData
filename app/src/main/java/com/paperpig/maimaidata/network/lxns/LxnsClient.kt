@@ -135,6 +135,7 @@ class LxnsClient(
 
     companion object {
         const val BASE_URL = "https://maimai.lxns.net"
+        const val COVER_URL = "https://assets2.lxns.net/maimai/jacket/"
         private const val MAX_RATE_LIMIT_RETRIES = 3
         private const val INITIAL_RETRY_DELAY_MS = 1000L
         private val MEDIA_TYPE_PLAIN_TEXT = "text/plain; charset=utf-8".toMediaType()
