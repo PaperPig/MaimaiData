@@ -129,6 +129,16 @@
     <string name="new_version_divider">best 15 分界线</string>
     <string name="rating_scope">%d/%d</string>
     <string name="save_best">保存图片</string>
+    <string name="best_image">图片</string>
+    <string name="view_best">查看</string>
+    <string name="best50_preview_title">正在生成 B50 图片</string>
+    <string name="best50_preview_preparing">正在准备预览</string>
+    <string name="best50_preview_load_error">无法打开 B50 图片</string>
+    <string name="best50_export_title">正在导出 B50</string>
+    <string name="best50_export_rendering">正在绘制曲目</string>
+    <string name="best50_export_saving">正在保存到相册</string>
+    <string name="best50_export_count">%1$d / %2$d</string>
+    <string name="best50_export_no_records">尚未取得歌曲信息，请稍后重试</string>
     <string name="image_generation_error">图片生成失败</string>
     <string name="storage_permission_denied">保存失败，没有获取储存权限</string>
     <string name="file_saved_to_path">文件已保存至%1$s目录</string>

@@ -1,19 +1,22 @@
 package com.paperpig.maimaidata.utils
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.TextPaint
 import android.text.TextUtils
-import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
+import com.bumptech.glide.request.FutureTarget
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
@@ -21,308 +24,369 @@ import com.paperpig.maimaidata.glide.GlideApp
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.widgets.Settings
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.runInterruptible
 import java.util.Locale
-import java.util.concurrent.Executors
-
+import java.util.concurrent.ExecutionException
+import kotlin.math.roundToInt
 
 object CreateBest50 {
-
     private const val ITEM_WIDTH = 200
     private const val ITEM_HEIGHT = 250
     private const val ITEM_PADDING = 10
     private const val VERSION_PADDING = 50
     private const val HEADER_HEIGHT = 250
     private const val CONTAINER_WIDTH = ITEM_WIDTH * 10 + ITEM_PADDING * 10 + VERSION_PADDING
-    private const val CONTAINER_HEIGHT = ITEM_HEIGHT * 5 + ITEM_PADDING * 5
+    private const val CONTAINER_HEIGHT = (ITEM_HEIGHT + ITEM_PADDING) * 5 + HEADER_HEIGHT
+    private const val JACKET_WIDTH = 156
+    private const val JACKET_HEIGHT = 144
+    private const val JACKET_TOP = 24
+    private const val JACKET_BOTTOM = JACKET_TOP + JACKET_HEIGHT
 
-
-    @SuppressLint("DiscouragedApi")
-    suspend fun createSongInfo(
-        context: Activity,
+    /** 在后台生成供预览和保存共用的 B50 原图。 */
+    suspend fun createBest50Bitmap(
+        context: Context,
         dataList: List<SongWithChartsEntity>,
         old: List<RecordEntity>,
         new: List<RecordEntity>,
-        preferredNickname: String? = null
-    ) {
-        if (old.isEmpty() && new.isEmpty()) {
-            Toast.makeText(context, "尚未取得歌曲信息，请稍后重试", Toast.LENGTH_SHORT)
-                .show()
-            return
+        preferredNickname: String?,
+        onCardRendered: (Int) -> Unit
+    ): Bitmap {
+        // 取消导出时中断等待中的曲绘请求，让绘制流程及时退出。
+        val exportContext = currentCoroutineContext()
+        return runInterruptible(Dispatchers.IO) {
+            val nickname = Settings.getNickname().takeIf(String::isNotEmpty)
+                ?: preferredNickname?.takeIf(String::isNotBlank)
+                ?: SpUtil.getDivingFishNickname().takeIf(String::isNotEmpty)
+                ?: SpUtil.getUserName()
+            renderBest50(context, dataList, old, new, nickname) { rendered ->
+                exportContext.ensureActive()
+                onCardRendered(rendered)
+            }
         }
-        withContext(Dispatchers.IO) {
-            val containerBitmap = drawableToBitmap(
-                context, R.drawable.mmd_player_best50, CONTAINER_WIDTH,
-                CONTAINER_HEIGHT + HEADER_HEIGHT
-            ).copy(Bitmap.Config.ARGB_8888, true)
-            val containerCanvas = Canvas(containerBitmap)
-            val textPaint = TextPaint()
+    }
 
-
-            // 绘制rating数据图
-            val mainBitmap =
-                createBitmap(CONTAINER_WIDTH, CONTAINER_HEIGHT)
-            val canvas = Canvas(mainBitmap)
-
-            val threadPool = Executors.newFixedThreadPool(5)
-
-            // 绘制旧版本乐曲
-            for (i in old.indices) {
-                println(Thread.currentThread().name)
-                threadPool.submit {
-                    println(Thread.currentThread().name)
-                    val drawBitmap = drawSongItem(
-                        context,
-                        old[i], dataList
-                    )
-                    canvas.drawBitmap(
-                        drawBitmap,
-                        (i % 7 * ITEM_WIDTH + i % 7 * ITEM_PADDING).toFloat(),
-                        (i / 7 * ITEM_HEIGHT + i / 7 * ITEM_PADDING).toFloat(),
-                        null
-                    )
-                }.get()
-            }
-
-            // 绘制现行版本乐曲
-            for (i in new.indices) {
-                println(Thread.currentThread().name)
-
-                threadPool.submit {
-                    val drawBitmap = drawSongItem(context, new[i], dataList)
-                    canvas.drawBitmap(
-                        drawBitmap,
-                        (i % 3 * ITEM_WIDTH + (ITEM_WIDTH + ITEM_PADDING) * 7 + VERSION_PADDING + i % 3 * ITEM_PADDING).toFloat(),
-                        (i / 3 * ITEM_HEIGHT + i / 3 * ITEM_PADDING).toFloat(),
-                        null
-                    )
-                }.get()
-            }
-
-            threadPool.shutdown()
-
-
-
-            containerCanvas.drawBitmap(mainBitmap, 0f, HEADER_HEIGHT.toFloat(), null)
-
-            //绘制rating板
-            val ratingPlateBitmap =
-                getRatingPlate(context, (old.sumOf { it.ra } + new.sumOf { it.ra }))
-            containerCanvas.drawBitmap(ratingPlateBitmap, 432f, 49f, null)
-
-            //绘制姓名板
-            val nameBoxBitmap =
-                drawableToBitmap(context, R.drawable.mmd_player_name_box, 302, 46)
-            containerCanvas.drawBitmap(nameBoxBitmap, 432f, 110f, null)
-
-
-            //绘制rating组成板
-            val ratingBoxBitmap =
-                drawableToBitmap(context, R.drawable.mmd_player_rating_box, 302, 41)
-            containerCanvas.drawBitmap(ratingBoxBitmap, 432f, 165f, null)
-
-
-            //绘制姓名
-            textPaint.apply {
-                typeface = Typeface.DEFAULT_BOLD
-                isAntiAlias = true
-                textSize = 32f
-                color = Color.BLACK
-                letterSpacing = 0.2f
-            }
-
-            val name = if (Settings.getNickname() != "") {
-                Settings.getNickname()
-            } else if (!preferredNickname.isNullOrBlank()) {
-                preferredNickname
-            } else if (SpUtil.getDivingFishNickname() != "") {
-                SpUtil.getDivingFishNickname()
-            } else {
-                SpUtil.getUserName()
-            }
-
-            containerCanvas.drawText(
-                name,
-                450f,
-                145f,
-                textPaint
-            )
-
-            //绘制总rating
-            var rating = old.sumOf { it.ra } + new.sumOf { it.ra }
-            var index = 0
-            while (rating > 0) {
-                val digit = rating % 10
-                rating /= 10
-
-                val ratingNumBitmap = drawableToBitmap(
-                    context, context.resources.getIdentifier(
-                        "mmd_player_num_drating_$digit",
-                        "drawable",
-                        context.packageName
-                    ), 28, 34
+    @JvmOverloads
+    internal fun renderBest50(
+        context: Context,
+        dataList: List<SongWithChartsEntity>,
+        old: List<RecordEntity>,
+        new: List<RecordEntity>,
+        nickname: String,
+        onCardRendered: ((Int) -> Unit)? = null
+    ): Bitmap {
+        val bitmap = createBitmap(CONTAINER_WIDTH, CONTAINER_HEIGHT)
+        val canvas = Canvas(bitmap)
+        val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        val songs = dataList.associateBy { it.songData.id }
+        val glide = GlideApp.with(context.applicationContext)
+        val jackets = mutableMapOf<String, FutureTarget<Bitmap>>()
+        val placeholder by lazy {
+            drawableToBitmap(context, R.drawable.mmd_song_jacket_placeholder, JACKET_WIDTH, JACKET_HEIGHT)
+        }
+        val boards = mutableMapOf<Int, Bitmap>()
+        val badges = mutableMapOf<Int, Bitmap>()
+        val cardTypeface = ResourcesCompat.getFont(context, R.font.rounded_mplus_1c_bold)
+            ?: Typeface.DEFAULT_BOLD
+        var renderedCount = 0
+        fun drawGroup(records: List<RecordEntity>, columns: Int, offsetX: Int) {
+            for ((index, record) in records.withIndex()) {
+                canvas.save()
+                canvas.translate(
+                    (offsetX + index % columns * (ITEM_WIDTH + ITEM_PADDING)).toFloat(),
+                    (HEADER_HEIGHT + index / columns * (ITEM_HEIGHT + ITEM_PADDING)).toFloat()
                 )
-                containerCanvas.drawBitmap(ratingNumBitmap, 598 - 21f * index, 58f, null)
-                index++
-
+                val frameResource = record.getRatingBoard()
+                val board = boards.getOrPut(frameResource) {
+                    BitmapFactory.decodeResource(
+                        context.resources, frameResource, BitmapFactory.Options().apply { inScaled = false }
+                    )
+                }
+                val coverUrl = songs[record.songId]?.songData?.imageUrl
+                val jacket = jackets[coverUrl]?.let(::awaitJacket) ?: placeholder
+                drawSongItem(context, canvas, record, jacket, board, badges, cardTypeface, imagePaint)
+                canvas.restore()
+                renderedCount++
+                onCardRendered?.invoke(renderedCount)
+            }
+        }
+        try {
+            // 先把不同曲绘交给 Glide 并发加载，同一首歌的多个谱面可共用曲绘。
+            val urls = (old.asSequence() + new.asSequence())
+                .mapNotNull { songs[it.songId]?.songData?.imageUrl }
+                .filter { it.isNotBlank() }
+                .distinct()
+            for (url in urls) {
+                jackets[url] = glide.asBitmap().override(JACKET_WIDTH, JACKET_HEIGHT).centerCrop()
+                    .disallowHardwareConfig().load(MaimaiDataClient.IMAGE_BASE_URL + url).submit()
             }
 
-
-            //绘制分版本rating
-            textPaint.apply {
-                isFakeBoldText = false
-                color = Color.BLACK
-                textSize = 14f
-                letterSpacing = 0f
-            }
-            containerCanvas.drawText(
-                ("旧版本：${old.sumOf { it.ra }}   现行版本：${new.sumOf { it.ra }}"),
-                480f,
-                190f,
-                textPaint
+            val background = BitmapFactory.decodeResource(
+                context.resources, R.drawable.mmd_player_best50, BitmapFactory.Options().apply { inScaled = false }
             )
-            val time: String = SimpleDateFormat("yyyyMMddHHmmss", Locale.CHINA).format(Date())
+            canvas.drawBitmap(background, null, Rect(0, 0, CONTAINER_WIDTH, CONTAINER_HEIGHT), imagePaint)
 
-            PictureUtils.savePicture(
-                context,
-                containerBitmap,
-                PictureUtils.imagePath,
-                "best50_${time}"
+            drawGroup(old, columns = 7, offsetX = 0)
+            drawGroup(new, columns = 3, offsetX = (ITEM_WIDTH + ITEM_PADDING) * 7 + VERSION_PADDING)
+            drawHeader(context, canvas, nickname, old.sumOf { it.ra }, new.sumOf { it.ra }, imagePaint)
+            return bitmap
+        } finally {
+            // 绘制结束或取消后统一释放请求；绘制期间直接使用 Glide 持有的位图。
+            jackets.values.forEach { glide.clear(it) }
+        }
+    }
+
+    @SuppressLint("DiscouragedApi")
+    private fun drawHeader(
+        context: Context,
+        canvas: Canvas,
+        nickname: String,
+        oldRating: Int,
+        newRating: Int,
+        imagePaint: Paint
+    ) {
+        val rating = oldRating + newRating
+        canvas.drawBitmap(getRatingPlate(context, rating), 432f, 49f, imagePaint)
+        canvas.drawBitmap(
+            drawableToBitmap(context, R.drawable.mmd_player_name_box, 302, 46), 432f, 110f, imagePaint
+        )
+        canvas.drawBitmap(
+            drawableToBitmap(context, R.drawable.mmd_player_rating_box, 302, 41), 432f, 165f, imagePaint
+        )
+
+        val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            textSize = 32f
+            color = ContextCompat.getColor(context, R.color.black)
+        }
+        val name = TextUtils.ellipsize(nickname, text, 270f, TextUtils.TruncateAt.END).toString()
+        canvas.drawText(name, 450f, 145f, text)
+        for ((index, digit) in rating.coerceAtLeast(0).toString().reversed().withIndex()) {
+            val digitResource = context.resources.getIdentifier(
+                "mmd_player_num_drating_$digit", "drawable", context.packageName
+            )
+            canvas.drawBitmap(
+                drawableToBitmap(context, digitResource, 28, 34), 598 - 21f * index, 58f, imagePaint
             )
         }
 
+        text.textSize = 14f
+        canvas.drawText("旧版本：$oldRating   现行版本：$newRating", 480f, 190f, text)
     }
 
     private fun drawSongItem(
         context: Context,
+        canvas: Canvas,
         record: RecordEntity,
-        dataList: List<SongWithChartsEntity>
-    ): Bitmap {
+        jacket: Bitmap,
+        board: Bitmap,
+        badges: MutableMap<Int, Bitmap>,
+        cardTypeface: Typeface,
+        imagePaint: Paint
+    ) {
+        // The PNG already contains the three score rows. Keep its aspect ratio in the card.
+        val scale = minOf(ITEM_WIDTH.toFloat() / board.width, ITEM_HEIGHT.toFloat() / board.height)
+        val boardWidth = board.width * scale
+        val boardHeight = board.height * scale
+        val boardLeft = (ITEM_WIDTH - boardWidth) / 2f
+        val boardTop = (ITEM_HEIGHT - boardHeight) / 2f
+        val boardBounds = RectF(boardLeft, boardTop, boardLeft + boardWidth, boardTop + boardHeight)
+        canvas.drawBitmap(board, null, boardBounds, imagePaint)
 
-        val find = dataList.find { it.songData.id == record.songId }
-        val songContainerBitmap =
-            createBitmap(ITEM_WIDTH, ITEM_HEIGHT)
-        val canvas = Canvas(songContainerBitmap)
+        val jacketLeft = (ITEM_WIDTH - JACKET_WIDTH) / 2
+        val jacketBounds = Rect(jacketLeft, JACKET_TOP, jacketLeft + JACKET_WIDTH, JACKET_BOTTOM)
+        canvas.drawBitmap(jacket, null, jacketBounds, imagePaint)
 
-        //绘制歌曲背景板
-        val ratingBoardBitmap = drawableToBitmap(
-            context, record.getRatingBoard(), ITEM_WIDTH,
-            ITEM_HEIGHT
-        )
-        canvas.drawBitmap(ratingBoardBitmap, 0f, 0f, null)
+        drawIcon(context, canvas, record.getTypeIcon(), 3f, 0f, 96f, 27f)
+        drawIcon(context, canvas, record.getRatingDiff(), 114f, 30f, 64f, 18f)
+        drawCoverBadges(context, canvas, record, jacketBounds, badges, imagePaint)
 
-
-        //绘制曲封
-        val jacketBitmap: Bitmap = try {
-            GlideApp.with(context).asBitmap().override(158, 155).centerCrop()
-                .load(MaimaiDataClient.IMAGE_BASE_URL + find!!.songData.imageUrl).submit()
-                .get()
-        } catch (_: Exception) {
-            GlideApp.with(context).asBitmap().override(158, 155).centerCrop()
-                .load(R.drawable.mmd_song_jacket_placeholder).submit().get()
+        val textColor = ContextCompat.getColor(context, R.color.white)
+        val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = cardTypeface
+            textSize = 15f
+            color = textColor
         }
-        canvas.drawBitmap(jacketBitmap, 21f, 24f, null)
+        val title = record.title.replace('\n', ' ').replace('\r', ' ')
+        val textWidth = ITEM_WIDTH - 52f
+        val shortTitle = TextUtils.ellipsize(title, textPaint, textWidth, TextUtils.TruncateAt.END)
+        textPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText(shortTitle.toString(), ITEM_WIDTH / 2f, 189f, textPaint)
 
+        textPaint.typeface = ResourcesCompat.getFont(context, R.font.oxanium_bold) ?: cardTypeface
+        textPaint.color = 0xFFFFDE65.toInt()
+        textPaint.fontFeatureSettings = "tnum"
+        val score = context.getString(R.string.maimaidx_achievement_desc, record.achievements)
+        val rankResource = record.getRankIcon()
+        val rank = badges.getOrPut(rankResource) { loadRankBadge(context, rankResource) }
+        val rankGap = 7f
+        val measuredScoreWidth = textPaint.measureText(score)
+        val scoreWidth = measuredScoreWidth.coerceAtMost(textWidth - rankGap - rank.width)
+        if (measuredScoreWidth > scoreWidth) textPaint.textScaleX = scoreWidth / measuredScoreWidth
 
-        //绘制难度标记
-        val diffDrawable =
-            ContextCompat.getDrawable(context, record.getRatingDiff())
-        val diffBitmap =
-            createBitmap(diffDrawable!!.intrinsicWidth / 2, diffDrawable.intrinsicHeight / 2)
-        val diffCanvas = Canvas(diffBitmap)
-        diffDrawable.setBounds(0, 0, diffBitmap.width, diffBitmap.height)
-        diffDrawable.draw(diffCanvas)
+        val scoreLeft = (ITEM_WIDTH - scoreWidth - rankGap - rank.width) / 2f
+        val scoreCenterY = 203f
+        val scoreBounds = Rect()
+        textPaint.getTextBounds(score, 0, score.length, scoreBounds)
+        textPaint.textAlign = Paint.Align.LEFT
+        canvas.drawText(score, scoreLeft, scoreCenterY - scoreBounds.exactCenterY(), textPaint)
+
+        val rankLeft = (scoreLeft + scoreWidth + rankGap).roundToInt()
+        val rankTop = (scoreCenterY - rank.height / 2f).roundToInt()
         canvas.drawBitmap(
-            diffBitmap,
-            (ITEM_WIDTH - diffBitmap.width - 25).toFloat(),
-            30f,
-            null
+            rank, null, Rect(rankLeft, rankTop, rankLeft + rank.width, rankTop + rank.height), imagePaint
         )
 
-        //绘制类型标记
-        val typeBitmap = drawableToBitmap(context, record.getTypeIcon(), 96, 27)
-        canvas.drawBitmap(typeBitmap, 101f, 0f, null)
+        textPaint.textScaleX = 1f
+        textPaint.typeface = cardTypeface
+        textPaint.color = textColor
+        textPaint.textSize = 13f
+        textPaint.textAlign = Paint.Align.CENTER
+        val details = String.format(Locale.ROOT, "Lv %.1f   Rt %d", record.ds, record.ra)
+        canvas.drawText(details, ITEM_WIDTH / 2f, 226f, textPaint)
+    }
 
+    private fun drawCoverBadges(
+        context: Context,
+        canvas: Canvas,
+        record: RecordEntity,
+        jacketBounds: Rect,
+        badges: MutableMap<Int, Bitmap>,
+        imagePaint: Paint
+    ) {
+        val resources = listOf(record.getFcIcon(), record.getFsIcon())
+            .filter { it != R.drawable.mmd_player_rtsong_stub }
+        if (resources.isEmpty()) return
 
-        //绘制rank标记
-        val rankBitmap = trim(drawableToBitmap(context, record.getRankIcon(), 100, 36))
-        canvas.drawBitmap(rankBitmap, 22f, 145f, null)
+        val badgeHeight = 28
+        val slotRadius = 16f
+        val slotGap = 3f
+        val slotInset = 3f
+        val slotFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xD9122034.toInt() }
+        val slotOutline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x8C62748D.toInt()
+            style = Paint.Style.STROKE
+            strokeWidth = 1f
+        }
+        val centerY = jacketBounds.bottom - slotInset - slotRadius
+        val rightCenter = jacketBounds.right - slotInset - slotRadius
+        for ((index, resource) in resources.withIndex()) {
+            val centerX = rightCenter - (resources.lastIndex - index) * (2 * slotRadius + slotGap)
+            canvas.drawCircle(centerX, centerY, slotRadius, slotFill)
+            canvas.drawCircle(centerX, centerY, slotRadius, slotOutline)
 
+            val badge = badges.getOrPut(resource) {
+                // Size the visible badge body consistently across FC and FS variants.
+                val trimmed = loadTrimmedBadge(context, resource, minimumAlpha = 128, padding = 1)
+                val width = (trimmed.width.toFloat() / trimmed.height * badgeHeight).roundToInt()
+                trimmed.scale(width, badgeHeight, true)
+            }
+            val left = (centerX - badge.width / 2f).roundToInt()
+            val top = (centerY - badge.height / 2f).roundToInt()
+            canvas.drawBitmap(
+                badge, null, Rect(left, top, left + badge.width, top + badge.height), imagePaint
+            )
+        }
+    }
 
-        //绘制fc/fs标记
-        if (record.getFcIcon() != R.drawable.mmd_player_rtsong_stub) {
-            val fcBitmap = drawableToBitmap(context, record.getFcIcon(), 36, 39)
+    private fun loadRankBadge(context: Context, resource: Int): Bitmap {
+        val trimmed = loadTrimmedBadge(context, resource)
+        val height = 16
+        val width = (trimmed.width.toFloat() / trimmed.height * height).roundToInt()
+        val oversampled = trimmed.scale(width * 2, height * 2, true)
+        return sharpenRankBadge(oversampled.scale(width, height, true))
+    }
 
-            if (record.getFsIcon() != R.drawable.mmd_player_rtsong_stub) {
-                canvas.drawBitmap(fcBitmap, 115f, 145f, null)
-                val fsBitmap = drawableToBitmap(context, record.getFsIcon(), 36, 39)
-                canvas.drawBitmap(fsBitmap, 145f, 145f, null)
-            } else {
-                canvas.drawBitmap(fcBitmap, 145f, 145f, null)
-
+    private fun loadTrimmedBadge(
+        context: Context,
+        resource: Int,
+        minimumAlpha: Int = 4,
+        padding: Int = 0
+    ): Bitmap {
+        val bitmap = BitmapFactory.decodeResource(
+            context.resources, resource, BitmapFactory.Options().apply { inScaled = false }
+        )
+        // Ignore the nearly transparent pixels around the sprite when measuring its visible bounds.
+        val bounds = Rect()
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        for (y in 0 until bitmap.height) {
+            for (x in 0 until bitmap.width) {
+                if (pixels[y * bitmap.width + x] ushr 24 >= minimumAlpha) {
+                    bounds.union(x, y, x + 1, y + 1)
+                }
             }
         }
-
-        val textPaint = TextPaint()
-
-        textPaint.apply {
-            typeface = Typeface.DEFAULT_BOLD
-            isAntiAlias = true
-            textSize = 14f
-            color = Color.WHITE
-        }
-
-
-        val title =
-            TextUtils.ellipsize(record.title, textPaint, 150f, TextUtils.TruncateAt.END)
-                .toString()
-        val measureText = textPaint.measureText(title)
-        canvas.drawText(title, (ITEM_WIDTH - measureText) / 2, 202f, textPaint)
-
-
-        textPaint.textSize = 12f
-        val achievement = String.format(
-            context.getString(R.string.maimaidx_achievement_desc),
-            record.achievements
-        )
-        canvas.drawText(
-            "Lv:${
-                record.ds
-            }", 22f, 226f, textPaint
-        )
-        canvas.drawText(
-            "Ra:${
-                record.ra
-            }", 140f, 226f, textPaint
-        )
-        canvas.drawText(
-            achievement,
-            (ITEM_WIDTH - textPaint.measureText(achievement)) / 2,
-            226f,
-            textPaint
-        )
-
-
-        return songContainerBitmap
+        if (bounds.isEmpty) return bitmap
+        bounds.inset(-padding, -padding)
+        bounds.intersect(0, 0, bitmap.width, bitmap.height)
+        return Bitmap.createBitmap(bitmap, bounds.left, bounds.top, bounds.width(), bounds.height())
     }
 
-    private fun drawableToBitmap(
-        context: Context,
-        res: Int,
-        dstWidth: Int,
-        dstHeight: Int
-    ): Bitmap {
-        var bitmap = BitmapFactory.decodeResource(context.resources, res)
-        if (dstHeight != 0) {
-            bitmap = bitmap.scale(dstWidth, dstHeight, false)
+    private fun sharpenRankBadge(bitmap: Bitmap): Bitmap {
+        val width = bitmap.width
+        val height = bitmap.height
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        val luminance = IntArray(pixels.size) { index ->
+            val color = pixels[index]
+            (3 * Color.red(color) + 6 * Color.green(color) + Color.blue(color)) / 10
         }
-        return bitmap
+        val sharpened = pixels.copyOf()
+        for (y in 1 until height - 1) {
+            for (x in 1 until width - 1) {
+                val index = y * width + x
+                val center = pixels[index]
+                // Keep the transparent edge and the shadow in the original sprite intact.
+                if (Color.alpha(center) < 224 ||
+                    Color.alpha(pixels[index - 1]) < 224 || Color.alpha(pixels[index + 1]) < 224 ||
+                    Color.alpha(pixels[index - width]) < 224 || Color.alpha(pixels[index + width]) < 224
+                ) continue
+
+                val average = (
+                    luminance[index - 1] + luminance[index + 1] +
+                        luminance[index - width] + luminance[index + width]
+                    ) / 4
+                val boost = ((luminance[index] - average) * 3 / 4).coerceIn(-24, 24)
+                sharpened[index] = Color.argb(
+                    Color.alpha(center),
+                    (Color.red(center) + boost).coerceIn(0, 255),
+                    (Color.green(center) + boost).coerceIn(0, 255),
+                    (Color.blue(center) + boost).coerceIn(0, 255)
+                )
+            }
+        }
+        return Bitmap.createBitmap(sharpened, width, height, Bitmap.Config.ARGB_8888)
     }
+
+    /** 获取已提交的曲绘，下载失败时交给调用方绘制占位图。 */
+    private fun awaitJacket(request: FutureTarget<Bitmap>): Bitmap? {
+        return try {
+            request.get()
+        } catch (_: ExecutionException) {
+            null
+        }
+    }
+
+    private fun drawIcon(
+        context: Context, canvas: Canvas, resource: Int, left: Float, top: Float, width: Float, height: Float
+    ) {
+        val drawable = ContextCompat.getDrawable(context, resource) ?: return
+        val scale = minOf(width / drawable.intrinsicWidth, height / drawable.intrinsicHeight)
+        val iconWidth = (drawable.intrinsicWidth * scale).roundToInt()
+        val iconHeight = (drawable.intrinsicHeight * scale).roundToInt()
+        val x = left.roundToInt()
+        val y = (top + (height - iconHeight) / 2).roundToInt()
+        drawable.setBounds(x, y, x + iconWidth, y + iconHeight)
+        drawable.draw(canvas)
+    }
+
+    private fun drawableToBitmap(context: Context, resource: Int, width: Int, height: Int): Bitmap =
+        BitmapFactory.decodeResource(context.resources, resource).scale(width, height, true)
 
     private fun getRatingPlate(context: Context, rating: Int): Bitmap {
-        val res = when (rating) {
+        val resource = when (rating) {
             in 0..999 -> R.drawable.mmd_rating_plate_normal
             in 1000..1999 -> R.drawable.mmd_rating_plate_blue
             in 2000..3999 -> R.drawable.mmd_rating_plate_green
@@ -335,57 +399,6 @@ object CreateBest50 {
             in 14500..14999 -> R.drawable.mmd_rating_plate_platinum
             else -> R.drawable.mmd_rating_plate_rainbow
         }
-
-        return drawableToBitmap(context, res, 203, 52)
-
-
-    }
-
-
-    /**
-     * 剪裁bitmap透明区域
-     */
-    private fun trim(source: Bitmap): Bitmap {
-        var firstX = 0
-        var firstY = 0
-        var lastX = source.width
-        var lastY = source.height
-        val pixels = IntArray(source.width * source.height)
-        source.getPixels(pixels, 0, source.width, 0, 0, source.width, source.height)
-        loop@ for (x in 0 until source.width) {
-            for (y in 0 until source.height) {
-                if (pixels[x + y * source.width] != Color.TRANSPARENT) {
-                    firstX = x
-                    break@loop
-                }
-            }
-        }
-        loop@ for (y in 0 until source.height) {
-            for (x in firstX until source.width) {
-                if (pixels[x + y * source.width] != Color.TRANSPARENT) {
-                    firstY = y
-                    break@loop
-                }
-            }
-        }
-        loop@ for (x in source.width - 1 downTo firstX) {
-            for (y in source.height - 1 downTo firstY) {
-                if (pixels[x + y * source.width] != Color.TRANSPARENT) {
-                    lastX = x
-                    break@loop
-                }
-            }
-        }
-        loop@ for (y in source.height - 1 downTo firstY) {
-            for (x in source.width - 1 downTo firstX) {
-                if (pixels[x + y * source.width] != Color.TRANSPARENT) {
-                    lastY = y
-                    break@loop
-                }
-            }
-        }
-        return Bitmap.createBitmap(source, firstX, firstY, lastX - firstX, lastY - firstY)
+        return drawableToBitmap(context, resource, 203, 52)
     }
 }
-
-

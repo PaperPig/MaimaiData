@@ -123,17 +123,28 @@ object PictureUtils {
     }
 
     /**
-     * 保存临时文件
+     * 生成用于分享或预览的临时图片，预览使用独立文件以便大图页重新加载。
      */
-    suspend fun saveCacheBitmap(context: Context, bitmap: Bitmap): File? {
+    suspend fun saveCacheBitmap(context: Context, bitmap: Bitmap, previewPrefix: String? = null): File? {
         return withContext(Dispatchers.IO) {
-            val cachePath = File(context.externalCacheDir, SHARED_IMAGE_FILENAME)
+            var previewFile: File? = null
             try {
+                // 曲绘沿用分享缓存，B50 预览独立存放，避免重复生成时覆盖正在查看的图片。
+                val cachePath = if (previewPrefix != null) {
+                    val previewDir = File(context.cacheDir, "image_previews")
+                    previewDir.mkdirs()
+                    File.createTempFile(previewPrefix, ".png", previewDir).also { previewFile = it }
+                } else {
+                    File(context.externalCacheDir, SHARED_IMAGE_FILENAME)
+                }
                 FileOutputStream(cachePath).use { out ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                        throw IOException("Could not encode PNG")
+                    }
                 }
                 cachePath
             } catch (e: IOException) {
+                previewFile?.delete()
                 e.printStackTrace()
                 null
             }

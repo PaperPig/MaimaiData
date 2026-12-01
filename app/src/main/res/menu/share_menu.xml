@@ -3,8 +3,17 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/menu_view_image"
+        android:icon="@drawable/ic_best50_preview"
+        android:orderInCategory="90"
+        android:title="@string/view_best"
+        app:showAsAction="always" />
+
+    <item
         android:id="@+id/menu_share"
+        android:icon="@drawable/ic_best50_save"
         android:orderInCategory="100"
-        android:title="@string/save_best"
+        android:title="@string/best_image"
+        app:contentDescription="@string/save_best"
         app:showAsAction="always" />
 </menu>
