@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finale_judgments">FiNALE 判定</string>
+    <string name="finale_judgment_hint">按成绩单填写各键型的判定次数，空白按 0 计算。</string>
+    <string name="finale_optional_break_score">绝赞总分（可选）</string>
+    <string name="finale_break_score_hint">BREAK 全为 PERFECT 时，可按总分算精确值。</string>
+    <string name="finale_dx_achievement">DX 达成率</string>
+    <string name="finale_dx_achievement_range">%1$.4f%% – %2$.4f%%</string>
+    <string name="finale_judgment_input_label">%1$s %2$s 次数</string>
+    <string name="finale_no_judgments">请至少填写一项判定次数</string>
+    <string name="finale_invalid_break_score">请检查绝赞总分和 BREAK 判定次数</string>
+
+    <color name="finale_perfect_surface">#FFF3D9</color>
+    <color name="finale_perfect_text">#74510E</color>
+
+    <style name="FinaleMatrixHeader" parent="SongDetailTableHeading">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <style name="FinaleMatrixInput" parent="ScoreTypeInputStyle">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">3dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:background">@drawable/finale_score_input_bg</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:hint">0</item>
+        <item name="android:importantForAutofill">no</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingHorizontal">4dp</item>
+        <item name="android:textColor">@color/song_detail_text</item>
+        <item name="android:textColorHint">@color/song_detail_secondary</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+</resources>

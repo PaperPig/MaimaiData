@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/song_detail_canvas"
     android:orientation="vertical"
-    tools:context=".ui.MainActivity"
-    tools:ignore="LabelFor,Autofill">
+    tools:context=".ui.finaletodx.FinaleToDxActivity"
+    tools:ignore="LabelFor">
+
     <include
         android:id="@+id/toolbar_layout"
         layout="@layout/title" />
@@ -21,291 +24,250 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:descendantFocusability="beforeDescendants"
+            android:focusableInTouchMode="true"
+            android:orientation="vertical"
+            android:padding="12dp">
 
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
+                style="@style/SongDetailCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        style="@style/SongDetailSectionTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/finale_judgments" />
+
+                    <TextView
+                        style="@style/SongDetailLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/finale_judgment_hint" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/SongDetailTableHeading"
+                            android:layout_width="52dp"
+                            android:layout_height="match_parent"
+                            android:background="@color/song_detail_muted_surface"
+                            android:text="@string/song_detail_note_type" />
+
+                        <TextView
+                            style="@style/FinaleMatrixHeader"
+                            android:background="@color/finale_perfect_surface"
+                            android:text="@string/perfect"
+                            android:textColor="@color/finale_perfect_text" />
+
+                        <TextView
+                            style="@style/FinaleMatrixHeader"
+                            android:background="@color/song_detail_great_surface"
+                            android:text="@string/great"
+                            android:textColor="@color/song_detail_great_text" />
+
+                        <TextView
+                            style="@style/FinaleMatrixHeader"
+                            android:background="@color/song_detail_good_surface"
+                            android:text="@string/good"
+                            android:textColor="@color/song_detail_good_text" />
+
+                        <TextView
+                            style="@style/FinaleMatrixHeader"
+                            android:background="@color/song_detail_muted_surface"
+                            android:text="@string/miss"
+                            android:textColor="@color/song_detail_secondary" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="7dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/SongDetailTableHeading"
+                            android:layout_width="52dp"
+                            android:text="@string/tap" />
+
+                        <EditText
+                            android:id="@+id/tapPerfectEt"
+                            style="@style/FinaleMatrixInput" />
+
+                        <EditText
+                            android:id="@+id/tapGreatEt"
+                            style="@style/FinaleMatrixInput" />
+
+                        <EditText
+                            android:id="@+id/tapGoodEt"
+                            style="@style/FinaleMatrixInput" />
+
+                        <EditText
+                            android:id="@+id/tapMissEt"
+                            style="@style/FinaleMatrixInput" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="7dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/SongDetailTableHeading"
+                            android:layout_width="52dp"
+                            android:text="@string/hold" />
+
+                        <EditText
+                            android:id="@+id/holdPerfectEt"
+                            style="@style/FinaleMatrixInput" />
+
+                        <EditText
+                            android:id="@+id/holdGreatEt"
+                            style="@style/FinaleMatrixInput" />
+
+                        <EditText
+                            android:id="@+id/holdGoodEt"
+                            style="@style/FinaleMatrixInput" />
+
+                        <EditText
+                            android:id="@+id/holdMissEt"
+                            style="@style/FinaleMatrixInput" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="7dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/SongDetailTableHeading"
+                            android:layout_width="52dp"
+                            android:text="@string/slide" />
+
+                        <EditText
+                            android:id="@+id/slidePerfectEt"
+                            style="@style/FinaleMatrixInput" />
+
+                        <EditText
+                            android:id="@+id/slideGreatEt"
+                            style="@style/FinaleMatrixInput" />
+
+                        <EditText
+                            android:id="@+id/slideGoodEt"
+                            style="@style/FinaleMatrixInput" />
+
+                        <EditText
+                            android:id="@+id/slideMissEt"
+                            style="@style/FinaleMatrixInput" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="7dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/SongDetailTableHeading"
+                            android:layout_width="52dp"
+                            android:text="@string/_break" />
+
+                        <EditText
+                            android:id="@+id/breakPerfectEt"
+                            style="@style/FinaleMatrixInput" />
+
+                        <EditText
+                            android:id="@+id/breakGreatEt"
+                            style="@style/FinaleMatrixInput" />
+
+                        <EditText
+                            android:id="@+id/breakGoodEt"
+                            style="@style/FinaleMatrixInput" />
+
+                        <EditText
+                            android:id="@+id/breakMissEt"
+                            style="@style/FinaleMatrixInput" />
+                    </LinearLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/break_score_layout"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:hint="@string/finale_optional_break_score"
+                        app:helperText="@string/finale_break_score_hint">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/breakScoreEt"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:importantForAutofill="no"
+                            android:inputType="number"
+                            android:maxLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/calculate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:layout_marginTop="10dp"
+                android:minHeight="52dp"
+                android:text="@string/calculate" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="50dp"
+            <com.google.android.material.card.MaterialCardView
+                style="@style/SongDetailCard"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/perfect" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/great" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/good" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/miss" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="50dp"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/tap" />
-
-            <EditText
-                android:id="@+id/tapPerfectEt"
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <EditText
-                android:id="@+id/tapGreatEt"
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <EditText
-                android:id="@+id/tapGoodEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <EditText
-                android:id="@+id/tapMissEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="50dp"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/hold" />
-
-
-            <EditText
-                android:id="@+id/holdPerfectEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:autofillHints="" />
-
-            <EditText
-                android:id="@+id/holdGreatEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <EditText
-                android:id="@+id/holdGoodEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-
-            <EditText
-                android:id="@+id/holdMissEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="50dp"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/slide" />
-
-            <EditText
-                android:id="@+id/slidePerfectEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <EditText
-                android:id="@+id/slideGreatEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <EditText
-                android:id="@+id/slideGoodEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <EditText
-                android:id="@+id/slideMissEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="50dp"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/_break" />
-
-            <EditText
-                android:id="@+id/breakPerfectEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <EditText
-                android:id="@+id/breakGreatEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <EditText
-                android:id="@+id/breakGoodEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <EditText
-                android:id="@+id/breakMissEt"
-
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="end"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/break_score" />
-
-            <EditText
-                android:id="@+id/breakScoreEt"
-                style="@style/ScoreTypeInputStyle"
-                android:layout_width="100dp"
-                android:layout_height="wrap_content" />
-
-
-        </LinearLayout>
-    </LinearLayout>
-
-    <Button
-        android:id="@+id/calculate"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/calculate" />
-
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/dx_achievement" />
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/dxScore"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-        </LinearLayout>
-
-
-    </LinearLayout>
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        style="@style/SongDetailLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/finale_dx_achievement" />
+
+                    <TextView
+                        android:id="@+id/dxScore"
+                        style="@style/SongDetailMetric"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:accessibilityLiveRegion="polite"
+                        android:freezesText="true"
+                        android:gravity="center"
+                        android:text="@string/song_detail_empty_value" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
 </LinearLayout>

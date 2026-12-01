@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_target_title">目标 Rating 配置</string>
+    <string name="rating_target_hint">输入目标 Rating，查看定数和达成率组合。</string>
+    <string name="rating_target_no_results">当前目标没有可用的定数和达成率组合。</string>
+    <string name="rating_target_invalid">请输入大于 0 的目标 Rating</string>
+    <string name="rating_single_title">单曲 Rating 计算</string>
+    <string name="rating_initial_value">0</string>
+    <string name="rating_single_formula" formatted="false">单曲 Rating = 歌曲定数 × 系数 × 达成率（最高按 100.5% 计算，向下取整）+ AP 奖励（AP / AP+ 额外 +1）</string>
+    <string name="rating_total_formula">总 Rating = 最新两代新曲的最高 15 首单曲 Rating + 其余历史版本的最高 35 首单曲 Rating</string>
+
+    <style name="RatingNumberInput">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:importantForAutofill">no</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="RatingTableCell" parent="SongDetailTableCell">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+
+    <style name="RatingTableHeading" parent="RatingTableCell">
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

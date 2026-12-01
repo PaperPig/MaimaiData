@@ -8,6 +8,7 @@ import android.view.MenuItem
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityRatingCalculatorBinding
@@ -86,7 +87,7 @@ class RatingCalculatorActivity : BaseActivity<ActivityRatingCalculatorBinding>()
     private fun onCalculate(targetString: String) {
         val targetRating = targetString.getInt()
         if (targetRating <= 0) {
-            Toast.makeText(this, "请输入内容!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.rating_target_invalid, Toast.LENGTH_SHORT).show()
             return
         }
         val rating = targetRating / 50
@@ -115,6 +116,10 @@ class RatingCalculatorActivity : BaseActivity<ActivityRatingCalculatorBinding>()
         }
 
         resultAdapter.setData(list)
+        // 无可用组合时用说明替代表头，避免显示一张空表。
+        binding.ratingResultHeader.isVisible = list.isNotEmpty()
+        binding.ratingResultMessage.isVisible = list.isEmpty()
+        binding.ratingResultMessage.setText(R.string.rating_target_no_results)
     }
 
     private fun updateSingleRating() {
@@ -127,7 +132,7 @@ class RatingCalculatorActivity : BaseActivity<ActivityRatingCalculatorBinding>()
                 isAp = binding.inputSongAp.isChecked
             ).toString()
         } else {
-            "0"
+            getString(R.string.rating_initial_value)
         }
     }
 

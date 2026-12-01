@@ -3,7 +3,8 @@ package com.paperpig.maimaidata.ui.finaletodx
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
-import android.widget.Toast
+import android.view.inputmethod.InputMethodManager
+import androidx.core.widget.doAfterTextChanged
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityFinaleToDxBinding
 import com.paperpig.maimaidata.ui.BaseActivity
@@ -62,7 +63,26 @@ class FinaleToDxActivity : BaseActivity<ActivityFinaleToDxBinding>() {
         }
 
         with(binding) {
+            val judgmentLabels = listOf(R.string.perfect, R.string.great, R.string.good, R.string.miss)
+            val judgmentRows = listOf(
+                R.string.tap to listOf(tapPerfectEt, tapGreatEt, tapGoodEt, tapMissEt),
+                R.string.hold to listOf(holdPerfectEt, holdGreatEt, holdGoodEt, holdMissEt),
+                R.string.slide to listOf(slidePerfectEt, slideGreatEt, slideGoodEt, slideMissEt),
+                R.string._break to listOf(breakPerfectEt, breakGreatEt, breakGoodEt, breakMissEt)
+            )
+            for ((note, inputs) in judgmentRows) {
+                inputs.forEachIndexed { column, input ->
+                    input.contentDescription = getString(
+                        R.string.finale_judgment_input_label, getString(note), getString(judgmentLabels[column])
+                    )
+                }
+            }
+            breakScoreEt.doAfterTextChanged { breakScoreLayout.error = null }
+
             calculate.setOnClickListener {
+                getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(root.windowToken, 0)
+                currentFocus?.clearFocus()
+                breakScoreLayout.error = null
 
                 tapPerfect = tapPerfectEt.text.toString().getInt()
                 tapGreat = tapGreatEt.text.toString().getInt()
@@ -92,6 +112,12 @@ class FinaleToDxActivity : BaseActivity<ActivityFinaleToDxBinding>() {
                 breakCount = breakPerfect + breakGreat + breakGood + breakMiss
 
                 dxTotalScore = tapCount * 10 + holdCount * 20 + slideCount * 30 + breakCount * 50
+                if (dxTotalScore == 0) {
+                    dxScore.setText(R.string.song_detail_empty_value)
+                    tapPerfectEt.error = getString(R.string.finale_no_judgments)
+                    tapPerfectEt.requestFocus()
+                    return@setOnClickListener
+                }
                 dxPlayMaxScore = tapPerfect * 10 + tapGreat * 8 + tapGood * 5 +
                         holdPerfect * 20 + holdGreat * 16 + holdGood * 10 +
                         slidePerfect * 30 + slideGreat * 24 + slideGood * 15 +
@@ -103,6 +129,10 @@ class FinaleToDxActivity : BaseActivity<ActivityFinaleToDxBinding>() {
                         breakPerfect * 50 + breakGreat * 25 + breakGood * 20
 
                 if (breakScore == 0) {
+                    if (breakCount == 0) {
+                        dxScore.text = getString(R.string.maimaidx_achievement_desc, dxPlayMaxScore.toFloat() / dxTotalScore * 100)
+                        return@setOnClickListener
+                    }
                     val dxMaxScore =
                         dxPlayMaxScore.toFloat() / dxTotalScore * 100 + breakPerfect.toFloat() / breakCount * 1 + breakGreat.toFloat() / breakCount * 0.4 + breakGood.toFloat() / breakCount * 0.3
                     val dxMinScore =
@@ -110,18 +140,14 @@ class FinaleToDxActivity : BaseActivity<ActivityFinaleToDxBinding>() {
 
 
                     dxScore.text = String.format(
-                        getString(R.string.maimaidx_scope_achievement_desc),
+                        getString(R.string.finale_dx_achievement_range),
                         dxMinScore,
                         dxMaxScore
                     )
                 } else {
                     if (breakGreat > 0 || breakGood > 0 || breakMiss > 0 || breakPerfect * 2600 < breakScore || breakPerfect * 2500 > breakScore) {
-                        Toast.makeText(
-                            this@FinaleToDxActivity,
-                            "绝赞数据错误，请重新填写",
-                            Toast.LENGTH_SHORT
-                        )
-                            .show()
+                        dxScore.setText(R.string.song_detail_empty_value)
+                        breakScoreLayout.error = getString(R.string.finale_invalid_break_score)
                     } else {
                         val dxBreakScore =
                             1 - 0.25 * (breakCount * 2600 - breakScore) / 50 / breakCount

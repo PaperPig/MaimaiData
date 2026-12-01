@@ -114,12 +114,12 @@
     <string name="rank">RANK</string>
     <string name="achievement">达成率</string>
     <string name="coefficient">系数</string>
-    <string name="rate">倍率(达成率*系数)</string>
+    <string name="rate">倍率（达成率 × 系数）</string>
 
     <string name="song_level">歌曲定数</string>
-    <string name="target_rating">目标rating</string>
-    <string name="single_rating">单曲rating</string>
-    <string name="total_rating">合计rating</string>
+    <string name="target_rating">目标 Rating</string>
+    <string name="single_rating">单曲 Rating</string>
+    <string name="total_rating">合计 Rating</string>
     <string name="calculate">计算</string>
     <string name="username">用户名</string>
     <string name="password">密码</string>
