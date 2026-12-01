@@ -4,10 +4,6 @@ import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import androidx.lifecycle.MediatorLiveData
-import androidx.core.view.isVisible
-import com.google.android.flexbox.FlexDirection
-import com.google.android.flexbox.FlexboxLayoutManager
-import com.google.android.flexbox.JustifyContent
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityLevelCheckBinding
 import com.paperpig.maimaidata.db.AppDataBase
@@ -17,15 +13,23 @@ import com.paperpig.maimaidata.repository.RecordRepository
 import com.paperpig.maimaidata.repository.SongWithChartRepository
 import com.paperpig.maimaidata.ui.BaseActivity
 import com.paperpig.maimaidata.utils.SpUtil
+import com.paperpig.maimaidata.utils.applyBottomSystemBarsMargin
+
+private const val STATE_DISPLAY_MODE = "level_song_display_mode"
 
 class LevelCheckActivity : BaseActivity<ActivityLevelCheckBinding>() {
-    private var searchLevelString = ""
+    private val levelCheckAdapter = LevelCheckAdapter()
 
     override fun inflateBinding() = ActivityLevelCheckBinding.inflate(layoutInflater)
 
     override fun topInsetTargetView(): View = binding.toolbarLayout.toolbar
 
     override fun bottomInsetTargetView(): View = binding.levelCheckRecycler
+
+    /** 横屏时让选择卡片与下方进度卡共用左右安全边距。 */
+    override fun onApplyCustomEdgeToEdgeInsets() {
+        binding.levelSelectorCard.applyBottomSystemBarsMargin(includeBottom = false)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,8 +41,17 @@ class LevelCheckActivity : BaseActivity<ActivityLevelCheckBinding>() {
         }
         supportActionBar?.title = getString(R.string.level_query)
 
-        getData()
         initView()
+        binding.switchBtn.setupCheckDisplay(
+            savedInstanceState?.getString(STATE_DISPLAY_MODE), levelCheckAdapter::updateDisplay
+        )
+        getData()
+    }
+
+    /** 页面重建时恢复当前曲绘标记。 */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_DISPLAY_MODE, levelCheckAdapter.displayMode.name)
     }
 
     private fun getData() {
@@ -66,90 +79,52 @@ class LevelCheckActivity : BaseActivity<ActivityLevelCheckBinding>() {
                 }
             }
             observe(this@LevelCheckActivity) { (songs, records) ->
-                (binding.levelCheckRecycler.adapter as LevelCheckAdapter).apply {
-                    setData(songs, records)
-                    updateData(searchLevelString)
-                }
+                levelCheckAdapter.setData(songs, records)
             }
         }
     }
 
     private fun initView() {
-        //删除ALL等级标记
-        val levelArrays =
-            resources.getStringArray(R.array.dxp_song_level).toMutableList()
-                .apply { removeAt(0) }
-        binding.levelText.text = getString(R.string.search_level_string, levelArrays[0])
+        // 逐级统计需要具体等级，因此跳过筛选列表里的 ALL。
+        val levels = resources.getStringArray(R.array.dxp_song_level).drop(1)
+        binding.levelCheckRecycler.setupCheckSongGrid(levelCheckAdapter, LevelCheckAdapter.TYPE_NORMAL)
 
-        fun refreshText(index: Int){
-            searchLevelString = levelArrays.getOrNull(index) ?: "UNKNOWN"
-            if (binding.levelSlider.value.toInt() == levelArrays.size - 1){
-                binding.btnRight.isVisible = false
-                binding.btnLeft.isVisible = true
-            } else if (binding.levelSlider.value.toInt() == 0){
-                binding.btnRight.isVisible = true
-                binding.btnLeft.isVisible = false
-            } else {
-                binding.btnRight.isVisible = true
-                binding.btnLeft.isVisible = true
-            }
+        // 恢复等级和滑动切换时使用同一处更新，保持标题与统计一致。
+        fun showLevel(index: Int) {
+            val level = levels[index]
+            binding.levelText.text = getString(R.string.search_level_string, level)
+            // 首尾等级禁用对应箭头，保留滑杆和按钮的位置。
+            binding.btnLeft.isEnabled = index > 0
+            binding.btnRight.isEnabled = index < levels.lastIndex
+            levelCheckAdapter.updateData(level)
         }
 
         //设置slide监听器
         binding.levelSlider.apply {
-            value = 0f
+            value = SpUtil.getLastQueryLevel().toInt().coerceIn(levels.indices).toFloat()
+            showLevel(value.toInt())
             addOnChangeListener { _, value, _ ->
-                val index = value.toInt()
-                refreshText(index)
-                binding.levelText.text =
-                    context.getString(R.string.search_level_string, searchLevelString)
-                (binding.levelCheckRecycler.adapter as LevelCheckAdapter).updateData(
-                    searchLevelString
-                )
-                SpUtil.saveLastQueryLevel(binding.levelSlider.value)
+                showLevel(value.toInt())
+                SpUtil.saveLastQueryLevel(value)
+                // 切到新等级时回到顶部，便于查看新一组统计。
+                binding.levelCheckRecycler.scrollToPosition(0)
             }
 
             setLabelFormatter { value ->
-                val index = value.toInt()
-                getString(
-                    R.string.search_level_string,
-                    levelArrays.getOrNull(index) ?: "UNKNOWN"
-                )
+                getString(R.string.search_level_string, levels[value.toInt()])
             }
-        }
-
-        //设置RecyclerView适配器
-        binding.levelCheckRecycler.apply {
-            layoutManager = FlexboxLayoutManager(context).apply {
-                flexDirection = FlexDirection.ROW
-                justifyContent = JustifyContent.FLEX_START // 设置主轴上的对齐方式为起始位置
-            }
-            adapter = LevelCheckAdapter(context)
-        }
-
-        binding.levelSlider.value = SpUtil.getLastQueryLevel()
-        refreshText(binding.levelSlider.value.toInt())
-
-        binding.switchBtn.setOnClickListener {
-            (binding.levelCheckRecycler.adapter as LevelCheckAdapter).updateDisplay()
         }
 
         binding.btnLeft.setOnClickListener {
-            if (binding.levelSlider.value.toInt() == 0){
-                // ignored
-            } else {
+            if (binding.levelSlider.value > 0f) {
                 binding.levelSlider.value -= 1f
             }
-            refreshText(binding.levelSlider.value.toInt())
         }
 
         binding.btnRight.setOnClickListener {
-            if (binding.levelSlider.value.toInt() == levelArrays.size - 1){
-                // ignored
-            } else {
+            if (binding.levelSlider.value < levels.lastIndex) {
                 binding.levelSlider.value += 1f
             }
-            refreshText(binding.levelSlider.value.toInt())
         }
     }
 

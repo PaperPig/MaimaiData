@@ -133,9 +133,24 @@
     <string name="storage_permission_denied">保存失败，没有获取储存权限</string>
     <string name="file_saved_to_path">文件已保存至%1$s目录</string>
     <string name="version_query">版本进度</string>
+    <string name="version_check_plates">版本牌</string>
+    <string name="version_check_master_scope">MASTER 谱面</string>
+    <string name="version_check_plate_preview">牌面预览，国服获取待确认</string>
+    <string name="version_check_target_sss">SSS</string>
+    <string name="version_check_target_fc">FC</string>
+    <string name="version_check_target_ap">AP</string>
+    <string name="version_check_target_fdx">FDX</string>
+    <string name="version_check_no_sss_plate">无对应将牌</string>
+    <string name="version_song_mark_current">切换显示 · %1$s</string>
+    <string name="version_song_mark_rank">评级</string>
+    <string name="version_song_mark_combo">连击</string>
+    <string name="version_song_mark_sync">同步</string>
     <string name="level_query">等级进度</string>
+    <string name="level_check_progress">谱面进度</string>
+    <string name="level_check_previous">上一等级</string>
+    <string name="level_check_next">下一等级</string>
     <string name="switch_display">切换显示</string>
-    <string name="name_plate_achieved">%d/%d</string>
+    <string name="name_plate_achieved">%1$d/%2$d</string>
     <string name="mismatching_data_title">当前数据库不匹配查分数据</string>
     <string name="mismatching_data_content">当前数据库未包含新曲数据，显示的数据可能不准确，请等待数据库更新后再进行查分</string>
 
@@ -174,8 +189,6 @@
     <string name="vpn_connected_status">connected</string>
     <string name="vpn_disconnected_status">disconnected</string>
     <string name="vpn_please_login">请先登录查分器账户</string>
-    <string name="left_arrow">◀</string>
-    <string name="right_arrow">▶</string>
     <string name="accountManagement">账号管理</string>
     <string name="selectAccount">选择账号</string>
 

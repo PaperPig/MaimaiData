@@ -99,8 +99,9 @@ fun View.applyBottomSystemBarsPadding(
 
 /**
  * 为悬浮按钮等视图添加手势条/导航栏外边距，避免被系统底部栏或圆角遮挡。
+ * @param includeBottom 顶部控件只需要左右安全区时可关闭底部外边距。
  */
-fun View.applyBottomSystemBarsMargin(includeHorizontal: Boolean = true) {
+fun View.applyBottomSystemBarsMargin(includeHorizontal: Boolean = true, includeBottom: Boolean = true) {
     val lp = layoutParams as? ViewGroup.MarginLayoutParams ?: return
     val initialLeft = lp.leftMargin
     val initialRight = lp.rightMargin
@@ -113,7 +114,7 @@ fun View.applyBottomSystemBarsMargin(includeHorizontal: Boolean = true) {
         view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             leftMargin = if (includeHorizontal) initialLeft + bars.left else initialLeft
             rightMargin = if (includeHorizontal) initialRight + bars.right else initialRight
-            bottomMargin = initialBottom + bars.bottom
+            bottomMargin = if (includeBottom) initialBottom + bars.bottom else initialBottom
         }
         insets
     }

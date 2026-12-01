@@ -1,18 +1,15 @@
 package com.paperpig.maimaidata.ui.checklist
 
 import android.annotation.SuppressLint
-import android.content.Context
-import android.graphics.Color
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ItemCheckHeaderBinding
+import com.paperpig.maimaidata.databinding.ItemCheckSongTileBinding
 import com.paperpig.maimaidata.databinding.ItemLevelHeaderBinding
-import com.paperpig.maimaidata.databinding.ItemSongCheckBinding
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.glide.GlideApp
@@ -20,13 +17,10 @@ import com.paperpig.maimaidata.model.DsSongData
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.ui.songdetail.SongDetailActivity
 import com.paperpig.maimaidata.utils.Constants
-import com.paperpig.maimaidata.utils.toDp
 
-class LevelCheckAdapter(
-    val context: Context
-) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-    //0为显示完成率标识，1为显示FC/AP标识，2为显示FDX标识
-    private var displayMode = 0
+class LevelCheckAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    var displayMode = CheckDisplayMode.RANK
+        private set
 
     //歌曲信息列表
     private var dataList: List<SongWithChartsEntity> = emptyList()
@@ -66,34 +60,30 @@ class LevelCheckAdapter(
         const val TYPE_NORMAL = 2
     }
 
-    inner class HeaderViewHolder(binding: ItemCheckHeaderBinding) :
-        RecyclerView.ViewHolder(binding.root) {
-        val tripleSCount = binding.tripleSCount
-        val fcCount = binding.fcCount
-        val apCount = binding.apCount
-        val fsdCount = binding.fsdCount
-    }
+    inner class HeaderViewHolder(val binding: ItemCheckHeaderBinding) :
+        RecyclerView.ViewHolder(binding.root)
 
     inner class LevelViewHolder(binding: ItemLevelHeaderBinding) :
         RecyclerView.ViewHolder(binding.root) {
         val levelTitle = binding.levelTitle
     }
 
-    inner class ItemViewHolder(binding: ItemSongCheckBinding) :
+    inner class ItemViewHolder(binding: ItemCheckSongTileBinding) :
         RecyclerView.ViewHolder(binding.root) {
-        val songJacket = binding.songJacket
-        val songRecordMark = binding.songRecordMark
-        val songType = binding.songType
+        val songJacket = binding.songTile.songJacket
+        val songRecordMark = binding.songTile.songRecordMark
+        val songType = binding.songTile.songType
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         return when (viewType) {
             TYPE_HEADER -> HeaderViewHolder(
                 ItemCheckHeaderBinding.inflate(
-                    LayoutInflater.from(
-                        context
-                    ), parent, false
-                )
+                    LayoutInflater.from(parent.context), parent, false
+                ).apply {
+                    progressTitle.setText(R.string.level_check_progress)
+                    progressScope.isVisible = false
+                }
             )
 
             TYPE_LEVEL -> LevelViewHolder(
@@ -103,7 +93,7 @@ class LevelCheckAdapter(
             )
 
             else -> ItemViewHolder(
-                ItemSongCheckBinding.inflate(
+                ItemCheckSongTileBinding.inflate(
                     LayoutInflater.from(parent.context), parent, false
                 )
             )
@@ -114,34 +104,7 @@ class LevelCheckAdapter(
     @SuppressLint("SetTextI18n")
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         if (holder is HeaderViewHolder) {
-            val format = context.getString(R.string.name_plate_achieved)
-
-            val groupFlatten = groupData.values.flatten()
-            val groupSize = groupData.values.sumOf { it.size }
-
-            holder.tripleSCount.text = String.format(
-                format, recordList.count {
-                    it.achievements >= 100 && it.level == levelSelect && groupFlatten.any { songData -> songData.songId == it.songId }
-                }, groupSize
-            )
-
-            holder.fcCount.text = String.format(
-                format, recordList.count {
-                    it.fc.isNotEmpty() && it.level == levelSelect && groupFlatten.any { songData -> songData.songId == it.songId }
-                }, groupSize
-            )
-
-            holder.apCount.text = String.format(
-                format, recordList.count {
-                    (it.fc == "ap" || it.fc == "app") && it.level == levelSelect && groupFlatten.any { songData -> songData.songId == it.songId }
-                }, groupSize
-            )
-
-            holder.fsdCount.text = String.format(
-                format, recordList.count {
-                    (it.fs == "fsd" || it.fs == "fsdp") && it.level == levelSelect && groupFlatten.any { songData -> songData.songId == it.songId }
-                }, groupSize
-            )
+            bindHeader(holder.binding)
         }
         if (holder is LevelViewHolder) {
             val data = getSongAt(position)
@@ -173,54 +136,53 @@ class LevelCheckAdapter(
                 GlideApp.with(holder.itemView.context).clear(holder.songType)
             }
 
-            recordList.find { it.songId == data.songId && it.levelIndex == data.levelIndex }
-                ?.let { record ->
-                    holder.songJacket.colorFilter =
-                        PorterDuffColorFilter(
-                            Color.argb(128, 128, 128, 128),
-                            PorterDuff.Mode.SRC_ATOP
-                        )
-                    when (displayMode) {
-                        0 -> {
-                            GlideApp.with(holder.itemView.context).load(record.getRankIcon())
-                                .override(
-                                    50.toDp().toInt(),
-                                    22.toDp().toInt()
-                                )
-                                .into(holder.songRecordMark)
-                        }
-
-                        1 -> {
-                            GlideApp.with(holder.itemView.context).load(record.getFcIcon())
-                                .override(
-                                    30.toDp().toInt(),
-                                    30.toDp().toInt()
-                                )
-                                .into(holder.songRecordMark)
-                        }
-
-                        2 -> {
-                            GlideApp.with(holder.itemView.context).load(record.getFsIcon())
-                                .override(
-                                    30.toDp().toInt(),
-                                    30.toDp().toInt()
-                                )
-                                .into(holder.songRecordMark)
-                        }
-
-                        else -> {}
-                    }
-                } ?: run {
-                holder.songJacket.colorFilter = null
-                holder.songRecordMark.setImageDrawable(null)
-            }
-
+            bindRecordMark(holder, data)
         }
     }
 
-    fun updateDisplay() {
-        displayMode = (displayMode + 1) % 3
-        notifyDataSetChanged()
+    /** 切换模式时只重绑成绩标记，保留当前定数分组与曲绘。 */
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.all { it == PAYLOAD_RECORD_MARK }) {
+            if (holder is ItemViewHolder) {
+                bindRecordMark(holder, getSongAt(position))
+            }
+        } else {
+            super.onBindViewHolder(holder, position, payloads)
+        }
+    }
+
+    /** 等级进度继续统计当前等级下的谱面。 */
+    private fun bindHeader(binding: ItemCheckHeaderBinding) {
+        val charts = groupData.values.flatten()
+        val songIds = charts.map { it.songId }.toSet()
+        val records = recordList.filter { it.level == levelSelect && it.songId in songIds }
+        val total = charts.size
+
+        binding.sssMetric.bindProgress(
+            R.string.version_check_target_sss, records.count { it.achievements >= 100 }, total
+        )
+        binding.fcMetric.bindProgress(
+            R.string.version_check_target_fc, records.count { it.fc.isNotEmpty() }, total
+        )
+        binding.apMetric.bindProgress(
+            R.string.version_check_target_ap, records.count { it.isAp() }, total
+        )
+        binding.fdxMetric.bindProgress(
+            R.string.version_check_target_fdx, records.count { it.fs == "fsd" || it.fs == "fsdp" }, total
+        )
+    }
+
+    /** 同一曲目有多张谱面时按难度索引匹配成绩。 */
+    private fun bindRecordMark(holder: ItemViewHolder, data: DsSongData) {
+        val record = recordList.find { it.songId == data.songId && it.levelIndex == data.levelIndex }
+        displayMode.bindRecordMark(holder.songJacket, holder.songRecordMark, record)
+    }
+
+    /** 切换标记时只通知曲目区域刷新。 */
+    fun updateDisplay(mode: CheckDisplayMode) {
+        if (displayMode == mode) return
+        displayMode = mode
+        notifyItemRangeChanged(1, itemCount - 1, PAYLOAD_RECORD_MARK)
     }
 
     fun setData(

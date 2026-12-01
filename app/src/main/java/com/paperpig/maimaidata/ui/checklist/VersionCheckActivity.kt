@@ -6,22 +6,22 @@ import android.view.View
 import android.widget.AdapterView
 import android.widget.AdapterView.OnItemSelectedListener
 import androidx.lifecycle.MediatorLiveData
-import com.google.android.flexbox.FlexDirection
-import com.google.android.flexbox.FlexboxLayoutManager
-import com.google.android.flexbox.JustifyContent
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityVersionCheckBinding
 import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.model.Version
+import com.paperpig.maimaidata.model.Version.Plate
 import com.paperpig.maimaidata.repository.RecordRepository
 import com.paperpig.maimaidata.repository.SongWithChartRepository
 import com.paperpig.maimaidata.ui.BaseActivity
 import com.paperpig.maimaidata.utils.SpUtil
 
+private const val STATE_DISPLAY_MODE = "version_song_display_mode"
+
 class VersionCheckActivity : BaseActivity<ActivityVersionCheckBinding>() {
-    private var searchVersionString = ""
+    private val versionCheckAdapter = VersionCheckAdapter()
 
     override fun inflateBinding() = ActivityVersionCheckBinding.inflate(layoutInflater)
 
@@ -40,7 +40,16 @@ class VersionCheckActivity : BaseActivity<ActivityVersionCheckBinding>() {
         supportActionBar?.title = getString(R.string.version_query)
 
         initView()
+        binding.displayModeBtn.setupCheckDisplay(
+            savedInstanceState?.getString(STATE_DISPLAY_MODE), versionCheckAdapter::updateDisplay
+        )
         getData()
+    }
+
+    /** 旋转屏幕或重建页面时恢复当前曲目标记。 */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_DISPLAY_MODE, versionCheckAdapter.displayMode.name)
     }
 
     private fun getData() {
@@ -69,20 +78,19 @@ class VersionCheckActivity : BaseActivity<ActivityVersionCheckBinding>() {
                 }
             }
             observe(this@VersionCheckActivity) { (songs, records) ->
-                (binding.versionCheckRecycler.adapter as VersionCheckAdapter).apply {
-                    setData(songs, records)
-                    updateData(searchVersionString)
-                }
+                versionCheckAdapter.setData(songs, records)
             }
         }
     }
 
 
     private fun initView() {
-        val lastSelectedPosition = SpUtil.getLastQueryVersion()
         val versionList = getVersionList()
-        searchVersionString = versionList[lastSelectedPosition].versionName
+        val lastSelectedPosition = SpUtil.getLastQueryVersion().coerceIn(versionList.indices)
 
+        // 先恢复版本和对应牌面，曲库与成绩异步加载后再填充统计。
+        versionCheckAdapter.updateData(versionList[lastSelectedPosition])
+        binding.versionCheckRecycler.setupCheckSongGrid(versionCheckAdapter, VersionCheckAdapter.TYPE_NORMAL)
 
         //设置spinner适配器
         binding.versionSpn.apply {
@@ -103,55 +111,43 @@ class VersionCheckActivity : BaseActivity<ActivityVersionCheckBinding>() {
                         id: Long
                     ) {
                         SpUtil.saveLastQueryVersion(position)
-                        searchVersionString =
-                            (parent?.getItemAtPosition(position) as Version).versionName
-                        (binding.versionCheckRecycler.adapter as VersionCheckAdapter).updateData(
-                            searchVersionString
-                        )
+                        versionCheckAdapter.updateData(versionList[position])
+                        // 从上个版本的曲目列表回到新版本的牌面和统计。
+                        binding.versionCheckRecycler.scrollToPosition(0)
                     }
 
                     override fun onNothingSelected(parent: AdapterView<*>?) {
                     }
                 }
         }
-
-        //设置recyclerView适配器
-        binding.versionCheckRecycler.apply {
-            adapter = VersionCheckAdapter(context)
-
-            layoutManager = FlexboxLayoutManager(context).apply {
-                flexDirection = FlexDirection.ROW
-                justifyContent = JustifyContent.FLEX_START // 设置主轴上的对齐方式为起始位置
-            }
-        }
-
-        binding.switchBtn.setOnClickListener {
-            (binding.versionCheckRecycler.adapter as VersionCheckAdapter).updateDisplay()
-        }
     }
 
     private fun getVersionList(): MutableList<Version> {
+        // 按国服曲库版本分组。两组牌面共用页面上该年度的 MASTER 统计。
         return mutableListOf(
-            Version("maimai", R.drawable.maimai),
-            Version("maimai PLUS", R.drawable.maimai_plus),
-            Version("maimai GreeN", R.drawable.maimai_green),
-            Version("maimai GreeN PLUS", R.drawable.maimai_green_plus),
-            Version("maimai ORANGE", R.drawable.maimai_orange),
-            Version("maimai ORANGE PLUS", R.drawable.maimai_orange),
-            Version("maimai PiNK", R.drawable.maimai_pink),
-            Version("maimai PiNK PLUS", R.drawable.maimai_pink_plus),
-            Version("maimai MURASAKi", R.drawable.maimai_murasaki),
-            Version("maimai MURASAKi PLUS", R.drawable.maimai_murasaki_plus),
-            Version("maimai MiLK", R.drawable.maimai_milk),
-            Version("maimai MiLK PLUS", R.drawable.maimai_milk_plus),
-            Version("maimai FiNALE", R.drawable.maimai_finale),
-            Version("舞萌DX", R.drawable.maimaidx_cn),
-            Version("舞萌DX 2021", R.drawable.maimaidx_2021),
-            Version("舞萌DX 2022", R.drawable.maimaidx_2022),
-            Version("舞萌DX 2023", R.drawable.maimaidx_2023),
-            Version("舞萌DX 2024", R.drawable.maimaidx_2024),
-            Version("舞萌DX 2025", R.drawable.maimaidx_2025),
-            Version("舞萌DX 2026", R.drawable.maimaidx_2026),
+            Version("maimai", R.drawable.maimai, listOf(Plate("真", "maimai_plus", hasSss = false))),
+            Version("maimai PLUS", R.drawable.maimai_plus, listOf(Plate("真", "maimai_plus", hasSss = false))),
+            Version("maimai GreeN", R.drawable.maimai_green, listOf(Plate("超", "maimai_green"))),
+            Version("maimai GreeN PLUS", R.drawable.maimai_green_plus, listOf(Plate("檄", "maimai_green_plus"))),
+            Version("maimai ORANGE", R.drawable.maimai_orange, listOf(Plate("橙", "maimai_orange"))),
+            Version("maimai ORANGE PLUS", R.drawable.maimai_orange_plus, listOf(Plate("暁", "maimai_orange_plus"))),
+            Version("maimai PiNK", R.drawable.maimai_pink, listOf(Plate("桃", "maimai_pink"))),
+            Version("maimai PiNK PLUS", R.drawable.maimai_pink_plus, listOf(Plate("櫻", "maimai_pink_plus"))),
+            Version("maimai MURASAKi", R.drawable.maimai_murasaki, listOf(Plate("紫", "maimai_murasaki"))),
+            Version("maimai MURASAKi PLUS", R.drawable.maimai_murasaki_plus, listOf(Plate("菫", "maimai_murasaki_plus"))),
+            Version("maimai MiLK", R.drawable.maimai_milk, listOf(Plate("白", "maimai_milk"))),
+            Version("maimai MiLK PLUS", R.drawable.maimai_milk_plus, listOf(Plate("雪", "maimai_milk_plus"))),
+            Version("maimai FiNALE", R.drawable.maimai_finale, listOf(Plate("輝", "maimai_finale"))),
+            Version("舞萌DX", R.drawable.maimaidx_cn, listOf(Plate("熊", "maimaidx"), Plate("華", "maimaidx_plus"))),
+            Version("舞萌DX 2021", R.drawable.maimaidx_2021, listOf(Plate("爽", "maimaidx_splash"), Plate("煌", "maimaidx_splash_plus"))),
+            Version("舞萌DX 2022", R.drawable.maimaidx_2022, listOf(Plate("宙", "maimaidx_universe"), Plate("星", "maimaidx_universe_plus"))),
+            Version("舞萌DX 2023", R.drawable.maimaidx_2023, listOf(Plate("祭", "maimaidx_festival"), Plate("祝", "maimaidx_festival_plus"))),
+            Version("舞萌DX 2024", R.drawable.maimaidx_2024, listOf(Plate("双", "maimaidx_buddies"), Plate("宴", "maimaidx_buddies_plus"))),
+            Version("舞萌DX 2025", R.drawable.maimaidx_2025, listOf(Plate("鏡", "maimaidx_prism"))),
+            Version(
+                "舞萌DX 2026", R.drawable.maimaidx_2026, listOf(Plate("彩", "maimaidx_prism_plus")),
+                plateReleaseConfirmed = false
+            ),
         )
     }
 
