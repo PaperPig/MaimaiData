@@ -12,6 +12,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.provider.Settings as AndroidSettings
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
@@ -83,6 +84,9 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
     ) { result ->
         if (result.resultCode == RESULT_OK) {
             startProxyServices()
+        } else {
+            // 系统可能直接关闭授权页，主动提示用户检查 VPN 设置。
+            showVpnAuthorizationFailedDialog()
         }
     }
 
@@ -325,6 +329,24 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
             }
 
         })
+    }
+
+    /** 在 VPN 授权未通过时提供提示和系统设置入口。 */
+    private fun showVpnAuthorizationFailedDialog() {
+        MaterialDialog.Builder(requireContext())
+            .title(R.string.vpn_authorization_failed_title)
+            .content(R.string.vpn_authorization_failed_message)
+            .positiveText(R.string.vpn_open_settings)
+            .negativeText(R.string.common_cancel)
+            .onPositive { _, _ ->
+                try {
+                    startActivity(Intent(AndroidSettings.ACTION_VPN_SETTINGS))
+                } catch (_: ActivityNotFoundException) {
+                    // 部分设备没有独立的 VPN 设置入口，提示用户手动打开。
+                    Toast.makeText(requireContext(), R.string.vpn_open_settings_manually, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .show()
     }
 
     private fun startProxyServices() {

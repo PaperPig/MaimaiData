@@ -199,6 +199,10 @@
     <string name="vpn_connected_status">connected</string>
     <string name="vpn_disconnected_status">disconnected</string>
     <string name="vpn_please_login">请先登录查分器账户</string>
+    <string name="vpn_authorization_failed_title">未获得 VPN 授权</string>
+    <string name="vpn_authorization_failed_message">如果其他应用开启了“始终开启的 VPN”，请在系统 VPN 设置中关闭该选项后重试。若刚才取消了授权，请再次点击开启代理并允许连接。</string>
+    <string name="vpn_open_settings">打开 VPN 设置</string>
+    <string name="vpn_open_settings_manually">请在系统设置中搜索 VPN</string>
     <string name="accountManagement">账号管理</string>
     <string name="selectAccount">选择账号</string>
 
