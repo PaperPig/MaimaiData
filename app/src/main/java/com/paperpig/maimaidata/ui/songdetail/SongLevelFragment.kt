@@ -57,6 +57,11 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
             useRootInsets = true
         )
 
+        // 标明 Buddy 成绩是两人合计，避免将它误读为当前谱面一侧的成绩。
+        if (data.songData.buddy != null) {
+            binding.chartAchievementLabel.setText(R.string.song_detail_buddy_achievement)
+        }
+
         val chartRecord = record
         binding.chartStatusGroup.isVisible = chartRecord != null
         binding.recordTips.isVisible = chartRecord == null

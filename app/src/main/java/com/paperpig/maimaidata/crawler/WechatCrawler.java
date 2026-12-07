@@ -111,7 +111,10 @@ public class WechatCrawler {
 
     private static void fetchAndUploadData(String username, String password, Integer diff, Integer retryCount) {
         writeLog("开始获取 " + diffMap.get(diff) + " 难度的数据");
-        Request request = new Request.Builder().url("https://maimai.wahlap.com/maimai-mobile/record/musicGenre/search/?genre=99&diff=" + diff).build();
+        // 按水鱼官方导入工具的筛选条件获取各难度已游玩的成绩。
+        Request request = new Request.Builder()
+                .url("https://maimai.wahlap.com/maimai-mobile/record/musicSort/search/?search=A&sort=1&playCheck=on&diff=" + diff)
+                .build();
 
         Call call = client.newCall(request);
         try {

@@ -122,6 +122,7 @@
                     android:background="@color/card_stroke" />
 
                 <TextView
+                    android:id="@+id/chart_achievement_label"
                     style="@style/SongDetailLabel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

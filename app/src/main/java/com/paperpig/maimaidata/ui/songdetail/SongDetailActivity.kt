@@ -281,12 +281,13 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
 
     private fun setupFragments(recordList: List<RecordEntity>) {
         val list = ArrayList<Fragment>()
+        val song = data.songData
 
         (1..data.charts.size).forEach { i ->
             val position = data.charts.size - i
+            // Buddy 的合计成绩属于整首歌，切换 1P/2P 时复用同一条记录。
             list.add(SongLevelFragment.newInstance(data, position, recordList.find {
-                it.songId == data.songData.id &&
-                        it.levelIndex == position
+                it.songId == song.id && (song.buddy != null || it.levelIndex == position)
             }))
         }
 

@@ -22,7 +22,7 @@ object LxnsRecordConverter {
     }
 
     private fun convertSingle(score: LxnsScore, index: LocalSongIndex): RecordEntity {
-        val isUtageInput = score.type == "utage" || score.id >= UTAGE_ID_THRESHOLD
+        val isUtageInput = score.type == "utage" || score.id >= Constants.UTAGE_ID_THRESHOLD
         val mappedType = when (score.type) {
             "dx" -> Constants.CHART_TYPE_DX
             "standard" -> Constants.CHART_TYPE_SD
@@ -173,6 +173,4 @@ object LxnsRecordConverter {
             }
         }
     }
-
-    private const val UTAGE_ID_THRESHOLD = 100000
 }

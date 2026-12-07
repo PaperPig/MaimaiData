@@ -23,6 +23,7 @@
     <string name="song_detail_standard_chart">标准谱面</string>
     <string name="song_detail_constant">谱面定数</string>
     <string name="song_detail_achievement">达成率</string>
+    <string name="song_detail_buddy_achievement">双人合计达成率</string>
     <string name="song_detail_note_distribution">键型分布</string>
     <string name="song_detail_judgment_loss">判定扣分</string>
     <string name="song_detail_note_type">键型</string>

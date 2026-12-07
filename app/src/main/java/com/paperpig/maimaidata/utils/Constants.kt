@@ -2,6 +2,7 @@ package com.paperpig.maimaidata.utils
 
 object Constants {
     const val GENRE_UTAGE = "宴会場"
+    const val UTAGE_ID_THRESHOLD = 100000
     const val CHART_TYPE_DX = "DX"
     const val CHART_TYPE_SD = "SD"
 

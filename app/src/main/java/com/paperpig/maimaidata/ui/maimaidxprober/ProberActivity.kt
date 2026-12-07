@@ -102,7 +102,7 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
 
 
         SongWithChartRepository.getInstance(AppDataBase.getInstance().songWithChartDao())
-            .getAllSongWithCharts().observe(this) {
+            .getAllSongWithCharts(includeUtage = true).observe(this) {
                 dataList = it
                 setData(dataList)
             }
@@ -247,7 +247,13 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
                 .replaceAllRecord(convertRecord)
         }
 
-        recordList = convertRecord
+        // 详情页仍读取完整成绩，查分器只检查和显示常规谱面的成绩。
+        val songsById = list.associateBy { it.songData.id }
+        recordList = convertRecord.filterNot { record ->
+            val song = songsById[record.songId]?.songData
+            if (song != null) song.genre == Constants.GENRE_UTAGE
+            else record.songId >= Constants.UTAGE_ID_THRESHOLD
+        }
         proberVersionAdapter.setData(recordList)
 
         if (!proberVersionAdapter.isDataMatching()) {
