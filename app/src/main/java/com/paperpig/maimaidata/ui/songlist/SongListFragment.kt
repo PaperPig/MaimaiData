@@ -13,12 +13,14 @@ import androidx.core.animation.doOnStart
 import androidx.core.view.MenuProvider
 import androidx.core.view.updatePadding
 import androidx.lifecycle.LiveData
+import androidx.lifecycle.map
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.FragmentSongListBinding
 import com.paperpig.maimaidata.db.AppDataBase
-import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
+import com.paperpig.maimaidata.model.SongListEntry
+import com.paperpig.maimaidata.model.SongSortField
 import com.paperpig.maimaidata.repository.SongWithChartRepository
 import com.paperpig.maimaidata.ui.BaseFragment
 import com.paperpig.maimaidata.ui.MainActivity
@@ -116,7 +118,7 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
             override fun onPrepareMenu(menu: Menu) {
                 val isHiddenFragment = isHidden
                 menu.findItem(R.id.prioritize_new_songs)?.apply {
-                    isVisible = !isHiddenFragment
+                    isVisible = !isHiddenFragment && !hasExplicitSearchSort
                     if (isPrioritizeNewSongsEnabled()) {
                         setIcon(R.drawable.ic_new_songs_priority_on)
                         setTitle(R.string.prioritize_new_songs_on)
@@ -235,8 +237,9 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
 
 
     private var isPrioritizeNewSongs: Boolean? = null
-    private var baseSongList: List<SongWithChartsEntity> = emptyList()
-    private var activeSongQuery: LiveData<List<SongWithChartsEntity>>? = null
+    private var baseSongList: List<SongListEntry> = emptyList()
+    private var activeSongQuery: LiveData<List<SongListEntry>>? = null
+    private var hasExplicitSearchSort = false
 
     private fun isPrioritizeNewSongsEnabled(): Boolean {
         return isPrioritizeNewSongs
@@ -263,7 +266,7 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
     }
 
     private fun updateSongList(
-        songs: List<SongWithChartsEntity>,
+        songs: List<SongListEntry>,
         scrollToTop: Boolean = false
     ) {
         baseSongList = songs
@@ -271,8 +274,8 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
     }
 
     private fun applySongList(scrollToTop: Boolean = false) {
-        val displayList = if (isPrioritizeNewSongsEnabled()) {
-            baseSongList.sortedByDescending { it.songData.isLatestUpdate }
+        val displayList = if (!hasExplicitSearchSort && isPrioritizeNewSongsEnabled()) {
+            baseSongList.sortedByDescending { it.song.songData.isLatestUpdate }
         } else {
             baseSongList
         }
@@ -284,25 +287,31 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
 
     private fun setupSongSearch() {
         val repository = SongWithChartRepository.getInstance(AppDataBase.getInstance().songWithChartDao())
-        observeSongQuery(activeSongQuery ?: repository.getAllSongWithCharts())
+        observeSongQuery(activeSongQuery ?: repository.getAllSongWithCharts().map { songs ->
+            songs.map { SongListEntry(it) }
+        })
         binding.searchLayout.setOnSearchResultListener(object : SearchLayout.OnSearchListener {
             override fun onSearch(
                 searchText: String,
                 genreList: List<String>,
                 versionList: List<String>,
                 selectLevel: String?,
-                sequencing: String?,
+                sortField: SongSortField,
+                ascending: Boolean,
                 ds: Double?,
                 isFavor: Boolean
             ) {
                 setSearchPanelVisible(false)
                 hideKeyboard(view)
+                hasExplicitSearchSort = sortField != SongSortField.ID || ascending
+                requireActivity().invalidateOptionsMenu()
                 val query = repository.searchSongsWithCharts(
                     searchText,
                     genreList,
                     versionList,
                     selectLevel,
-                    sequencing,
+                    sortField,
+                    ascending,
                     ds,
                     isFavor,
                     Settings.getEnableAliasSearch(),
@@ -315,7 +324,7 @@ class SongListFragment : BaseFragment<FragmentSongListBinding>() {
     }
 
     private fun observeSongQuery(
-        query: LiveData<List<SongWithChartsEntity>>,
+        query: LiveData<List<SongListEntry>>,
         scrollToTop: Boolean = false
     ) {
         val owner = viewLifecycleOwner

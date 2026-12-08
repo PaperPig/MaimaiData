@@ -1,6 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_panel_clear_history">清除搜索历史</string>
+    <string name="search_sort_label">排序</string>
+    <string name="search_sort_song_id">曲目 ID</string>
+    <string name="search_sort_expert">EXPERT 定数</string>
+    <string name="search_sort_master">MASTER 定数</string>
+    <string name="search_sort_remaster">Re:MASTER 定数</string>
+    <string name="search_sort_bpm" translatable="false">BPM</string>
+    <string name="search_sort_total">最大总物量</string>
+    <string name="search_sort_tap">最大 TAP</string>
+    <string name="search_sort_hold">最大 HOLD</string>
+    <string name="search_sort_slide">最大 SLIDE</string>
+    <string name="search_sort_touch">最大 TOUCH</string>
+    <string name="search_sort_break">最大 BREAK</string>
+    <string name="search_sort_ascending">升序</string>
+    <string name="search_sort_descending">降序</string>
     <string name="search_filter_dx" translatable="false">DX</string>
     <string name="search_filter_dx2021" translatable="false">DX2021</string>
     <string name="search_filter_dx2022" translatable="false">DX2022</string>

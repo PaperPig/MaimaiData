@@ -21,8 +21,8 @@ import com.paperpig.maimaidata.databinding.ItemCompactSongBinding
 import com.paperpig.maimaidata.databinding.ItemCompactUtageSongBinding
 import com.paperpig.maimaidata.databinding.ItemNormalSongBinding
 import com.paperpig.maimaidata.databinding.ItemUtageSongBinding
-import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.glide.GlideApp
+import com.paperpig.maimaidata.model.SongListEntry
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.ui.songdetail.SongDetailActivity
 import com.paperpig.maimaidata.utils.Constants
@@ -50,7 +50,7 @@ class SongListAdapter : RecyclerView.Adapter<ViewHolder>() {
         }
     }
 
-    private var list = listOf<SongWithChartsEntity>()
+    private var list = listOf<SongListEntry>()
 
     inner class NormalViewHolder(binding: ItemNormalSongBinding) :
         ViewHolder(binding.root) {
@@ -138,7 +138,7 @@ class SongListAdapter : RecyclerView.Adapter<ViewHolder>() {
     }
 
     override fun getItemViewType(position: Int): Int {
-        val isUtage = list[position].songData.genre == Constants.GENRE_UTAGE
+        val isUtage = list[position].song.songData.genre == Constants.GENRE_UTAGE
         return if (isCompactMode) {
             if (isUtage) TYPE_COMPACT_UTAGE else TYPE_COMPACT_NORMAL
         } else {
@@ -147,10 +147,12 @@ class SongListAdapter : RecyclerView.Adapter<ViewHolder>() {
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val songData = list[position].songData
-        val charts = list[position].charts
-        holder.itemView.setOnClickListener {
-            SongDetailActivity.actionStart(holder.itemView.context, list[position])
+        val song = list[position].song
+        val songData = song.songData
+        val charts = song.charts
+        holder.itemView.setOnClickListener { itemView ->
+            val selected = list.getOrNull(holder.bindingAdapterPosition) ?: return@setOnClickListener
+            SongDetailActivity.actionStart(itemView.context, selected.song, selected.matchedChartIndex)
         }
         holder.itemView.setOnLongClickListener {
             val mClipData = ClipData.newPlainText("copyText", songData.title)
@@ -320,7 +322,7 @@ class SongListAdapter : RecyclerView.Adapter<ViewHolder>() {
         }
     }
 
-    fun setData(list: List<SongWithChartsEntity>) {
+    fun setData(list: List<SongListEntry>) {
         this.list = list
         notifyDataSetChanged()
     }

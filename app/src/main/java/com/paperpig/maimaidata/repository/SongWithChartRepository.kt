@@ -5,8 +5,9 @@ import androidx.lifecycle.map
 import com.paperpig.maimaidata.MaimaiDataApplication
 import com.paperpig.maimaidata.db.dao.SongWithChartsDao
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
-import com.paperpig.maimaidata.model.DifficultyType
 import com.paperpig.maimaidata.model.SongData
+import com.paperpig.maimaidata.model.SongListEntry
+import com.paperpig.maimaidata.model.SongSortField
 import com.paperpig.maimaidata.utils.JsonConvertToDb
 import com.paperpig.maimaidata.utils.SpUtil
 import kotlinx.coroutines.Dispatchers
@@ -56,24 +57,26 @@ class SongWithChartRepository private constructor(private val songChartDao: Song
      * @param genreList 歌曲流派列表，用于筛选特定流派的歌曲。如果为空，则不按流派筛选。
      * @param versionList 版本列表，用于筛选特定版本的歌曲。如果为空，则不按版本筛选。
      * @param selectLevel 可选的难度等级，用于筛选特定难度等级的谱面。可以为 null，表示不按难度等级筛选。
-     * @param sequencing 可选的排序信息，用于排序指定难度的歌曲。会提取 "EXPERT" 或 "MASTER" 前缀进行筛选。可以为 null，表示默认排序。
+     * @param sortField 歌曲搜索的排序字段。
+     * @param ascending 是否从小到大排序。
      * @param ds 可选的定数值，用于筛选特定定数值的谱面。可以为 null，表示不按ds值筛选。
      * @param isFavor 是否搜索收藏的歌曲，设置为true时，使用sp文件中收藏歌曲的id进行查询
      * @param isMatchAlias 是否匹配别名搜索，用于匹配歌曲别名
-     * @return 包含符合搜索条件的 SongWithChartsEntity 列表的 LiveData。
+     * @return 包含匹配歌曲和初始谱面位置的搜索结果。
      */
     fun searchSongsWithCharts(
         searchText: String,
         genreList: List<String>,
         versionList: List<String>,
         selectLevel: String?,
-        sequencing: String?,
+        sortField: SongSortField,
+        ascending: Boolean,
         ds: Double?,
         isFavor: Boolean,
         isMatchAlias: Boolean,
         isMatchCharter: Boolean,
         isMatchSongId: Boolean
-    ): LiveData<List<SongWithChartsEntity>> {
+    ): LiveData<List<SongListEntry>> {
         val initialResult = songChartDao.searchSongsWithCharts(
             searchText = searchText,
             isGenreListEmpty = genreList.isEmpty(),
@@ -81,7 +84,7 @@ class SongWithChartRepository private constructor(private val songChartDao: Song
             isVersionListEmpty = versionList.isEmpty(),
             versionList = expandFromList(versionList),
             selectLevel = selectLevel,
-            sequencing = getDifficultyPrefix(sequencing),
+            sortDifficulty = sortField.difficulty,
             ds = ds,
             isSearchFavor = isFavor,
             favIdList = SpUtil.getFavIds(),
@@ -89,33 +92,7 @@ class SongWithChartRepository private constructor(private val songChartDao: Song
             isMatchCharter = isMatchCharter,
             isMatchSongId = isMatchSongId
         )
-        //根据sequencing指定难度排序
-        return initialResult.map { list ->
-            if (sequencing.isNullOrBlank()) {
-                list.sortedByDescending { it.songData.id }
-            } else {
-                when (sequencing) {
-                    "EXPERT-升序" -> list.sortedBy { it.charts.getOrNull(2)?.ds }
-                    "EXPERT-降序" -> list.sortedByDescending { it.charts.getOrNull(2)?.ds }
-                    "MASTER-升序" -> list.sortedBy { it.charts.getOrNull(3)?.ds }
-                    "MASTER-降序" -> list.sortedByDescending { it.charts.getOrNull(3)?.ds }
-                    "RE:MASTER-升序" -> list.sortedWith(remasterAscComparator)
-                    "RE:MASTER-降序" -> list.sortedWith(remasterDescComparator)
-                    else -> list.sortedByDescending { it.songData.id }
-                }
-            }
-        }
-    }
-
-
-    private fun getDifficultyPrefix(sequencing: String?): DifficultyType? {
-        if (sequencing == null) return null
-        return when {
-            sequencing.startsWith("EXPERT") -> DifficultyType.EXPERT
-            sequencing.startsWith("MASTER") -> DifficultyType.MASTER
-            sequencing.startsWith("RE:MASTER") -> DifficultyType.REMASTER
-            else -> null
-        }
+        return initialResult.map { sortField.sort(it, ascending, selectLevel, ds) }
     }
 
 
@@ -137,19 +114,5 @@ class SongWithChartRepository private constructor(private val songChartDao: Song
         }
         return result
     }
-
-    private val remasterComparator = Comparator<SongWithChartsEntity> { a, b ->
-        when {
-            a.charts.size < 5 && b.charts.size < 5 -> 0
-            a.charts.size < 5 -> 1
-            b.charts.size < 5 -> -1
-            else -> 0
-        }
-    }
-
-    private val remasterAscComparator = remasterComparator.thenBy { it.charts.getOrNull(4)?.ds }
-    private val remasterDescComparator =
-        remasterComparator.thenByDescending { it.charts.getOrNull(4)?.ds }
-
 }
 

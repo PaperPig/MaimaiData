@@ -9,6 +9,7 @@ import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.db.entity.AliasEntity
 import com.paperpig.maimaidata.db.entity.ChartEntity
 import com.paperpig.maimaidata.db.entity.SongDataEntity
+import com.paperpig.maimaidata.db.entity.SongSearchMatch
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.model.DifficultyType
 import com.paperpig.maimaidata.utils.Constants
@@ -89,10 +90,10 @@ interface SongWithChartsDao : ChartDao, SongDao, AliasDao {
      *        - 若为 true，不限制版本。
      *        - 若为 false，仅包含在 versionList 中的版本。
      * @param versionList 版本列表，用于筛选（当 isVersionListEmpty 为 false 时生效）。
-     * @param sequencing 谱面难度类型，如 BASIC、ADVANCED、EXPERT、MASTER、REMASTER 等。为 null 表示不筛选。
+     * @param sortDifficulty 按定数排序时使用的难度类型。为 null 时搜索可匹配任意难度。
      * @param selectLevel 筛选的谱面等级（如 "8+", "9" 等），为 null 表示不筛选。
      *        - 如果为 "ALL"，则匹配任意等级。
-     *        - 否则仅匹配指定等级，并可进一步通过 sequencing 限定难度类型。
+     *        - 否则仅匹配指定等级，并可通过 sortDifficulty 限定难度类型。
      * @param ds 筛选的定数（难度值），为 null 表示不筛选。
      * @param isSearchFavor 是否只搜索收藏的歌曲。
      *        - 若为 true，则只包含在 favIdList 中的歌曲。
@@ -110,11 +111,18 @@ interface SongWithChartsDao : ChartDao, SongDao, AliasDao {
      *
      * @return 包含歌曲及其关联谱面的实体列表（通过 LiveData 返回，便于 UI 响应式刷新）。
      */
+    @Transaction
     @Query(
         """
-        SELECT * 
-        FROM song_data 
-        WHERE 
+        SELECT song_data.*,
+            CASE WHEN :isMatchCharter = 1 AND :searchText <> '' THEN (
+                SELECT GROUP_CONCAT(c.id)
+                FROM chart c
+                WHERE c.song_id = song_data.id
+                    AND c.charter LIKE '%' || :searchText || '%'
+            ) END AS charterChartIds
+        FROM song_data
+        WHERE
             (
                 -- 主标题或别名匹配
                 title LIKE '%' || :searchText || '%'
@@ -172,8 +180,8 @@ interface SongWithChartsDao : ChartDao, SongDao, AliasDao {
                             OR (
                                 chart.level = :selectLevel 
                                 AND (
-                                    :sequencing IS NULL 
-                                    OR chart.difficulty_type = :sequencing
+                                    :sortDifficulty IS NULL
+                                    OR chart.difficulty_type = :sortDifficulty
                                 )
                             )
                         )
@@ -189,6 +197,7 @@ interface SongWithChartsDao : ChartDao, SongDao, AliasDao {
                     WHERE 
                         chart.song_id = song_data.id 
                         AND chart.ds = :ds
+                        AND (:sortDifficulty IS NULL OR chart.difficulty_type = :sortDifficulty)
                     )
             )
 
@@ -205,7 +214,7 @@ interface SongWithChartsDao : ChartDao, SongDao, AliasDao {
         genreList: List<String>,
         isVersionListEmpty: Boolean,
         versionList: List<String>,
-        sequencing: DifficultyType?,
+        sortDifficulty: DifficultyType?,
         selectLevel: String?,
         ds: Double?,
         isSearchFavor: Boolean,
@@ -213,7 +222,7 @@ interface SongWithChartsDao : ChartDao, SongDao, AliasDao {
         isMatchAlias: Boolean,
         isMatchCharter: Boolean,
         isMatchSongId: Boolean
-    ): LiveData<List<SongWithChartsEntity>>
+    ): LiveData<List<SongSearchMatch>>
 
 
 }

@@ -61,6 +61,7 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
     override val lightStatusBar = true
 
     private lateinit var data: SongWithChartsEntity
+    private var pendingChartPage: Int? = null
 
     // 异步准备音频，并统一处理解码或播放失败。
     private val mediaPlayer = MediaPlayer().apply {
@@ -86,12 +87,18 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
 
     companion object {
         const val EXTRA_DATA_KEY = "data"
+        private const val EXTRA_CHART_INDEX = "chart_index"
         private const val STATE_TITLE_EXPANDED = "song_title_expanded"
         private const val COLLAPSED_TITLE_LINES = 2
 
-        fun actionStart(context: Context, songWithChartsEntity: SongWithChartsEntity) {
+        fun actionStart(
+            context: Context,
+            songWithChartsEntity: SongWithChartsEntity,
+            chartIndex: Int? = null
+        ) {
             val intent = Intent(context, SongDetailActivity::class.java).apply {
                 putExtra(EXTRA_DATA_KEY, songWithChartsEntity)
+                if (chartIndex != null) putExtra(EXTRA_CHART_INDEX, chartIndex)
             }
             context.startActivity(intent)
         }
@@ -120,6 +127,12 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
             }
 
             data = intent.getParcelableExtra<SongWithChartsEntity>(EXTRA_DATA_KEY)!!
+            if (savedInstanceState == null) {
+                val chartIndex = intent.getIntExtra(EXTRA_CHART_INDEX, -1)
+                if (chartIndex in data.charts.indices) {
+                    pendingChartPage = data.charts.lastIndex - chartIndex
+                }
+            }
             val songData = data.songData
 
             val genreColor = ContextCompat.getColor(this@SongDetailActivity, songData.bgColor)
@@ -291,8 +304,14 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
             }))
         }
 
-        binding.viewPager.adapter = LevelDataFragmentAdapter(supportFragmentManager, -1, list)
-        binding.tabLayout.setupWithViewPager(binding.viewPager)
+        val pager = binding.viewPager
+        val selectedPage = pendingChartPage ?: pager.currentItem.takeIf { pager.adapter != null }
+        pager.adapter = LevelDataFragmentAdapter(supportFragmentManager, -1, list)
+        binding.tabLayout.setupWithViewPager(pager)
+        if (selectedPage != null && selectedPage in list.indices) {
+            pager.setCurrentItem(selectedPage, false)
+        }
+        pendingChartPage = null
     }
 
     // 仅播放最近一次点击的曲名，避免较慢的旧请求覆盖新请求。

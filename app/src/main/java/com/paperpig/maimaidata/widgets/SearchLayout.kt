@@ -5,6 +5,7 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
@@ -19,6 +20,7 @@ import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ItemSearchHistoryBinding
 import com.paperpig.maimaidata.databinding.LayoutSongSearchBinding
 import com.paperpig.maimaidata.model.SongData
+import com.paperpig.maimaidata.model.SongSortField
 import com.paperpig.maimaidata.utils.SpUtil
 
 
@@ -103,6 +105,20 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
         }
 
 
+        binding.searchSortSpinner.adapter = ArrayAdapter(
+            context,
+            android.R.layout.simple_spinner_item,
+            SongSortField.entries.map { context.getString(it.label) }
+        ).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        binding.searchSortDirection.addOnCheckedChangeListener { button, isAscending ->
+            button.setText(if (isAscending) R.string.search_sort_ascending else R.string.search_sort_descending)
+            button.setIconResource(
+                if (isAscending) R.drawable.ic_search_sort_ascending else R.drawable.ic_search_sort_descending
+            )
+        }
+
         binding.searchButton.setOnClickListener {
             search()
         }
@@ -110,7 +126,8 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
         binding.searchResetBtn.setOnClickListener {
             binding.searchEditText.setText("")
             binding.levelDsSwitch.isChecked = false
-            binding.levelSortSpinner.setSelection(0)
+            binding.searchSortSpinner.setSelection(SongSortField.ID.ordinal)
+            binding.searchSortDirection.isChecked = false
             binding.levelDsDecimalSlider.value = 0f
             binding.levelDsIntSlider.value = 1f
             binding.levelSlider.value = 0f
@@ -175,7 +192,8 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
             getSortCheck(),
             getVersionCheck(),
             if (binding.levelDsSwitch.isChecked) null else searchLevelString,
-            if (binding.levelDsSwitch.isChecked) null else binding.levelSortSpinner.selectedItem.toString(),
+            SongSortField.entries[binding.searchSortSpinner.selectedItemPosition.coerceAtLeast(0)],
+            binding.searchSortDirection.isChecked,
             if (binding.levelDsSwitch.isChecked) selectedConstant() else null,
             binding.favorCheckbox.isChecked
         )
@@ -215,7 +233,8 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
             genreList: List<String>,
             versionList: List<String>,
             selectLevel: String?,
-            sequencing: String?,
+            sortField: SongSortField,
+            ascending: Boolean,
             ds: Double?,
             isFavor: Boolean
         )
