@@ -87,7 +87,7 @@ object CreateBest50 {
         }
         val boards = mutableMapOf<Int, Bitmap>()
         val badges = mutableMapOf<Int, Bitmap>()
-        val cardTypeface = ResourcesCompat.getFont(context, R.font.rounded_mplus_1c_bold)
+        val roundedTypeface = ResourcesCompat.getFont(context, R.font.rounded_mplus_1c_bold)
             ?: Typeface.DEFAULT_BOLD
         var renderedCount = 0
         fun drawGroup(records: List<RecordEntity>, columns: Int, offsetX: Int) {
@@ -105,7 +105,7 @@ object CreateBest50 {
                 }
                 val coverUrl = songs[record.songId]?.songData?.imageUrl
                 val jacket = jackets[coverUrl]?.let(::awaitJacket) ?: placeholder
-                drawSongItem(context, canvas, record, jacket, board, badges, cardTypeface, imagePaint)
+                drawSongItem(context, canvas, record, jacket, board, badges, roundedTypeface, imagePaint)
                 canvas.restore()
                 renderedCount++
                 onCardRendered?.invoke(renderedCount)
@@ -129,7 +129,7 @@ object CreateBest50 {
 
             drawGroup(old, columns = 7, offsetX = 0)
             drawGroup(new, columns = 3, offsetX = (ITEM_WIDTH + ITEM_PADDING) * 7 + VERSION_PADDING)
-            drawHeader(context, canvas, nickname, old.sumOf { it.ra }, new.sumOf { it.ra }, imagePaint)
+            drawHeader(context, canvas, nickname, old.sumOf { it.ra }, new.sumOf { it.ra }, roundedTypeface, imagePaint)
             return bitmap
         } finally {
             // 绘制结束或取消后统一释放请求；绘制期间直接使用 Glide 持有的位图。
@@ -144,24 +144,46 @@ object CreateBest50 {
         nickname: String,
         oldRating: Int,
         newRating: Int,
+        roundedTypeface: Typeface,
         imagePaint: Paint
     ) {
         val rating = oldRating + newRating
         canvas.drawBitmap(getRatingPlate(context, rating), 432f, 49f, imagePaint)
+        val namePlateLeft = 432f
+        val namePlateTop = 110f
+        val namePlateWidth = 302
+        val namePlateHeight = 46
         canvas.drawBitmap(
-            drawableToBitmap(context, R.drawable.mmd_player_name_box, 302, 46), 432f, 110f, imagePaint
+            drawableToBitmap(context, R.drawable.mmd_player_name_box, namePlateWidth, namePlateHeight),
+            namePlateLeft, namePlateTop, imagePaint
         )
         canvas.drawBitmap(
             drawableToBitmap(context, R.drawable.mmd_player_rating_box, 302, 41), 432f, 165f, imagePaint
         )
 
-        val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.DEFAULT_BOLD
-            textSize = 32f
-            color = ContextCompat.getColor(context, R.color.black)
+        val namePaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            typeface = roundedTypeface
+            textAlign = Paint.Align.LEFT
+            textSize = 30f
+            letterSpacing = 0.08f
+            color = 0xFF282344.toInt()
         }
-        val name = TextUtils.ellipsize(nickname, text, 270f, TextUtils.TruncateAt.END).toString()
-        canvas.drawText(name, 450f, 145f, text)
+        val singleLineName = nickname.replace('\n', ' ').replace('\r', ' ').trim()
+        val nameInset = 16f
+        val nameWidth = namePlateWidth - 2f * nameInset
+        val measuredNameWidth = namePaint.measureText(singleLineName)
+        if (measuredNameWidth > nameWidth) {
+            namePaint.textSize = (namePaint.textSize * nameWidth / measuredNameWidth).coerceAtLeast(22f)
+        }
+        val displayName = TextUtils.ellipsize(singleLineName, namePaint, nameWidth, TextUtils.TruncateAt.END).toString()
+        val nameBounds = Rect()
+        namePaint.getTextBounds(displayName, 0, displayName.length, nameBounds)
+        canvas.drawText(
+            displayName,
+            namePlateLeft + nameInset,
+            namePlateTop + namePlateHeight / 2f - nameBounds.exactCenterY(),
+            namePaint
+        )
         for ((index, digit) in rating.coerceAtLeast(0).toString().reversed().withIndex()) {
             val digitResource = context.resources.getIdentifier(
                 "mmd_player_num_drating_$digit", "drawable", context.packageName
@@ -171,8 +193,12 @@ object CreateBest50 {
             )
         }
 
-        text.textSize = 14f
-        canvas.drawText("旧版本：$oldRating   现行版本：$newRating", 480f, 190f, text)
+        val ratingText = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            textSize = 14f
+            color = ContextCompat.getColor(context, R.color.black)
+        }
+        canvas.drawText("旧版本：$oldRating   现行版本：$newRating", 480f, 190f, ratingText)
     }
 
     private fun drawSongItem(
