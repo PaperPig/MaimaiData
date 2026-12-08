@@ -29,6 +29,10 @@
     <string name="song_detail_note_type">键型</string>
     <string name="song_detail_jp_version">日版收录版本</string>
     <string name="song_detail_cn_version">国服 %1$s</string>
+    <string name="song_detail_dx_score">DX 分数</string>
+    <string name="song_detail_buddy_dx_score">双人合计 DX 分数</string>
+    <string name="song_detail_dx_score_with_max">%1$s / %2$s</string>
+    <string name="song_detail_dx_stars">DX 星级 %1$d 星</string>
     <string name="song_detail_empty_value">—</string>
     <string name="song_detail_great_80" formatted="false">80%</string>
     <string name="song_detail_great_60" formatted="false">60%</string>

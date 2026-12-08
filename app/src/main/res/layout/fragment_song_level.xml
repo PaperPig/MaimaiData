@@ -199,6 +199,41 @@
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_tips" />
                 </LinearLayout>
+
+                <com.google.android.flexbox.FlexboxLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:minHeight="28dp"
+                    app:alignItems="center"
+                    app:flexWrap="wrap">
+
+                    <TextView
+                        android:id="@+id/chart_dx_score_label"
+                        style="@style/SongDetailLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="12dp"
+                        android:text="@string/song_detail_dx_score" />
+
+                    <TextView
+                        android:id="@+id/chart_dx_score"
+                        style="@style/SongDetailValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        tools:text="3574 / 3600" />
+
+                    <ImageView
+                        android:id="@+id/chart_dx_stars"
+                        android:layout_width="80dp"
+                        android:layout_height="16dp"
+                        android:cropToPadding="true"
+                        android:scaleType="center"
+                        android:visibility="gone"
+                        tools:src="@drawable/music_icon_dxstar_detail_5"
+                        tools:visibility="visible" />
+                </com.google.android.flexbox.FlexboxLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

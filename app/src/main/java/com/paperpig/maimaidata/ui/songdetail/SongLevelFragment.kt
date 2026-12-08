@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import com.paperpig.maimaidata.MaimaiDataApplication
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.FragmentSongLevelBinding
@@ -20,6 +21,7 @@ import com.paperpig.maimaidata.utils.Constants
 import com.paperpig.maimaidata.utils.applyBottomSystemBarsPadding
 import com.paperpig.maimaidata.utils.setCopyOnLongClick
 import com.paperpig.maimaidata.utils.setShrinkOnTouch
+import com.paperpig.maimaidata.utils.toDp
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -58,7 +60,9 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
         )
 
         // 标明 Buddy 成绩是两人合计，避免将它误读为当前谱面一侧的成绩。
-        if (data.songData.buddy != null) {
+        val chart = data.charts[position]
+        val isBuddy = data.songData.buddy != null
+        if (isBuddy) {
             binding.chartAchievementLabel.setText(R.string.song_detail_buddy_achievement)
         }
 
@@ -84,7 +88,48 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
                 Toast.makeText(context, R.string.no_record_tips, Toast.LENGTH_LONG).show()
             }
         }
-        val chart = data.charts[position]
+        // 双人合计分数按两侧谱面的总物量计算满分和星级，切换 1P/2P 时使用同一基准。
+        val noteCount = if (isBuddy) {
+            data.charts.takeIf { it.size == 2 && it.all { side -> side.notesTotal > 0 } }
+                ?.sumOf { it.notesTotal } ?: 0
+        } else {
+            chart.notesTotal
+        }
+        val maxDxScore = noteCount * 3
+        val dxScore = chartRecord?.dxScore ?: 0
+        val emptyValue = getString(R.string.song_detail_empty_value)
+        binding.chartDxScoreLabel.setText(
+            if (isBuddy) R.string.song_detail_buddy_dx_score else R.string.song_detail_dx_score
+        )
+        // 缺少成绩时仍展示谱面满分，缺少物量时用占位符代替满分。
+        binding.chartDxScore.text = getString(
+            R.string.song_detail_dx_score_with_max,
+            dxScore.takeIf { it > 0 }?.toString() ?: emptyValue,
+            maxDxScore.takeIf { it > 0 }?.toString() ?: emptyValue
+        )
+        val stars = if (dxScore in 1..maxDxScore) {
+            val percentage = dxScore * 100L / maxDxScore
+            listOf(85, 90, 93, 95, 97).count { percentage >= it }
+        } else {
+            0
+        }
+        // 每个星级使用舞萌 DX NET 对应的完整徽章，保留各档位的颜色和样式。
+        val starsDrawable = when (stars) {
+            1 -> R.drawable.music_icon_dxstar_detail_1
+            2 -> R.drawable.music_icon_dxstar_detail_2
+            3 -> R.drawable.music_icon_dxstar_detail_3
+            4 -> R.drawable.music_icon_dxstar_detail_4
+            5 -> R.drawable.music_icon_dxstar_detail_5
+            else -> 0
+        }
+        binding.chartDxStars.isVisible = starsDrawable != 0
+        binding.chartDxStars.setImageResource(starsDrawable)
+        // 按星数收紧显示区域，去掉原图两侧的透明留白并保留星星大小。
+        binding.chartDxStars.updateLayoutParams {
+            width = (stars * 16).toDp().toInt()
+        }
+        binding.chartDxStars.contentDescription = getString(R.string.song_detail_dx_stars, stars)
+
         val songData = data.songData
         //显示拟合定数
         ChartStatsRepository.getInstance(AppDataBase.getInstance().chartStatsDao())
