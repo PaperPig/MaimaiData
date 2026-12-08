@@ -1,13 +1,17 @@
 package com.paperpig.maimaidata.utils
 
+import android.content.ClipData
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.media.MediaScannerConnection
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import com.paperpig.maimaidata.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -122,14 +126,28 @@ object PictureUtils {
         }
     }
 
+    fun shareImage(context: Context, file: File) {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        shareImage(context, uri)
+    }
+
+    fun shareImage(context: Context, uri: Uri) {
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri(null, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.share_cover)))
+    }
+
     /**
-     * 生成用于分享或预览的临时图片，预览使用独立文件以便大图页重新加载。
+     * 生成用于分享或预览的临时图片。传入前缀时使用独立缓存文件，避免覆盖已有图片。
      */
     suspend fun saveCacheBitmap(context: Context, bitmap: Bitmap, previewPrefix: String? = null): File? {
         return withContext(Dispatchers.IO) {
             var previewFile: File? = null
             try {
-                // 曲绘沿用分享缓存，B50 预览独立存放，避免重复生成时覆盖正在查看的图片。
                 val cachePath = if (previewPrefix != null) {
                     val previewDir = File(context.cacheDir, "image_previews")
                     previewDir.mkdirs()

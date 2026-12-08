@@ -5,6 +5,8 @@ import android.animation.ValueAnimator
 import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.ColorDrawable
@@ -22,15 +24,20 @@ import android.widget.ImageView
 import android.widget.PopupWindow
 import android.widget.TextView
 import android.widget.Toast
+import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.withClip
+import androidx.core.graphics.withTranslation
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentPagerAdapter
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.viewpager.widget.ViewPager
 import com.google.android.flexbox.FlexboxLayout
 import com.google.android.material.appbar.AppBarLayout
 import com.paperpig.maimaidata.R
@@ -44,6 +51,7 @@ import com.paperpig.maimaidata.repository.AliasRepository
 import com.paperpig.maimaidata.repository.RecordRepository
 import com.paperpig.maimaidata.ui.BaseActivity
 import com.paperpig.maimaidata.utils.Constants
+import com.paperpig.maimaidata.utils.PictureUtils
 import com.paperpig.maimaidata.utils.SpUtil
 import com.paperpig.maimaidata.utils.TtsManager
 import com.paperpig.maimaidata.utils.applyTopSystemBarsPadding
@@ -54,6 +62,7 @@ import com.paperpig.maimaidata.widgets.Settings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.sqrt
 
 
 class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
@@ -62,6 +71,7 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
 
     private lateinit var data: SongWithChartsEntity
     private var pendingChartPage: Int? = null
+    private var shareJob: Job? = null
 
     // 异步准备音频，并统一处理解码或播放失败。
     private val mediaPlayer = MediaPlayer().apply {
@@ -90,6 +100,8 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
         private const val EXTRA_CHART_INDEX = "chart_index"
         private const val STATE_TITLE_EXPANDED = "song_title_expanded"
         private const val COLLAPSED_TITLE_LINES = 2
+        private const val MAX_SHARE_IMAGE_EDGE = 8192
+        private const val MAX_SHARE_IMAGE_PIXELS = 8_000_000
 
         fun actionStart(
             context: Context,
@@ -153,6 +165,7 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
             songJacket.clipToOutline = true
             GlideApp.with(this@SongDetailActivity)
                 .load(MaimaiDataClient.IMAGE_BASE_URL + songData.imageUrl)
+                .disallowHardwareConfig()
                 .placeholder(R.drawable.mmd_song_jacket_placeholder)
                 .error(R.drawable.mmd_song_jacket_placeholder)
                 .into(songJacket)
@@ -241,6 +254,14 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
                 updateFavoriteState(favorite)
             }
 
+            viewPager.addOnPageChangeListener(object : ViewPager.SimpleOnPageChangeListener() {
+                override fun onPageScrollStateChanged(state: Int) {
+                    shareButton.isEnabled = state == ViewPager.SCROLL_STATE_IDLE &&
+                        (viewPager.adapter?.count ?: 0) > 0
+                }
+            })
+            shareButton.setOnClickListener { shareSongDetails(headerColor) }
+
             //获取成绩数据
             RecordRepository.getInstance(AppDataBase.getInstance().recordDao())
                 .getRecordsBySongId(songData.id).observe(this@SongDetailActivity) {
@@ -312,6 +333,75 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
             pager.setCurrentItem(selectedPage, false)
         }
         pendingChartPage = null
+        binding.shareButton.isEnabled = list.isNotEmpty()
+    }
+
+    private fun shareSongDetails(@ColorInt headerColor: Int) {
+        if (shareJob?.isActive == true) return
+        shareJob = lifecycleScope.launch {
+            try {
+                val bitmap = captureSongDetails(headerColor)
+                val file = try {
+                    PictureUtils.saveCacheBitmap(
+                        this@SongDetailActivity, bitmap, "song_${data.songData.id}_"
+                    ) ?: error("Could not cache song detail image")
+                } finally {
+                    bitmap.recycle()
+                }
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !isFinishing) {
+                    PictureUtils.shareImage(this@SongDetailActivity, file)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("SongDetail", "Failed to share song details", e)
+                Toast.makeText(
+                    this@SongDetailActivity, R.string.image_generation_error, Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    private fun captureSongDetails(@ColorInt headerColor: Int): Bitmap = with(binding) {
+        val adapter = viewPager.adapter as? LevelDataFragmentAdapter
+        val fragment = checkNotNull(adapter?.primaryFragment)
+        val chartContent = fragment.requireView().requireViewById<View>(R.id.chart_content)
+        val toolbarSpace = songHeaderToolbarSpace.height
+        val headerHeight = songHeader.height - toolbarSpace
+        val chartTop = headerHeight + tabLayout.height
+        val width = root.width
+        val height = chartTop + chartContent.height
+        check(width > 0 && headerHeight > 0 && tabLayout.height > 0 && chartContent.height > 0)
+
+        // 保留常见屏幕的原始分辨率，限制大屏或超长内容的位图内存和边长。
+        val scale = minOf(
+            1f,
+            MAX_SHARE_IMAGE_EDGE.toFloat() / maxOf(width, height),
+            sqrt(MAX_SHARE_IMAGE_PIXELS / (width.toDouble() * height)).toFloat()
+        )
+        val bitmap = Bitmap.createBitmap(
+            (width * scale).toInt().coerceAtLeast(1),
+            (height * scale).toInt().coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888
+        )
+        Canvas(bitmap).apply {
+            scale(scale, scale)
+            drawColor(ContextCompat.getColor(this@SongDetailActivity, R.color.song_detail_canvas))
+            // 复用页面上的布局，截取完整曲目信息与当前谱面内容，保留既有滚动位置。
+            withClip(0, 0, width, headerHeight) {
+                drawColor(headerColor)
+                translate(0f, -toolbarSpace.toFloat())
+                songHeader.draw(this)
+            }
+            withClip(0, headerHeight, width, chartTop) {
+                translate(-tabLayout.scrollX.toFloat(), headerHeight.toFloat())
+                tabLayout.draw(this)
+            }
+            withTranslation(y = chartTop.toFloat()) {
+                chartContent.draw(this)
+            }
+        }
+        bitmap
     }
 
     // 仅播放最近一次点击的曲名，避免较慢的旧请求覆盖新请求。
@@ -439,6 +529,14 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
         private val list: List<Fragment>
     ) :
         FragmentPagerAdapter(fragmentManager, behavior) {
+
+        var primaryFragment: Fragment? = null
+            private set
+
+        override fun setPrimaryItem(container: ViewGroup, position: Int, item: Any) {
+            super.setPrimaryItem(container, position, item)
+            primaryFragment = item as Fragment
+        }
 
         override fun getItem(position: Int): Fragment {
             return list[position]

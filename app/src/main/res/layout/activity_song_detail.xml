@@ -19,6 +19,7 @@
             app:titleEnabled="false">
 
             <LinearLayout
+                android:id="@+id/song_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -30,6 +31,7 @@
                 app:layout_collapseParallaxMultiplier="0.65">
 
                 <Space
+                    android:id="@+id/song_header_toolbar_space"
                     android:layout_width="0dp"
                     android:layout_height="?attr/actionBarSize" />
 
@@ -88,9 +90,9 @@
 
                         <TextView
                             android:id="@+id/song_title"
+                            android:accessibilityHeading="true"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:accessibilityHeading="true"
                             android:ellipsize="end"
                             android:maxLines="2"
                             android:textColor="@color/song_detail_text"
@@ -319,15 +321,32 @@
                 app:navigationIconTint="@color/song_detail_text"
                 app:titleTextColor="@color/song_detail_text">
 
-                <androidx.appcompat.widget.AppCompatImageButton
-                    android:id="@+id/fav_button"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:layout_gravity="end|center_vertical"
                     android:layout_marginEnd="8dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:scaleType="centerInside"
-                    app:srcCompat="@drawable/song_detail_favorite" />
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatImageButton
+                        android:id="@+id/share_button"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/song_detail_share"
+                        android:enabled="false"
+                        android:scaleType="centerInside"
+                        app:srcCompat="@drawable/ic_song_detail_share"
+                        app:tint="@color/song_detail_text" />
+
+                    <androidx.appcompat.widget.AppCompatImageButton
+                        android:id="@+id/fav_button"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:scaleType="centerInside"
+                        app:srcCompat="@drawable/song_detail_favorite" />
+                </LinearLayout>
             </com.google.android.material.appbar.MaterialToolbar>
         </com.google.android.material.appbar.CollapsingToolbarLayout>
 

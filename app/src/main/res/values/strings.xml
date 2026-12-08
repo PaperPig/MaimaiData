@@ -74,6 +74,7 @@
     <string name="inner_level_old">(%.1f)</string>
     <string name="download_cover_error">下载图片失败</string>
     <string name="share_cover">分享图片</string>
+    <string name="song_detail_share">分享歌曲详情</string>
 
 
     <string name="total">TOTAL</string>

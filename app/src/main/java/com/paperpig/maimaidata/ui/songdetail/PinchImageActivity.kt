@@ -132,12 +132,7 @@ class PinchImageActivity : BaseActivity<ActivityPinchImageBinding>() {
                 )?.let { file ->
                     FileProvider.getUriForFile(this@PinchImageActivity, "${packageName}.fileprovider", file)
                 } ?: return@launch
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "image/*"
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                startActivity(Intent.createChooser(shareIntent, getString(R.string.share_cover)))
+                PictureUtils.shareImage(this@PinchImageActivity, uri)
             }
         }
 
