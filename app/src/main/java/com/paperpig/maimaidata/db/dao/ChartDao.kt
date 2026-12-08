@@ -11,8 +11,7 @@ import com.paperpig.maimaidata.model.MaxNotesStats
 interface ChartDao {
 
     /**
-     * 查询 chart 表中各类音符的最大值（排除 UTAGE 和 UTAGE_PLAYER2）。
-     * 返回一个包含最大值的 MaxNotesStats。
+     * 查询键型分布使用的音符最大值，排除宴谱和指定的长曲。
      */
     @Query(
         """
@@ -25,9 +24,10 @@ interface ChartDao {
             MAX(notes_total) AS total
         FROM chart
         WHERE difficulty_type NOT IN ('UTAGE', 'UTAGE_PLAYER2')
+          AND song_id NOT IN (:longSongIds)
     """
     )
-    fun getMaxNotes(): LiveData<MaxNotesStats>
+    fun getMaxNotes(longSongIds: List<Int>): LiveData<MaxNotesStats>
 
 
     @Insert
