@@ -112,11 +112,11 @@ class RecordAdapter(private val dataList: List<SongWithChartsEntity>) :
             )
             viewHolder.songRating.text = String.format(
                 context.getString(R.string.rating_scope), ConvertUtils.achievementToRating(
-                    (record.ds * 10).toInt(),
-                    (record.achievements * 10000).toInt(),
+                    Math.round(record.ds * 10).toInt(),
+                    Math.round(record.achievements * 10000).toInt(),
                     record.isAp()
                 ), ConvertUtils.achievementToRating(
-                    (record.ds * 10).toInt(),
+                    Math.round(record.ds * 10).toInt(),
                     1005000,
                     isAp = true
                 )

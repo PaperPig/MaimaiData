@@ -180,12 +180,13 @@ class VersionCheckAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
         // 真代的 SSS 卡片仍显示进度，无需为缺失的将牌加载素材。
         val isSss = target == R.string.version_check_target_sss
-        val plates = versionSelect?.plates.orEmpty()
+        val allPlates = versionSelect?.plates.orEmpty()
+        val plates = allPlates
             .filter { !isSss || it.hasSss }
             .map { "${it.assetVersion}_$assetType" to (it.prefix + suffix) }
         bindPlate(binding.primaryPlate, plates.getOrNull(0))
         bindPlate(binding.secondaryPlate, plates.getOrNull(1))
-        binding.noPlate.isVisible = plates.isEmpty() && isSss
+        binding.noPlate.isVisible = allPlates.isNotEmpty() && plates.isEmpty() && isSss
     }
 
     /** 使用随包牌面，并在版本切换时清除已隐藏的图片。 */

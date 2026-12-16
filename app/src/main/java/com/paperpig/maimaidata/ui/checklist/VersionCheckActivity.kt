@@ -148,6 +148,7 @@ class VersionCheckActivity : BaseActivity<ActivityVersionCheckBinding>() {
                 "舞萌DX 2026", R.drawable.maimaidx_2026, listOf(Plate("彩", "maimaidx_prism_plus")),
                 plateReleaseConfirmed = false
             ),
+            Version("舞萌DX 2027", R.drawable.maimaidx_2027, emptyList()),
         )
     }
 

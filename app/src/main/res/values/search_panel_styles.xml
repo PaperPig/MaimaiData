@@ -22,6 +22,7 @@
     <string name="search_filter_dx2024" translatable="false">DX2024</string>
     <string name="search_filter_dx2025" translatable="false">DX2025</string>
     <string name="search_filter_dx2026" translatable="false">DX2026</string>
+    <string name="search_filter_dx2027" translatable="false">DX2027</string>
 
     <color name="search_panel_chip_neutral">#F0F2F5</color>
 

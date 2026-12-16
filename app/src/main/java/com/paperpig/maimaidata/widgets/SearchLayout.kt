@@ -64,6 +64,7 @@ class SearchLayout(context: Context, attrs: AttributeSet) : LinearLayout(context
         binding.versionDx2024Checkbox,
         binding.versionDx2025Checkbox,
         binding.versionDx2026Checkbox,
+        binding.versionDx2027Checkbox,
     )
 
 

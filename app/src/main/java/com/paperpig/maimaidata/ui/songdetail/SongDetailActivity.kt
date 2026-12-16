@@ -642,6 +642,7 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
                 equals("舞萌DX 2024") -> versionDrawable = R.drawable.maimaidx_2024
                 equals("舞萌DX 2025") -> versionDrawable = R.drawable.maimaidx_2025
                 equals("舞萌DX 2026") -> versionDrawable = R.drawable.maimaidx_2026
+                equals("舞萌DX 2027") -> versionDrawable = R.drawable.maimaidx_2027
             }
         }
         setVersionLogo(view, versionDrawable)

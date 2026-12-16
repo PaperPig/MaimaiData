@@ -256,28 +256,40 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
         }
         proberVersionAdapter.setData(recordList)
 
-        if (!proberVersionAdapter.isDataMatching()) {
-            MaterialDialog.Builder(this@ProberActivity)
-                .title(getString(R.string.mismatching_data_title))
-                .content(getString(R.string.mismatching_data_content))
-                .positiveText(R.string.common_confirm).show()
-        }
-
         oldRating = recordList.sortedByDescending {
             it.ra
         }.filter {
-            val find = list.find { data -> data.songData.id == it.songId }
-            find != null && find.songData.genre != Constants.GENRE_UTAGE && !find.songData.isNew
-        }.let {
-            it.subList(0, if (it.size >= 35) 35 else it.size)
-        }
+            val song = songsById[it.songId]?.songData
+            song != null && song.genre != Constants.GENRE_UTAGE && !song.isNew
+        }.take(35)
         newRating = recordList.sortedByDescending {
             it.ra
         }.filter {
-            val find = list.find { data -> data.songData.id == it.songId }
-            find != null && find.songData.genre != Constants.GENRE_UTAGE && find.songData.isNew
-        }.let {
-            it.subList(0, if (it.size >= 15) 15 else it.size)
+            val song = songsById[it.songId]?.songData
+            song != null && song.genre != Constants.GENRE_UTAGE && song.isNew
+        }.take(15)
+
+        val unmatchedRecords = recordList.filter { songsById[it.songId] == null }
+        val alertRecords = if (proberSource == SOURCE_LXNS) {
+            val b50Incomplete = oldRating.size < 35 || newRating.size < 15
+            val minThreshold = if (b50Incomplete) 0 else minOf(oldRating.last().ra, newRating.last().ra)
+            unmatchedRecords.filter { it.ra > 0 && (b50Incomplete || it.ra >= minThreshold) }
+        } else {
+            unmatchedRecords
+        }
+        if (unmatchedRecords.isNotEmpty() && alertRecords.isEmpty()) {
+            Log.i("ProberActivity", "Ignored ${unmatchedRecords.size} unmatched LXNS records below B50 threshold")
+        }
+        if (alertRecords.isNotEmpty()) {
+            val missingTitles = alertRecords.distinctBy { it.songId }
+                .map { it.title.ifBlank { "#${it.songId}" } }
+            val preview = missingTitles.take(5).joinToString("、")
+            val suffix = if (missingTitles.size > 5) " 等共 ${missingTitles.size} 首" else ""
+            val content = "${getString(R.string.mismatching_data_content)}\n\n未匹配曲目：$preview$suffix"
+            MaterialDialog.Builder(this@ProberActivity)
+                .title(getString(R.string.mismatching_data_title))
+                .content(content)
+                .positiveText(R.string.common_confirm).show()
         }
 
         binding.oldVersionRdoBtn.text = String.format(

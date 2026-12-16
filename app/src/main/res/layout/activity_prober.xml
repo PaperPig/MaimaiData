@@ -65,7 +65,8 @@
                             android:layout_height="match_parent"
                             android:layout_marginTop="6dp"
                             android:layout_marginBottom="6dp"
-                            android:background="#DBAA38" />
+                            android:alpha="0.45"
+                            android:background="@color/white" />
 
                         <RadioButton
                             android:id="@+id/new_version_rdo_btn"
