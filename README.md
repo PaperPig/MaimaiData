@@ -6,7 +6,20 @@ MaimaiData是一款为舞萌DX玩家开发的Android App
 
 ## 最近更新
 
-### v2.7.0 Latest
+### v2.8.0 Latest
+
+1. 适配舞萌DX 2027
+2. 支持落雪查分器
+3. 微信传分支持选择传分目标与上传难度
+4. 新增判定计算工具
+5. 新增精简视图，支持新歌优先显示
+6. 支持曲名语音朗读
+7. 歌曲详情支持长图分享与 DX 分数显示
+8. B50 图片支持预览与分享
+9. 界面与交互优化
+10. 修复部分已知问题
+
+### v2.7.0
 
 1. 支持舞萌DX2026
 
@@ -45,6 +58,9 @@ MaimaiData是一款为舞萌DX玩家开发的Android App
 4. 增加了曲目列表右侧的快速滚动条
 5. 增加了账号切换功能
 6. 谱面note分布改为图表显示
+
+## 曲名读音数据
+曲名语音朗读的读音数据保存在 [reading/jackdata_reading.json](reading/jackdata_reading.json)，每条记录包含 `title`、`reading` 和 `reviewed_by`（`AI` / `Human` 审核标记），读音生成与复核规则见 [reading/maimai_reading_rules.md](reading/maimai_reading_rules.md)。如发现读音错误或缺失，欢迎通过 Issue 或 Pull Request 反馈补充。
 
 ## 感谢
 感谢[Diving-Fish](https://github.com/Diving-Fish/maimaidx-prober)提供的谱面数据
