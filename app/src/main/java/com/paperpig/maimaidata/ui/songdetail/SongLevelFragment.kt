@@ -1,10 +1,17 @@
 package com.paperpig.maimaidata.ui.songdetail
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
+import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import com.paperpig.maimaidata.MaimaiDataApplication
@@ -13,7 +20,11 @@ import com.paperpig.maimaidata.databinding.FragmentSongLevelBinding
 import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
+import com.paperpig.maimaidata.model.ChartNotesRank
+import com.paperpig.maimaidata.model.DifficultyType
 import com.paperpig.maimaidata.model.DxJudgmentLoss
+import com.paperpig.maimaidata.model.NoteRankScope
+import com.paperpig.maimaidata.repository.ChartRepository
 import com.paperpig.maimaidata.repository.ChartStatsRepository
 import com.paperpig.maimaidata.ui.BaseFragment
 import com.paperpig.maimaidata.ui.bindLoss
@@ -35,6 +46,7 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
     private lateinit var data: SongWithChartsEntity
     private var record: RecordEntity? = null
     private var position: Int = 0
+    private var scopeIndicatorAnimator: ValueAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -178,16 +190,24 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
             setCopyOnLongClick(data.charts[position].charter)
         }
 
-        binding.chartView.setMaxValues((MaimaiDataApplication.instance.maxNotesStats?.let {
-            listOf(
-                it.total,
-                it.tap,
-                it.hold,
-                it.slide,
-                it.touch,
-                it.break_
-            )
-        }) ?: emptyList())
+        val isUtage = chart.difficultyType == DifficultyType.UTAGE ||
+            chart.difficultyType == DifficultyType.UTAGE_PLAYER2
+        val canToggleLevelScope = !isUtage && chart.level.isNotBlank()
+        val defaultMaxValues = if (!isUtage) {
+            (MaimaiDataApplication.instance.maxNotesStats?.let {
+                listOf(
+                    it.total,
+                    it.tap,
+                    it.hold,
+                    it.slide,
+                    it.touch,
+                    it.break_
+                )
+            }) ?: emptyList()
+        } else {
+            emptyList()
+        }
+        binding.chartView.setMaxValues(defaultMaxValues)
         val noteValueList = listOf(
             chart.notesTotal,
             chart.notesTap,
@@ -199,6 +219,79 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
         binding.chartView.setValues(noteValueList)
 
         binding.chartView.setBarColor(songData.bgColor)
+
+        binding.chartView.setShowRank(true)
+        binding.noteDistributionScopeToggle.isVisible = canToggleLevelScope
+
+        var currentScope = NoteRankScope.ALL
+        var lastRenderedScope: NoteRankScope? = null
+        var allRank: ChartNotesRank? = null
+        var sameLevelRank: ChartNotesRank? = null
+
+        fun renderRankScope() {
+            val stats = if (currentScope == NoteRankScope.SAME_LEVEL && canToggleLevelScope) {
+                sameLevelRank
+            } else {
+                allRank
+            }
+            val animate = lastRenderedScope != null && lastRenderedScope != currentScope
+            lastRenderedScope = currentScope
+            val maxValues = stats?.maxValues()?.takeIf { values -> values.any { it > 0 } }
+                ?: if (currentScope == NoteRankScope.ALL) defaultMaxValues else emptyList()
+            binding.chartView.setScopeData(stats?.ranks().orEmpty(), maxValues, animate = animate)
+            if (canToggleLevelScope) {
+                updateScopeOption(binding.noteScopeAll, currentScope == NoteRankScope.ALL)
+                updateScopeOption(
+                    binding.noteScopeSameLevel,
+                    currentScope == NoteRankScope.SAME_LEVEL
+                )
+                val selectedView = if (currentScope == NoteRankScope.SAME_LEVEL) {
+                    binding.noteScopeSameLevel
+                } else {
+                    binding.noteScopeAll
+                }
+                moveScopeIndicator(selectedView, animate = animate)
+            }
+        }
+
+        val chartRepository = ChartRepository.getInstance(AppDataBase.getInstance().chartDao())
+        chartRepository.getChartNotesRank(chart, level = null)
+            .observe(viewLifecycleOwner) { rank ->
+                allRank = rank
+                renderRankScope()
+            }
+        if (canToggleLevelScope) {
+            binding.noteScopeSameLevel.text =
+                getString(R.string.song_detail_note_scope_same_level, chart.level)
+            chartRepository.getChartNotesRank(chart, level = chart.level)
+                .observe(viewLifecycleOwner) { rank ->
+                    sameLevelRank = rank
+                    renderRankScope()
+                }
+            val hostActivity = activity as? SongDetailActivity
+            val selectScope = { scope: NoteRankScope ->
+                if (hostActivity != null) {
+                    hostActivity.setNoteRankScope(scope)
+                } else {
+                    currentScope = scope
+                    renderRankScope()
+                }
+            }
+            binding.noteScopeAll.setOnClickListener { selectScope(NoteRankScope.ALL) }
+            binding.noteScopeSameLevel.setOnClickListener {
+                selectScope(NoteRankScope.SAME_LEVEL)
+            }
+            if (hostActivity != null) {
+                hostActivity.noteRankScope.observe(viewLifecycleOwner) { scope ->
+                    currentScope = scope
+                    renderRankScope()
+                }
+            } else {
+                renderRankScope()
+            }
+        } else {
+            renderRankScope()
+        }
 
         binding.judgmentLossTable.bindLoss(DxJudgmentLoss(noteValueList.drop(1)))
         if (chart.type == Constants.CHART_TYPE_DX) {
@@ -215,6 +308,84 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
         }
     }
 
+
+    private fun moveScopeIndicator(target: TextView, animate: Boolean) {
+        if (target.width == 0 || target.height == 0) {
+            target.doOnLayout { applyScopeIndicatorPosition(it, animate = false) }
+        } else {
+            applyScopeIndicatorPosition(target, animate)
+        }
+    }
+
+    private fun applyScopeIndicatorPosition(target: View, animate: Boolean) {
+        val indicator = binding.noteScopeIndicator
+        val targetX = target.left.toFloat()
+        val targetWidth = target.width
+        val targetHeight = target.height
+        scopeIndicatorAnimator?.cancel()
+
+        if (!animate || indicator.width == 0) {
+            indicator.updateLayoutParams {
+                width = targetWidth
+                height = targetHeight
+            }
+            indicator.translationX = targetX
+            scopeIndicatorAnimator = null
+            return
+        }
+
+        val startX = indicator.translationX
+        val startWidth = indicator.width
+        val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 220L
+            interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+            addUpdateListener { anim ->
+                val fraction = anim.animatedFraction
+                indicator.translationX = startX + (targetX - startX) * fraction
+                val interpolatedWidth = (startWidth + (targetWidth - startWidth) * fraction).toInt()
+                if (indicator.layoutParams.width != interpolatedWidth ||
+                    indicator.layoutParams.height != targetHeight
+                ) {
+                    indicator.updateLayoutParams {
+                        width = interpolatedWidth
+                        height = targetHeight
+                    }
+                }
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (scopeIndicatorAnimator === animation) {
+                        scopeIndicatorAnimator = null
+                    }
+                }
+
+                override fun onAnimationCancel(animation: Animator) {
+                    if (scopeIndicatorAnimator === animation) {
+                        scopeIndicatorAnimator = null
+                    }
+                }
+            })
+        }
+        scopeIndicatorAnimator = animator
+        animator.start()
+    }
+
+    override fun onDestroyView() {
+        scopeIndicatorAnimator?.cancel()
+        scopeIndicatorAnimator = null
+        super.onDestroyView()
+    }
+
+    private fun updateScopeOption(view: TextView, selected: Boolean) {
+        view.isSelected = selected
+        view.setTextColor(
+            ContextCompat.getColor(
+                requireContext(),
+                if (selected) R.color.song_detail_text else R.color.song_detail_secondary
+            )
+        )
+        view.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+    }
 
     companion object {
         fun newInstance(chart: SongWithChartsEntity, position: Int, record: RecordEntity?) =

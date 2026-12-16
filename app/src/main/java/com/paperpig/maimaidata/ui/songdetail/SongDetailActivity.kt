@@ -36,6 +36,8 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentPagerAdapter
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
 import androidx.viewpager.widget.ViewPager
 import com.google.android.flexbox.FlexboxLayout
@@ -46,6 +48,7 @@ import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.glide.GlideApp
+import com.paperpig.maimaidata.model.NoteRankScope
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.repository.AliasRepository
 import com.paperpig.maimaidata.repository.RecordRepository
@@ -72,6 +75,8 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
     private lateinit var data: SongWithChartsEntity
     private var pendingChartPage: Int? = null
     private var shareJob: Job? = null
+    private val _noteRankScope = MutableLiveData(NoteRankScope.ALL)
+    val noteRankScope: LiveData<NoteRankScope> = _noteRankScope
 
     // 异步准备音频，并统一处理解码或播放失败。
     private val mediaPlayer = MediaPlayer().apply {
@@ -99,6 +104,7 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
         const val EXTRA_DATA_KEY = "data"
         private const val EXTRA_CHART_INDEX = "chart_index"
         private const val STATE_TITLE_EXPANDED = "song_title_expanded"
+        private const val STATE_NOTE_RANK_SCOPE = "note_rank_scope"
         private const val COLLAPSED_TITLE_LINES = 2
         private const val MAX_SHARE_IMAGE_EDGE = 8192
         private const val MAX_SHARE_IMAGE_PIXELS = 8_000_000
@@ -143,6 +149,12 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
                 val chartIndex = intent.getIntExtra(EXTRA_CHART_INDEX, -1)
                 if (chartIndex in data.charts.indices) {
                     pendingChartPage = data.charts.lastIndex - chartIndex
+                }
+            } else {
+                savedInstanceState.getString(STATE_NOTE_RANK_SCOPE)?.let { scopeName ->
+                    runCatching { NoteRankScope.valueOf(scopeName) }
+                        .getOrNull()
+                        ?.let { _noteRankScope.value = it }
                 }
             }
             val songData = data.songData
@@ -273,6 +285,16 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_TITLE_EXPANDED, binding.songTitle.maxLines > COLLAPSED_TITLE_LINES)
+        outState.putString(
+            STATE_NOTE_RANK_SCOPE,
+            (_noteRankScope.value ?: NoteRankScope.ALL).name
+        )
+    }
+
+    fun setNoteRankScope(scope: NoteRankScope) {
+        if (_noteRankScope.value != scope) {
+            _noteRankScope.value = scope
+        }
     }
 
     private fun setupSongTitle(title: String, expanded: Boolean) = with(binding) {

@@ -25,6 +25,8 @@
     <string name="song_detail_achievement">达成率</string>
     <string name="song_detail_buddy_achievement">双人合计达成率</string>
     <string name="song_detail_note_distribution">键型分布</string>
+    <string name="song_detail_note_scope_all">全部</string>
+    <string name="song_detail_note_scope_same_level">Lv.%1$s</string>
     <string name="song_detail_judgment_loss">判定扣分</string>
     <string name="song_detail_note_type">键型</string>
     <string name="song_detail_jp_version">日版收录版本</string>
@@ -69,6 +71,17 @@
     <style name="SongDetailSectionTitle" parent="SongDetailValue">
         <item name="android:accessibilityHeading">true</item>
         <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="SongDetailModeOption">
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">28dp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:textColor">@color/song_detail_secondary</item>
+        <item name="android:textSize">12sp</item>
     </style>
 
     <style name="SongDetailTableCell">
