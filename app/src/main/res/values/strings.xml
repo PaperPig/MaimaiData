@@ -147,7 +147,6 @@
     <string name="version_query">版本进度</string>
     <string name="version_check_plates">版本牌</string>
     <string name="version_check_master_scope">MASTER 谱面</string>
-    <string name="version_check_plate_preview">牌面预览，国服获取待确认</string>
     <string name="version_check_target_sss">SSS</string>
     <string name="version_check_target_fc">FC</string>
     <string name="version_check_target_ap">AP</string>

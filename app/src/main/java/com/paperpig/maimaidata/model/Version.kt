@@ -13,9 +13,7 @@ data class Version(
      */
     @DrawableRes val res: Int,
     /** 同一国服版本可能对应两组姓名框。 */
-    val plates: List<Plate>,
-    /** 国服获取状态未经核实时，牌面按预览展示。 */
-    val plateReleaseConfirmed: Boolean = true
+    val plates: List<Plate>
 ) {
     /** 用对应的版本资源名标识一组牌面，真代没有将牌。 */
     data class Plate(

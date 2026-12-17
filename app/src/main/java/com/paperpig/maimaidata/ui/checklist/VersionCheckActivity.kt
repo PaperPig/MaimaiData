@@ -144,10 +144,7 @@ class VersionCheckActivity : BaseActivity<ActivityVersionCheckBinding>() {
             Version("舞萌DX 2023", R.drawable.maimaidx_2023, listOf(Plate("祭", "maimaidx_festival"), Plate("祝", "maimaidx_festival_plus"))),
             Version("舞萌DX 2024", R.drawable.maimaidx_2024, listOf(Plate("双", "maimaidx_buddies"), Plate("宴", "maimaidx_buddies_plus"))),
             Version("舞萌DX 2025", R.drawable.maimaidx_2025, listOf(Plate("鏡", "maimaidx_prism"))),
-            Version(
-                "舞萌DX 2026", R.drawable.maimaidx_2026, listOf(Plate("彩", "maimaidx_prism_plus")),
-                plateReleaseConfirmed = false
-            ),
+            Version("舞萌DX 2026", R.drawable.maimaidx_2026, listOf(Plate("彩", "maimaidx_prism_plus"))),
             Version("舞萌DX 2027", R.drawable.maimaidx_2027, emptyList()),
         )
     }

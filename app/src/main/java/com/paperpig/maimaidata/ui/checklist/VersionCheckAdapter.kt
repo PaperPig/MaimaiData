@@ -146,9 +146,6 @@ class VersionCheckAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         val records = recordList.filter { it.songId in songIds }
         val total = songIds.size
 
-        // 附注只用于尚未核实国服获取状态的预览牌面。
-        binding.plateAvailability.isVisible = versionSelect?.plateReleaseConfirmed == false
-
         bindMetric(
             binding.sssMetric, R.string.version_check_target_sss, "sss", "将",
             records.count { it.achievements >= 100 }, total
