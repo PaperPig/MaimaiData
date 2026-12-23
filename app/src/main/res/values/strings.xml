@@ -206,6 +206,12 @@
     <string name="vpn_open_settings_manually">请在系统设置中搜索 VPN</string>
     <string name="accountManagement">账号管理</string>
     <string name="selectAccount">选择账号</string>
+    <string name="remove_saved_account">删除保存记录</string>
+    <string name="no_saved_accounts">无保存的账号</string>
+    <string name="saved_account_removed">已删除保存记录：%1$s</string>
+    <string name="diving_fish_sign_out">退出水鱼</string>
+    <string name="diving_fish_sign_out_message">仅退出本机的水鱼登录。保存的账号记录、落雪绑定和本地成绩会保留。</string>
+    <string name="diving_fish_signed_out">已退出水鱼</string>
 
     <string name="switch_layout">切换布局</string>
     <string name="switch_to_compact_layout">切换为精简布局</string>

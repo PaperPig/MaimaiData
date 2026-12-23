@@ -74,6 +74,16 @@ object SpUtil {
 
     fun getCookie(): String = userInfoPrefs.getString(KEY_COOKIE, "") ?: ""
 
+    /** Ends the local session without deleting saved login history or other provider data. */
+    fun clearDivingFishSession() {
+        userInfoPrefs.edit {
+            remove(KEY_USERNAME)
+            remove(KEY_PASSWORD)
+            remove(KEY_COOKIE)
+            remove(KEY_DIVING_FISH_NICKNAME)
+        }
+    }
+
     fun putLoginInfo(username: String, password: String, cookie: String) {
         userInfoPrefs.edit {
             putString(KEY_USERNAME, username)

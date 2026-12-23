@@ -28,6 +28,15 @@
             android:src="@android:drawable/ic_menu_delete" />
     </RelativeLayout>
 
+    <TextView
+        android:id="@+id/account_empty_state"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="12dp"
+        android:text="@string/no_saved_accounts"
+        android:visibility="gone" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/account_recycler_view"
         android:layout_width="match_parent"
