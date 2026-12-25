@@ -126,10 +126,19 @@ public class WechatCrawler {
 
             // Upload data to maimai-prober
             writeLog(diffMap.get(diff) + " 难度的数据已获取，正在上传至水鱼查分器");
-            uploadData(diff, "<login><u>" + username + "</u><p>" + password + "</p></login>" + data, 1);
+            uploadData(diff, "<login><u>" + escapeXmlText(username) + "</u><p>"
+                    + escapeXmlText(password) + "</p></login>" + data, 1);
         } catch (Exception e) {
             retryFetchAndUploadData(e, username, password, diff, retryCount);
         }
+    }
+
+    private static String escapeXmlText(String value) {
+        return value.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&apos;");
     }
 
     private static void retryFetchAndUploadData(Exception e, String username, String password, Integer diff, Integer currentRetryCount) {

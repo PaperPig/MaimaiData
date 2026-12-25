@@ -22,7 +22,7 @@ object MaimaiDataRequests {
      * [MaimaiDataService.login]
      */
     fun login(userName: String, password: String): Observable<Response<ResponseBody>> {
-        val requestBody = "{\"username\": \"$userName\", \"password\": \"$password\"}"
+        val requestBody = Gson().toJson(mapOf("username" to userName, "password" to password))
             .toRequestBody("application/json; charset=utf-8".toMediaTypeOrNull())
         return MaimaiDataClient
             .instance
