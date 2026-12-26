@@ -15,8 +15,7 @@ class AccountAdapter(
         val textView: TextView = view.findViewById(android.R.id.text1)
         init {
             view.setOnClickListener {
-                val account = accounts[getBindingAdapterPosition()]
-                onItemClick(account)
+                accounts.getOrNull(bindingAdapterPosition)?.let(onItemClick)
             }
         }
     }
