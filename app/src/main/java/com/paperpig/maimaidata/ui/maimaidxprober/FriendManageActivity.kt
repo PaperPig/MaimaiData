@@ -7,27 +7,40 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputFilter
 import android.text.InputType
+import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.annotation.StringRes
+import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityFriendManageBinding
+import com.paperpig.maimaidata.databinding.DialogFriendOauthNoticeBinding
+import com.paperpig.maimaidata.databinding.ItemFriendViewerBinding
+import com.paperpig.maimaidata.databinding.ItemOwnerShareAccountBinding
 import com.paperpig.maimaidata.model.FriendAccount
 import com.paperpig.maimaidata.model.FriendSource
 import com.paperpig.maimaidata.model.OwnerShareGrant
 import com.paperpig.maimaidata.network.friend.FriendRelayClient
+import com.paperpig.maimaidata.network.friend.FriendRelayException
 import com.paperpig.maimaidata.network.friend.OwnerViewerItem
 import com.paperpig.maimaidata.ui.BaseActivity
 import com.paperpig.maimaidata.utils.FriendStore
+import com.paperpig.maimaidata.utils.OwnerReauthorizationResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -42,8 +55,11 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
 
     private val friendStore by lazy { FriendStore.getInstance() }
     private val relayClient = FriendRelayClient.instance
+    private val relayBaseUrl = FriendStore.DEFAULT_RELAY_BASE_URL
     private val dateFormatter = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
     private lateinit var adapter: FriendAdapter
+    private var activeLoadingCount = 0
+    private val ownerReauthorizationRequired = mutableSetOf<FriendSource>()
 
     override fun inflateBinding() = ActivityFriendManageBinding.inflate(layoutInflater)
 
@@ -72,18 +88,30 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
         handleOAuthCallbackIntent(intent)
     }
 
+    private fun isOwnerAuthorizationExpiredError(error: Throwable): Boolean =
+        error is FriendRelayException &&
+            error.statusCode == 401 &&
+            error.errorCode in setOf("invalid_owner_token", "upstream_revoked", "upstream_unauthorized")
+
+    private fun handleOwnerAuthorizationExpired(source: FriendSource, ownerToken: String) {
+        if (friendStore.getOwnerGrant(source)?.ownerToken != ownerToken) return
+        if (ownerReauthorizationRequired.add(source)) {
+            renderOwnerCards()
+        }
+        val sourceLabel = if (source == FriendSource.LXNS) "落雪" else "水鱼"
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.friends_share_authorization_expired)
+            .setMessage(getString(R.string.friends_share_reauthorize_message, sourceLabel))
+            .setPositiveButton(R.string.friends_share_action_reauthorize) { _, _ ->
+                requestOwnerOAuth(source)
+            }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
+    }
+
     private fun setupViews() {
-        binding.relayConfigBtn.setOnClickListener { showRelayConfigDialog() }
-
-        binding.shareLxnsAuthBtn.setOnClickListener { startOwnerOAuth(FriendSource.LXNS) }
-        binding.shareLxnsInviteBtn.setOnClickListener { showCreateInviteDialog(FriendSource.LXNS) }
-        binding.shareLxnsViewersBtn.setOnClickListener { showViewersDialog(FriendSource.LXNS) }
-        binding.shareLxnsUnbindBtn.setOnClickListener { confirmUnbindOwner(FriendSource.LXNS) }
-
-        binding.shareDfAuthBtn.setOnClickListener { startOwnerOAuth(FriendSource.DIVING_FISH) }
-        binding.shareDfInviteBtn.setOnClickListener { showCreateInviteDialog(FriendSource.DIVING_FISH) }
-        binding.shareDfViewersBtn.setOnClickListener { showViewersDialog(FriendSource.DIVING_FISH) }
-        binding.shareDfUnbindBtn.setOnClickListener { confirmUnbindOwner(FriendSource.DIVING_FISH) }
+        setupOwnerAccount(FriendSource.DIVING_FISH, binding.shareDfAccount)
+        setupOwnerAccount(FriendSource.LXNS, binding.shareLxnsAccount)
 
         binding.addFriendByCodeBtn.setOnClickListener { showRedeemCodeDialog() }
 
@@ -97,146 +125,184 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
         }
     }
 
+    private fun setupOwnerAccount(source: FriendSource, row: ItemOwnerShareAccountBinding) = with(row) {
+        accountTitle.setText(
+            if (source == FriendSource.LXNS) R.string.friends_share_lxns_title
+            else R.string.friends_share_df_title
+        )
+        accountDetailLabel.setText(
+            if (source == FriendSource.LXNS) R.string.friends_share_lxns_id_label
+            else R.string.friends_share_df_nickname_label
+        )
+        viewersButton.setOnClickListener { showViewersDialog(source) }
+        unbindButton.setOnClickListener { confirmUnbindOwner(source) }
+    }
+
     private fun renderAll() {
-        val relayUrl = friendStore.getRelayBaseUrl()
-        binding.relayUrlTv.text = relayUrl.ifBlank { getString(R.string.friends_relay_unconfigured) }
-
-        renderOwnerCard(
-            source = FriendSource.LXNS,
-            titleView = binding.shareLxnsTitleTv,
-            statusView = binding.shareLxnsStatusTv,
-            authBtn = binding.shareLxnsAuthBtn,
-            inviteBtn = binding.shareLxnsInviteBtn,
-            viewersBtn = binding.shareLxnsViewersBtn,
-            unbindBtn = binding.shareLxnsUnbindBtn
-        )
-        renderOwnerCard(
-            source = FriendSource.DIVING_FISH,
-            titleView = binding.shareDfTitleTv,
-            statusView = binding.shareDfStatusTv,
-            authBtn = binding.shareDfAuthBtn,
-            inviteBtn = binding.shareDfInviteBtn,
-            viewersBtn = binding.shareDfViewersBtn,
-            unbindBtn = binding.shareDfUnbindBtn
-        )
-
+        renderOwnerCards()
         val list = friendStore.getAll()
         adapter.submitList(list)
         binding.friendsEmptyTv.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    private fun renderOwnerCard(
-        source: FriendSource,
-        titleView: android.widget.TextView,
-        statusView: android.widget.TextView,
-        authBtn: View,
-        inviteBtn: View,
-        viewersBtn: View,
-        unbindBtn: View
-    ) {
-        val grant = friendStore.getOwnerGrant(source)
-        val baseTitle = getString(
-            if (source == FriendSource.LXNS) R.string.friends_share_lxns_title
-            else R.string.friends_share_df_title
-        )
-        if (grant == null) {
-            titleView.text = baseTitle
-            statusView.setText(R.string.friends_share_not_authorized)
-            authBtn.visibility = View.VISIBLE
-            inviteBtn.visibility = View.GONE
-            viewersBtn.visibility = View.GONE
-            unbindBtn.visibility = View.GONE
-        } else {
-            titleView.text = "$baseTitle · ${grant.effectiveDisplayName}"
-            statusView.text = getString(
-                R.string.friends_share_authorized_summary,
-                grant.identifier.ifBlank { "-" },
-                grant.rating,
-                grant.recordCount
-            )
-            authBtn.visibility = View.GONE
-            inviteBtn.visibility = View.VISIBLE
-            viewersBtn.visibility = View.VISIBLE
-            unbindBtn.visibility = View.VISIBLE
-        }
+    private fun renderOwnerCards() {
+        renderOwnerAccount(FriendSource.DIVING_FISH, binding.shareDfAccount)
+        renderOwnerAccount(FriendSource.LXNS, binding.shareLxnsAccount)
     }
+
+    private fun renderOwnerAccount(source: FriendSource, row: ItemOwnerShareAccountBinding) = with(row) {
+        val grant = friendStore.getOwnerGrant(source)
+        val reauthorizationRequired = grant != null && source in ownerReauthorizationRequired
+        accountInfo.isVisible = grant != null
+        if (grant != null) {
+            val missingValue = getString(R.string.friends_share_value_missing)
+            val detail = if (source == FriendSource.LXNS) grant.identifier else grant.displayName
+            accountName.text = ownerAccountName(grant).ifBlank { missingValue }
+            accountDetail.text = detail.ifBlank { missingValue }
+        }
+        accountStatus.setText(
+            when {
+                grant == null -> R.string.friends_share_not_authorized
+                reauthorizationRequired -> R.string.friends_share_authorization_expired
+                else -> R.string.friends_share_authorized
+            }
+        )
+        primaryActionButton.setText(
+            when {
+                grant == null -> R.string.friends_share_action_authorize
+                reauthorizationRequired -> R.string.friends_share_action_reauthorize
+                else -> R.string.friends_share_action_invite
+            }
+        )
+        primaryActionButton.setOnClickListener {
+            if (grant == null || reauthorizationRequired) requestOwnerOAuth(source)
+            else showCreateInviteDialog(source)
+        }
+        secondaryActions.isVisible = grant != null
+    }
+
+    private fun ownerAccountName(grant: OwnerShareGrant): String =
+        if (grant.source == FriendSource.LXNS) grant.displayName else grant.identifier
 
     private fun handleOAuthCallbackIntent(incomingIntent: Intent?) {
         val data = incomingIntent?.data ?: return
         if (data.scheme != "maimaidata" || data.host != "friend-oauth") return
-        // 消费后清理 data，避免配置变更重复触发
-        incomingIntent.data = null
 
         val error = data.getQueryParameter("error")?.takeIf { it.isNotBlank() }
-        if (error != null) {
-            Toast.makeText(this, getString(R.string.friends_share_auth_failed, error), Toast.LENGTH_LONG).show()
+        val source = FriendSource.fromWireKey(data.getQueryParameter("provider"))
+        val ownerToken = data.getQueryParameter("owner_token")?.trim().orEmpty()
+        if (error != null || source == null || ownerToken.isEmpty()) {
+            incomingIntent.data = null
+            if (error != null) {
+                Toast.makeText(this, getString(R.string.friends_share_auth_failed, error), Toast.LENGTH_LONG).show()
+            }
             return
         }
 
-        val source = FriendSource.fromWireKey(data.getQueryParameter("provider")) ?: return
-        val ownerToken = data.getQueryParameter("owner_token")?.trim().orEmpty()
-        if (ownerToken.isEmpty()) return
+        val originalGrant = friendStore.getOwnerGrant(source)
+        if (originalGrant != null) {
+            verifyReauthorizedOwner(originalGrant, ownerToken, incomingIntent)
+            return
+        }
 
-        val displayName = data.getQueryParameter("display_name").orEmpty()
-        val identifier = data.getQueryParameter("identifier").orEmpty()
-        val rating = data.getQueryParameter("rating")?.toIntOrNull() ?: 0
-        val recordCount = data.getQueryParameter("record_count")?.toIntOrNull() ?: 0
-
+        incomingIntent.data = null
         val grant = OwnerShareGrant(
             source = source,
             ownerToken = ownerToken,
-            displayName = displayName,
-            identifier = identifier,
-            rating = rating,
-            recordCount = recordCount,
+            displayName = data.getQueryParameter("display_name").orEmpty(),
+            identifier = data.getQueryParameter("identifier").orEmpty(),
+            rating = data.getQueryParameter("rating")?.toIntOrNull() ?: 0,
+            recordCount = data.getQueryParameter("record_count")?.toIntOrNull() ?: 0,
             updatedAtEpochMs = System.currentTimeMillis()
         )
         friendStore.saveOwnerGrant(grant)
+        showOwnerAuthorizationSuccess(grant)
+    }
+
+    private fun verifyReauthorizedOwner(originalGrant: OwnerShareGrant, ownerToken: String, incomingIntent: Intent) {
+        lifecycleScope.launch {
+            val profile = try {
+                withLoading(R.string.friends_loading_verify_owner) {
+                    withContext(Dispatchers.IO) { relayClient.fetchOwnerProfile(relayBaseUrl, ownerToken) }
+                }
+            } catch (_: IOException) {
+                null
+            }
+            incomingIntent.data = null
+            val provider = profile?.toFriendSource()
+            if (profile == null || provider == null) {
+                Toast.makeText(
+                    this@FriendManageActivity, R.string.friends_share_verify_owner_failed, Toast.LENGTH_LONG
+                ).show()
+                return@launch
+            }
+            val replacement = OwnerShareGrant(
+                source = provider,
+                ownerToken = ownerToken,
+                displayName = profile.displayName.orEmpty(),
+                identifier = profile.identifier.orEmpty(),
+                rating = profile.rating,
+                recordCount = profile.recordCount,
+                updatedAtEpochMs = System.currentTimeMillis()
+            )
+
+            when (friendStore.replaceReauthorizedOwnerGrant(originalGrant, replacement)) {
+                OwnerReauthorizationResult.SAVED -> showOwnerAuthorizationSuccess(replacement)
+                OwnerReauthorizationResult.ACCOUNT_MISMATCH -> {
+                    MaterialAlertDialogBuilder(this@FriendManageActivity)
+                        .setTitle(R.string.friends_share_wrong_owner_title)
+                        .setMessage(getString(
+                            R.string.friends_share_wrong_owner_message,
+                            originalGrant.identifier,
+                            replacement.identifier
+                        ))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                }
+                OwnerReauthorizationResult.ACCOUNT_UNVERIFIED -> Toast.makeText(
+                    this@FriendManageActivity, R.string.friends_share_owner_identifier_missing, Toast.LENGTH_LONG
+                ).show()
+                OwnerReauthorizationResult.ORIGINAL_GRANT_CHANGED -> Unit
+            }
+        }
+    }
+
+    private fun showOwnerAuthorizationSuccess(grant: OwnerShareGrant) {
+        ownerReauthorizationRequired.remove(grant.source)
         renderAll()
 
-        val sourceLabel = if (source == FriendSource.LXNS) "落雪" else "水鱼"
+        val sourceLabel = if (grant.source == FriendSource.LXNS) "落雪" else "水鱼"
         Toast.makeText(
             this,
-            getString(R.string.friends_share_auth_success, sourceLabel, grant.effectiveDisplayName),
+            getString(R.string.friends_share_auth_success, sourceLabel),
             Toast.LENGTH_LONG
         ).show()
     }
 
-    private fun ensureRelayUrlOrPrompt(): String? {
-        val url = friendStore.getRelayBaseUrl()
-        if (url.isNotEmpty()) return url
-        showRelayConfigDialog()
-        return null
-    }
-
-    private fun showRelayConfigDialog() {
-        val input = EditText(this).apply {
-            hint = getString(R.string.friends_relay_dialog_hint)
-            setText(friendStore.getRelayBaseUrl())
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            setSingleLine(true)
+    private fun requestOwnerOAuth(source: FriendSource) {
+        if (friendStore.isOAuthNoticeDismissed()) {
+            startOwnerOAuth(source)
+            return
         }
-        val container = wrapDialogInput(input)
+        val sourceLabel = if (source == FriendSource.LXNS) "落雪" else "水鱼"
+        val dialogBinding = DialogFriendOauthNoticeBinding.inflate(layoutInflater)
+        dialogBinding.oauthNoticeMessageTv.text = getString(R.string.friends_oauth_notice_message, sourceLabel)
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.friends_relay_dialog_title)
-            .setView(container)
-            .setPositiveButton(R.string.friend_save_action) { _, _ ->
-                try {
-                    friendStore.setRelayBaseUrl(input.text?.toString().orEmpty())
-                    renderAll()
-                    Toast.makeText(this, R.string.friends_relay_saved, Toast.LENGTH_SHORT).show()
-                } catch (e: IllegalArgumentException) {
-                    Toast.makeText(this, e.message, Toast.LENGTH_LONG).show()
+            .setTitle(getString(R.string.friends_oauth_notice_title, sourceLabel))
+            .setView(dialogBinding.root)
+            .setPositiveButton(R.string.friends_oauth_notice_continue) { _, _ ->
+                if (dialogBinding.oauthNoticeDontShowCb.isChecked) {
+                    friendStore.setOAuthNoticeDismissed(true)
                 }
+                startOwnerOAuth(source)
             }
             .setNegativeButton(R.string.common_cancel, null)
             .show()
     }
 
     private fun startOwnerOAuth(source: FriendSource) {
-        val baseUrl = ensureRelayUrlOrPrompt() ?: return
         val startUrl = try {
-            relayClient.buildOAuthStartUrl(baseUrl, source)
+            relayClient.buildOAuthStartUrl(relayBaseUrl, source)
         } catch (e: Exception) {
             Toast.makeText(this, e.message, Toast.LENGTH_LONG).show()
             return
@@ -249,26 +315,35 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
     }
 
     private fun showCreateInviteDialog(source: FriendSource) {
-        val baseUrl = ensureRelayUrlOrPrompt() ?: return
         val grant = friendStore.getOwnerGrant(source) ?: return
 
         val input = EditText(this).apply {
             hint = getString(R.string.friends_invite_label_hint)
+            textSize = 15f
+            filters = arrayOf(InputFilter.LengthFilter(32))
             setSingleLine(true)
         }
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.friends_invite_dialog_title)
+            .setMessage(R.string.friends_invite_dialog_message)
             .setView(wrapDialogInput(input))
             .setPositiveButton(R.string.friends_invite_generate) { _, _ ->
                 val label = input.text?.toString()?.trim().orEmpty()
                 lifecycleScope.launch {
                     try {
-                        val invite = withContext(Dispatchers.IO) {
-                            relayClient.createInviteCode(baseUrl, grant.ownerToken, label)
+                        val invite = withLoading(R.string.friends_loading_create_invite) {
+                            withContext(Dispatchers.IO) {
+                                relayClient.createInviteCode(relayBaseUrl, grant.ownerToken, label)
+                            }
                         }
+                        if (ownerReauthorizationRequired.remove(source)) renderOwnerCards()
                         showInviteResultDialog(invite.code)
                     } catch (e: Exception) {
-                        Toast.makeText(this@FriendManageActivity, e.message ?: "生成好友码失败", Toast.LENGTH_LONG).show()
+                        if (isOwnerAuthorizationExpiredError(e)) {
+                            handleOwnerAuthorizationExpired(source, grant.ownerToken)
+                        } else {
+                            Toast.makeText(this@FriendManageActivity, e.message ?: "生成好友码失败", Toast.LENGTH_LONG).show()
+                        }
                     }
                 }
             }
@@ -297,14 +372,16 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
     }
 
     private fun showViewersDialog(source: FriendSource) {
-        val baseUrl = ensureRelayUrlOrPrompt() ?: return
         val grant = friendStore.getOwnerGrant(source) ?: return
 
         lifecycleScope.launch {
             try {
-                val viewers = withContext(Dispatchers.IO) {
-                    relayClient.listOwnerViewers(baseUrl, grant.ownerToken)
+                val viewers = withLoading(R.string.friends_loading_viewers) {
+                    withContext(Dispatchers.IO) {
+                        relayClient.listOwnerViewers(relayBaseUrl, grant.ownerToken)
+                    }
                 }
+                if (ownerReauthorizationRequired.remove(source)) renderOwnerCards()
                 val sourceLabel = if (source == FriendSource.LXNS) "落雪" else "水鱼"
                 if (viewers.isEmpty()) {
                     MaterialAlertDialogBuilder(this@FriendManageActivity)
@@ -314,9 +391,13 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
                         .show()
                     return@launch
                 }
-                showViewerPickerDialog(source, sourceLabel, baseUrl, grant.ownerToken, viewers)
+                showViewerPickerDialog(source, sourceLabel, relayBaseUrl, grant.ownerToken, viewers)
             } catch (e: Exception) {
-                Toast.makeText(this@FriendManageActivity, e.message ?: "加载查看方列表失败", Toast.LENGTH_LONG).show()
+                if (isOwnerAuthorizationExpiredError(e)) {
+                    handleOwnerAuthorizationExpired(source, grant.ownerToken)
+                } else {
+                    Toast.makeText(this@FriendManageActivity, e.message ?: "加载查看方列表失败", Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
@@ -328,30 +409,29 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
         ownerToken: String,
         viewers: List<OwnerViewerItem>
     ) {
-        val labels = viewers.map { v ->
-            val name = v.label.ifBlank { "未命名好友" }
-            val created = if (v.createdAt > 0L) dateFormatter.format(Date(v.createdAt)) else "-"
-            val lastUsed = if (v.lastUsedAt > 0L) {
-                dateFormatter.format(Date(v.lastUsedAt))
-            } else {
-                getString(R.string.friends_viewers_never_used)
-            }
-            "$name（${getString(R.string.friends_viewers_item_summary, created, lastUsed)}）"
-        }.toTypedArray()
+        val density = resources.displayMetrics.density
+        val horizontalPadding = (20 * density).toInt()
+        val topPadding = (12 * density).toInt()
+        val bottomPadding = (4 * density).toInt()
 
-        MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.friends_viewers_dialog_title, sourceLabel))
-            .setItems(labels) { _, which ->
-                val target = viewers[which]
+        lateinit var listDialog: AlertDialog
+        val recyclerView = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(this@FriendManageActivity)
+            setPadding(horizontalPadding, topPadding, horizontalPadding, bottomPadding)
+            clipToPadding = false
+            adapter = OwnerViewerAdapter(viewers) { target ->
                 val name = target.label.ifBlank { "未命名好友" }
-                MaterialAlertDialogBuilder(this)
+                MaterialAlertDialogBuilder(this@FriendManageActivity)
                     .setTitle(R.string.friends_viewers_revoke)
                     .setMessage("撤销「$name」的查看权限？")
                     .setPositiveButton(R.string.friends_viewers_revoke) { _, _ ->
+                        listDialog.dismiss()
                         lifecycleScope.launch {
                             try {
-                                withContext(Dispatchers.IO) {
-                                    relayClient.revokeViewer(baseUrl, ownerToken, target.id)
+                                withLoading(R.string.friends_loading_revoke_viewer) {
+                                    withContext(Dispatchers.IO) {
+                                        relayClient.revokeViewer(baseUrl, ownerToken, target.id)
+                                    }
                                 }
                                 Toast.makeText(
                                     this@FriendManageActivity,
@@ -360,15 +440,61 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
                                 ).show()
                                 showViewersDialog(source)
                             } catch (e: Exception) {
-                                Toast.makeText(this@FriendManageActivity, e.message ?: "撤权失败", Toast.LENGTH_LONG).show()
+                                if (isOwnerAuthorizationExpiredError(e)) {
+                                    handleOwnerAuthorizationExpired(source, ownerToken)
+                                } else {
+                                    Toast.makeText(this@FriendManageActivity, e.message ?: "撤权失败", Toast.LENGTH_LONG).show()
+                                }
                             }
                         }
                     }
                     .setNegativeButton(R.string.common_cancel, null)
                     .show()
             }
+        }
+
+        listDialog = MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.friends_viewers_dialog_title, sourceLabel))
+            .setView(recyclerView)
             .setNegativeButton(R.string.common_cancel, null)
-            .show()
+            .create()
+        listDialog.show()
+    }
+
+    private inner class OwnerViewerAdapter(
+        private val items: List<OwnerViewerItem>,
+        private val onDeleteClick: (OwnerViewerItem) -> Unit
+    ) : RecyclerView.Adapter<OwnerViewerAdapter.ViewHolder>() {
+
+        inner class ViewHolder(val binding: ItemFriendViewerBinding) : RecyclerView.ViewHolder(binding.root)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+            val binding = ItemFriendViewerBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false
+            )
+            return ViewHolder(binding)
+        }
+
+        override fun getItemCount(): Int = items.size
+
+        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+            val viewer = items[position]
+            val name = viewer.label.ifBlank { "未命名好友" }
+            val created = if (viewer.createdAt > 0L) dateFormatter.format(Date(viewer.createdAt)) else "-"
+            val lastUsed = if (viewer.lastUsedAt > 0L) {
+                dateFormatter.format(Date(viewer.lastUsedAt))
+            } else {
+                getString(R.string.friends_viewers_never_used)
+            }
+            with(holder.binding) {
+                viewerNameTv.text = name
+                viewerCreatedTv.text = getString(R.string.friends_viewers_created_at, created)
+                viewerLastUsedTv.text = getString(R.string.friends_viewers_last_used_at, lastUsed)
+                viewerDeleteBtn.setOnClickListener { onDeleteClick(viewer) }
+            }
+        }
     }
 
     private fun confirmUnbindOwner(source: FriendSource) {
@@ -376,18 +502,36 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
         val sourceLabel = if (source == FriendSource.LXNS) "落雪" else "水鱼"
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.friends_unbind_title)
-            .setMessage(getString(R.string.friends_unbind_message, grant.effectiveDisplayName))
+            .setMessage(getString(R.string.friends_unbind_message, ownerAccountName(grant).ifBlank { sourceLabel }))
             .setPositiveButton(R.string.friends_share_action_unbind) { _, _ ->
-                val baseUrl = friendStore.getRelayBaseUrl()
                 lifecycleScope.launch {
-                    if (baseUrl.isNotEmpty()) {
-                        runCatching {
+                    try {
+                        withLoading(R.string.friends_loading_unbind) {
                             withContext(Dispatchers.IO) {
-                                relayClient.revokeOwnerGrant(baseUrl, grant.ownerToken)
+                                relayClient.revokeOwnerGrant(relayBaseUrl, grant.ownerToken)
                             }
                         }
+                    } catch (e: IOException) {
+                        if (e is FriendRelayException && e.statusCode == 401 && e.errorCode == "invalid_owner_token") {
+                            MaterialAlertDialogBuilder(this@FriendManageActivity)
+                                .setTitle(R.string.friends_unbind_failed_title)
+                                .setMessage(R.string.friends_unbind_reauthorize)
+                                .setPositiveButton(R.string.friends_share_action_reauthorize) { _, _ ->
+                                    startOwnerOAuth(source)
+                                }
+                                .setNegativeButton(R.string.common_cancel, null)
+                                .show()
+                        } else {
+                            Toast.makeText(
+                                this@FriendManageActivity,
+                                R.string.friends_unbind_retry,
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                        return@launch
                     }
-                    friendStore.removeOwnerGrant(source)
+                    if (!friendStore.removeOwnerGrant(source, grant.ownerToken)) return@launch
+                    ownerReauthorizationRequired.remove(source)
                     renderAll()
                     Toast.makeText(
                         this@FriendManageActivity,
@@ -401,25 +545,28 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
     }
 
     private fun showRedeemCodeDialog() {
-        val baseUrl = ensureRelayUrlOrPrompt() ?: return
         val input = EditText(this).apply {
             hint = getString(R.string.friends_redeem_hint)
+            textSize = 15f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
         }
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.friends_redeem_dialog_title)
+            .setMessage(R.string.friends_redeem_dialog_message)
             .setView(wrapDialogInput(input))
             .setPositiveButton(R.string.friends_redeem_confirm) { _, _ ->
                 val code = input.text?.toString()?.trim().orEmpty()
                 if (code.isEmpty()) {
-                    Toast.makeText(this, R.string.friends_redeem_hint, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "请输入一次性好友码", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 lifecycleScope.launch {
                     try {
-                        val result = withContext(Dispatchers.IO) {
-                            relayClient.redeemInviteCode(baseUrl, code)
+                        val result = withLoading(R.string.friends_loading_redeem) {
+                            withContext(Dispatchers.IO) {
+                                relayClient.redeemInviteCode(relayBaseUrl, code)
+                            }
                         }
                         val source = result.friend.toFriendSource() ?: FriendSource.LXNS
                         val now = System.currentTimeMillis()
@@ -433,17 +580,22 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
                                 recordCount = result.friend.recordCount,
                                 viewToken = result.viewToken,
                                 addedAtEpochMs = now,
-                                lastSyncedAtEpochMs = if (result.friend.syncedAt > 0L) result.friend.syncedAt else now
+                                lastSyncedAtEpochMs = result.friend.syncedAt
                             )
                         )
                         renderAll()
+                        val successMsg = if (saved.recordCount > 0) {
+                            getString(R.string.friends_redeem_success, saved.effectiveDisplayName, saved.recordCount)
+                        } else {
+                            getString(R.string.friends_redeem_success_unsynced, saved.effectiveDisplayName)
+                        }
                         Toast.makeText(
                             this@FriendManageActivity,
-                            getString(R.string.friends_redeem_success, saved.effectiveDisplayName, saved.recordCount),
+                            successMsg,
                             Toast.LENGTH_LONG
                         ).show()
                     } catch (e: Exception) {
-                        Toast.makeText(this@FriendManageActivity, e.message ?: "兑换好友码失败", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@FriendManageActivity, e.message ?: "添加好友失败", Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -452,12 +604,13 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
     }
 
     private fun refreshFriend(friend: FriendAccount) {
-        val baseUrl = ensureRelayUrlOrPrompt() ?: return
         adapter.setBusy(friend.id, true)
         lifecycleScope.launch {
             try {
-                val summary = withContext(Dispatchers.IO) {
-                    relayClient.fetchFriendSummary(baseUrl, friend.viewToken, force = true)
+                val summary = withLoading(R.string.friends_loading_refresh) {
+                    withContext(Dispatchers.IO) {
+                        relayClient.fetchFriendSummary(relayBaseUrl, friend.viewToken, force = true)
+                    }
                 }
                 val updated = friendStore.upsert(
                     friend.copy(
@@ -501,6 +654,28 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
             }
             .setNegativeButton(R.string.common_cancel, null)
             .show()
+    }
+
+    private fun showLoading(message: String) {
+        activeLoadingCount++
+        binding.loadingMessageTv.text = message
+        binding.loadingOverlay.visibility = View.VISIBLE
+    }
+
+    private fun hideLoading() {
+        activeLoadingCount = (activeLoadingCount - 1).coerceAtLeast(0)
+        if (activeLoadingCount == 0) {
+            binding.loadingOverlay.visibility = View.GONE
+        }
+    }
+
+    private suspend fun <T> withLoading(@StringRes messageRes: Int, block: suspend () -> T): T {
+        showLoading(getString(messageRes))
+        return try {
+            block()
+        } finally {
+            hideLoading()
+        }
     }
 
     private fun wrapDialogInput(input: EditText): LinearLayout {

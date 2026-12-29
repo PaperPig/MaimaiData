@@ -28,8 +28,10 @@ npx wrangler deploy
 
 ## OAuth Callback URLs
 
-Register these HTTPS callbacks in each developer console (replace with your Worker domain):
-- LXNS: `https://<your-worker>.workers.dev/oauth/callback/lxns`
-- Diving-Fish: `https://<your-worker>.workers.dev/oauth/callback/diving_fish`
+Deployed custom domain: `https://maimai-oauth.pppg.site`
 
-When using a custom domain later, update the callback URLs and the relay base URL in the Android app.
+Register these HTTPS callbacks in each developer console:
+- LXNS: `https://maimai-oauth.pppg.site/oauth/callback/lxns`
+- Diving-Fish: `https://maimai-oauth.pppg.site/oauth/callback/diving_fish`
+
+When changing the custom domain later, update `routes` in `wrangler.jsonc`, the callback URLs in both developer consoles, and `FriendStore.DEFAULT_RELAY_BASE_URL` in the Android app.

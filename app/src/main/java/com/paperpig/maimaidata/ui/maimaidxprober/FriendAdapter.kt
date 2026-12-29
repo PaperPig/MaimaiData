@@ -59,7 +59,11 @@ class FriendAdapter(
                 if (isLxns) R.string.friend_source_lxns_badge else R.string.friend_source_df_badge
             )
             friendNameTv.text = friend.effectiveDisplayName
-            friendRatingTv.text = context.getString(R.string.friend_rating, friend.rating)
+            friendRatingTv.text = if (friend.rating > 0) {
+                context.getString(R.string.friend_rating, friend.rating)
+            } else {
+                context.getString(R.string.friend_rating_unsynced)
+            }
 
             val subtitle = friend.identifier.takeIf { it.isNotBlank() }?.let { id ->
                 context.getString(
@@ -74,7 +78,11 @@ class FriendAdapter(
                 friendSubtitleTv.visibility = View.GONE
             }
 
-            friendRecordsTv.text = context.getString(R.string.friend_records_count, friend.recordCount)
+            friendRecordsTv.text = if (friend.lastSyncedAtEpochMs <= 0L && friend.recordCount == 0) {
+                context.getString(R.string.friend_records_unsynced)
+            } else {
+                context.getString(R.string.friend_records_count, friend.recordCount)
+            }
             friendTokenStateTv.visibility = View.GONE
 
             val syncTimeText = if (friend.lastSyncedAtEpochMs > 0L) {

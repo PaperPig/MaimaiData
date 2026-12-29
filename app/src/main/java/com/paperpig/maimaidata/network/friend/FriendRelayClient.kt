@@ -1,6 +1,7 @@
 package com.paperpig.maimaidata.network.friend
 
 import com.google.gson.Gson
+import com.google.gson.JsonParseException
 import com.google.gson.annotations.SerializedName
 import com.paperpig.maimaidata.model.FriendSource
 import com.paperpig.maimaidata.utils.FriendStore
@@ -45,6 +46,10 @@ private data class OwnerViewersResponse(
     @SerializedName("viewers") val viewers: List<OwnerViewerItem> = emptyList()
 )
 
+private data class RevokeOwnerGrantResponse(
+    @SerializedName("deleted") val deleted: Boolean = false
+)
+
 private data class RelayErrorBody(
     @SerializedName("error") val error: String? = null,
     @SerializedName("message") val message: String? = null
@@ -65,13 +70,19 @@ class FriendRelayClient(
 ) {
     private val gson = Gson()
 
-    fun buildOAuthStartUrl(baseUrl: String, source: FriendSource): String {
+    fun buildOAuthStartUrl(
+        baseUrl: String = FriendStore.DEFAULT_RELAY_BASE_URL,
+        source: FriendSource
+    ): String {
         val cleanBase = requireBaseUrl(baseUrl)
         return "$cleanBase/oauth/start/${source.wireKey}?mode=app"
     }
 
     @Throws(IOException::class)
-    fun redeemInviteCode(baseUrl: String, code: String): RedeemInviteResult {
+    fun redeemInviteCode(
+        baseUrl: String = FriendStore.DEFAULT_RELAY_BASE_URL,
+        code: String
+    ): RedeemInviteResult {
         val cleanBase = requireBaseUrl(baseUrl)
         val trimmedCode = code.trim()
         if (trimmedCode.isEmpty()) {
@@ -87,7 +98,7 @@ class FriendRelayClient(
 
     @Throws(IOException::class)
     fun fetchFriendSummary(
-        baseUrl: String,
+        baseUrl: String = FriendStore.DEFAULT_RELAY_BASE_URL,
         viewToken: String,
         force: Boolean = true
     ): FriendSummaryDto {
@@ -106,7 +117,10 @@ class FriendRelayClient(
     }
 
     @Throws(IOException::class)
-    fun fetchOwnerProfile(baseUrl: String, ownerToken: String): FriendSummaryDto {
+    fun fetchOwnerProfile(
+        baseUrl: String = FriendStore.DEFAULT_RELAY_BASE_URL,
+        ownerToken: String
+    ): FriendSummaryDto {
         val cleanBase = requireBaseUrl(baseUrl)
         val request = Request.Builder()
             .url("$cleanBase/api/owner/me")
@@ -117,7 +131,11 @@ class FriendRelayClient(
     }
 
     @Throws(IOException::class)
-    fun createInviteCode(baseUrl: String, ownerToken: String, label: String): OwnerInviteResult {
+    fun createInviteCode(
+        baseUrl: String = FriendStore.DEFAULT_RELAY_BASE_URL,
+        ownerToken: String,
+        label: String
+    ): OwnerInviteResult {
         val cleanBase = requireBaseUrl(baseUrl)
         val body = gson.toJson(mapOf("label" to label.trim().take(32))).toRequestBody(MEDIA_TYPE_JSON)
         val request = Request.Builder()
@@ -129,7 +147,10 @@ class FriendRelayClient(
     }
 
     @Throws(IOException::class)
-    fun listOwnerViewers(baseUrl: String, ownerToken: String): List<OwnerViewerItem> {
+    fun listOwnerViewers(
+        baseUrl: String = FriendStore.DEFAULT_RELAY_BASE_URL,
+        ownerToken: String
+    ): List<OwnerViewerItem> {
         val cleanBase = requireBaseUrl(baseUrl)
         val request = Request.Builder()
             .url("$cleanBase/api/owner/viewers")
@@ -140,7 +161,11 @@ class FriendRelayClient(
     }
 
     @Throws(IOException::class)
-    fun revokeViewer(baseUrl: String, ownerToken: String, viewerId: String) {
+    fun revokeViewer(
+        baseUrl: String = FriendStore.DEFAULT_RELAY_BASE_URL,
+        ownerToken: String,
+        viewerId: String
+    ) {
         val cleanBase = requireBaseUrl(baseUrl)
         val encodedId = URLEncoder.encode(viewerId, Charsets.UTF_8.name())
         val request = Request.Builder()
@@ -152,14 +177,18 @@ class FriendRelayClient(
     }
 
     @Throws(IOException::class)
-    fun revokeOwnerGrant(baseUrl: String, ownerToken: String) {
+    fun revokeOwnerGrant(
+        baseUrl: String = FriendStore.DEFAULT_RELAY_BASE_URL,
+        ownerToken: String
+    ) {
         val cleanBase = requireBaseUrl(baseUrl)
         val request = Request.Builder()
             .url("$cleanBase/api/owner/grant")
             .header("Authorization", "Bearer ${ownerToken.trim()}")
             .delete()
             .build()
-        executeRaw(request)
+        val result = executeJson(request, RevokeOwnerGrantResponse::class.java)
+        if (!result.deleted) throw IOException("轻后端未确认解绑")
     }
 
     private fun <T> executeJson(request: Request, clazz: Class<T>): T {
@@ -167,7 +196,12 @@ class FriendRelayClient(
         if (raw.isEmpty()) {
             throw IOException("轻后端返回空响应")
         }
-        return gson.fromJson(raw, clazz) ?: throw IOException("无法解析轻后端响应")
+        val parsed = try {
+            gson.fromJson(raw, clazz)
+        } catch (e: JsonParseException) {
+            throw IOException("无法解析轻后端响应", e)
+        }
+        return parsed ?: throw IOException("无法解析轻后端响应")
     }
 
     private fun executeRaw(request: Request): String {
@@ -204,7 +238,7 @@ class FriendRelayClient(
     private fun requireBaseUrl(baseUrl: String): String {
         val normalized = FriendStore.normalizeRelayBaseUrl(baseUrl)
         if (normalized.isEmpty()) {
-            throw FriendRelayException(0, "missing_relay_url", "请先在好友管理页配置轻后端地址（Worker URL）")
+            throw FriendRelayException(0, "missing_relay_url", "好友中继服务地址无效")
         }
         return normalized
     }

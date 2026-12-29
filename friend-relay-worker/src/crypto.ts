@@ -37,6 +37,21 @@ export function randomToken(prefix: string, byteLength = 32): string {
 }
 
 /**
+ * Generates an RFC 7636 PKCE code_verifier (43 base64url characters).
+ */
+export function randomPkceVerifier(): string {
+  return randomToken("", 32);
+}
+
+/**
+ * Computes the RFC 7636 S256 PKCE code_challenge for the given code_verifier.
+ */
+export async function pkceChallengeS256(verifier: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(verifier));
+  return bytesToBase64Url(new Uint8Array(digest));
+}
+
+/**
  * Generates an invite code formatted as MAI-XXXX-XX using uniform rejection sampling.
  */
 export function randomInviteCode(): string {

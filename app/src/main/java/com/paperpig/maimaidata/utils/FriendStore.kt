@@ -16,8 +16,15 @@ interface FriendStorageBackend {
     fun writeFriendsJson(json: String)
     fun readOwnerGrantsJson(): String
     fun writeOwnerGrantsJson(json: String)
-    fun readRelayBaseUrl(): String
-    fun writeRelayBaseUrl(url: String)
+    fun readOAuthNoticeDismissed(): Boolean = false
+    fun writeOAuthNoticeDismissed(dismissed: Boolean) = Unit
+}
+
+enum class OwnerReauthorizationResult {
+    SAVED,
+    ACCOUNT_MISMATCH,
+    ACCOUNT_UNVERIFIED,
+    ORIGINAL_GRANT_CHANGED
 }
 
 private class SharedPrefsFriendStorageBackend(
@@ -35,19 +42,17 @@ private class SharedPrefsFriendStorageBackend(
         prefs.edit { putString(KEY_OWNER_GRANTS_JSON, json) }
     }
 
-    override fun readRelayBaseUrl(): String = prefs.getString(KEY_RELAY_BASE_URL, "") ?: ""
+    override fun readOAuthNoticeDismissed(): Boolean =
+        prefs.getBoolean(KEY_OAUTH_NOTICE_DISMISSED, false)
 
-    override fun writeRelayBaseUrl(url: String) {
-        prefs.edit {
-            if (url.isBlank()) remove(KEY_RELAY_BASE_URL)
-            else putString(KEY_RELAY_BASE_URL, url)
-        }
+    override fun writeOAuthNoticeDismissed(dismissed: Boolean) {
+        prefs.edit { putBoolean(KEY_OAUTH_NOTICE_DISMISSED, dismissed) }
     }
 
     companion object {
         private const val KEY_FRIENDS_JSON = "friends_json"
         private const val KEY_OWNER_GRANTS_JSON = "owner_grants_json"
-        private const val KEY_RELAY_BASE_URL = "relay_base_url"
+        private const val KEY_OAUTH_NOTICE_DISMISSED = "oauth_notice_dismissed"
     }
 }
 
@@ -202,9 +207,30 @@ class FriendStore(
     }
 
     @Synchronized
-    fun removeOwnerGrant(source: FriendSource): Boolean {
+    fun replaceReauthorizedOwnerGrant(
+        original: OwnerShareGrant,
+        replacement: OwnerShareGrant
+    ): OwnerReauthorizationResult {
+        val current = getOwnerGrant(original.source)
+        if (current == null || current.ownerToken != original.ownerToken) {
+            return OwnerReauthorizationResult.ORIGINAL_GRANT_CHANGED
+        }
+        if (current.identifier.isBlank() || replacement.identifier.isBlank()) {
+            return OwnerReauthorizationResult.ACCOUNT_UNVERIFIED
+        }
+        if (current.source != replacement.source || current.identifier != replacement.identifier) {
+            return OwnerReauthorizationResult.ACCOUNT_MISMATCH
+        }
+        saveOwnerGrant(replacement)
+        return OwnerReauthorizationResult.SAVED
+    }
+
+    @Synchronized
+    fun removeOwnerGrant(source: FriendSource, ownerToken: String): Boolean {
         val current = readRawOwners().toMutableList()
-        val removed = current.removeAll { it.source == source.name }
+        val removed = current.removeAll {
+            it.source == source.name && decryptSafely(it.ownerTokenEnc) == ownerToken
+        }
         if (removed) {
             backend.writeOwnerGrantsJson(gson.toJson(current))
         }
@@ -212,23 +238,12 @@ class FriendStore(
     }
 
     @Synchronized
-    fun getRelayBaseUrl(): String {
-        val raw = backend.readRelayBaseUrl().ifBlank { DEFAULT_RELAY_BASE_URL }
-        return normalizeRelayBaseUrl(raw)
-    }
+    fun isOAuthNoticeDismissed(): Boolean = backend.readOAuthNoticeDismissed()
 
     @Synchronized
-    fun setRelayBaseUrl(url: String): String {
-        val trimmed = url.trim()
-        if (trimmed.isEmpty()) {
-            backend.writeRelayBaseUrl("")
-            return ""
-        }
-        val normalized = normalizeRelayBaseUrl(trimmed)
-        require(normalized.isNotEmpty()) { "请输入以 https:// 或 http:// 开头的服务地址" }
-        backend.writeRelayBaseUrl(normalized)
-        return normalized
-    }
+    fun setOAuthNoticeDismissed(dismissed: Boolean) = backend.writeOAuthNoticeDismissed(dismissed)
+
+    fun getRelayBaseUrl(): String = DEFAULT_RELAY_BASE_URL
 
     private fun isSameFriend(existing: StoredFriendAccount, candidate: FriendAccount): Boolean {
         if (existing.source != candidate.source.name) return false
@@ -260,7 +275,7 @@ class FriendStore(
 
     companion object {
         private const val PREF_NAME = "maimai_friends"
-        const val DEFAULT_RELAY_BASE_URL = ""
+        const val DEFAULT_RELAY_BASE_URL = "https://maimai-oauth.pppg.site"
 
         fun normalizeRelayBaseUrl(raw: String): String {
             val trimmed = raw.trim().trimEnd('/')

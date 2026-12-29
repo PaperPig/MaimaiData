@@ -15,11 +15,17 @@
       "head_sampling_rate": 0.1
     }
   },
+  "routes": [
+    {
+      "pattern": "maimai-oauth.pppg.site",
+      "custom_domain": true
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "maimaidata-friend-relay",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "e4cb0408-3806-4ec8-81b5-38365cd99467",
       "migrations_dir": "migrations"
     }
   ],
@@ -30,10 +36,11 @@
     "LXNS_API_BASE_URL": "https://maimai.lxns.net",
     "LXNS_SCOPE": "read_player",
     "LXNS_CLIENT_ID": "",
-    "DF_AUTHORIZE_URL": "https://auth.diving-fish.com/oauth2/authorize",
-    "DF_TOKEN_URL": "https://auth.diving-fish.com/oauth2/token",
+    "DF_AUTHORIZE_URL": "https://auth.diving-fish.com/oauth/authorize",
+    "DF_TOKEN_URL": "https://auth.diving-fish.com/oauth/token",
     "DF_API_BASE_URL": "https://www.diving-fish.com/api/maimaidxprober",
-    "DF_SCOPE": "prober.profile.read prober.records.read",
+    "DF_USERINFO_URL": "https://auth.diving-fish.com/oauth/userinfo",
+    "DF_SCOPE": "openid profile prober.profile.read prober.records.read",
     "DF_CLIENT_ID": "",
     "SCORE_CACHE_TTL_SEC": "60"
   }

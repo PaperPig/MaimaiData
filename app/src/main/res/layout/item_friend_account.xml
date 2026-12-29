@@ -118,23 +118,20 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/friend_refresh_btn"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/FriendPageOutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/friend_action_refresh"
-                app:cornerRadius="10dp" />
+                android:text="@string/friend_action_refresh" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/friend_remove_btn"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/FriendPageOutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
-                android:text="@string/friend_action_remove"
-                android:textColor="@color/mmd_color_red"
-                app:cornerRadius="10dp" />
+                android:text="@string/friend_action_remove" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

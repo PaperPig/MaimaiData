@@ -154,11 +154,13 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
         }
 
         val friendCount = FriendStore.getInstance().count()
-        binding.friendsManageBtn.text = if (friendCount > 0) {
-            getString(R.string.friends_manage_entry_with_count, friendCount)
+        binding.friendsSummaryTv.text = if (friendCount > 0) {
+            getString(R.string.friends_summary_with_count, friendCount)
         } else {
-            getString(R.string.friends_manage_entry)
+            getString(R.string.friends_summary_empty)
         }
+        applyAccountTextStyle(binding.friendsSummaryTv, bound = friendCount > 0)
+        binding.friendsManageBtn.setText(R.string.friends_manage_entry)
 
         val targetButtonId = when (Settings.getProberUploadTarget()) {
             ProberUploadTarget.DIVING_FISH -> R.id.target_diving_fish_btn

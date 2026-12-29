@@ -8,10 +8,11 @@ interface __BaseEnv_Env {
 	LXNS_API_BASE_URL: "https://maimai.lxns.net";
 	LXNS_SCOPE: "read_player";
 	LXNS_CLIENT_ID: "";
-	DF_AUTHORIZE_URL: "https://auth.diving-fish.com/oauth2/authorize";
-	DF_TOKEN_URL: "https://auth.diving-fish.com/oauth2/token";
+	DF_AUTHORIZE_URL: "https://auth.diving-fish.com/oauth/authorize";
+	DF_TOKEN_URL: "https://auth.diving-fish.com/oauth/token";
 	DF_API_BASE_URL: "https://www.diving-fish.com/api/maimaidxprober";
-	DF_SCOPE: "prober.profile.read prober.records.read";
+	DF_USERINFO_URL: "https://auth.diving-fish.com/oauth/userinfo";
+	DF_SCOPE: "openid profile prober.profile.read prober.records.read";
 	DF_CLIENT_ID: "";
 	SCORE_CACHE_TTL_SEC: "60";
 }
@@ -26,7 +27,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "APP_CALLBACK_SCHEME" | "LXNS_AUTHORIZE_URL" | "LXNS_TOKEN_URL" | "LXNS_API_BASE_URL" | "LXNS_SCOPE" | "LXNS_CLIENT_ID" | "DF_AUTHORIZE_URL" | "DF_TOKEN_URL" | "DF_API_BASE_URL" | "DF_SCOPE" | "DF_CLIENT_ID" | "SCORE_CACHE_TTL_SEC">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "APP_CALLBACK_SCHEME" | "LXNS_AUTHORIZE_URL" | "LXNS_TOKEN_URL" | "LXNS_API_BASE_URL" | "LXNS_SCOPE" | "LXNS_CLIENT_ID" | "DF_AUTHORIZE_URL" | "DF_TOKEN_URL" | "DF_API_BASE_URL" | "DF_USERINFO_URL" | "DF_SCOPE" | "DF_CLIENT_ID" | "SCORE_CACHE_TTL_SEC">> {}
 }
 declare module "*.txt" {
 	const value: string;

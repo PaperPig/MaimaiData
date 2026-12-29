@@ -14,7 +14,7 @@
 .cxx
 /.idea/
 /keystore.jks
-.kotlin/sessions/
+.kotlin/
 friend-relay-worker/node_modules/
 friend-relay-worker/.wrangler/
 friend-relay-worker/.dev.vars

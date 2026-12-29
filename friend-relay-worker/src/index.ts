@@ -2,13 +2,16 @@ import {
   decryptSecret,
   encryptSecret,
   normalizeInviteCode,
+  pkceChallengeS256,
   randomInviteCode,
+  randomPkceVerifier,
   randomToken,
   sha256Hex,
 } from "./crypto";
 import {
   buildAuthorizeUrl,
   exchangeCode,
+  fetchUpstreamIdentity,
   fetchUpstreamSummary,
   isProviderConfigured,
   parseProvider,
@@ -22,7 +25,8 @@ const OAUTH_STATE_TTL_MS = 5 * 60_000;
 const INVITE_CODE_TTL_MS = 10 * 60_000;
 const TOKEN_REFRESH_BUFFER_MS = 60_000;
 const REFRESH_LOCK_LEASE_MS = 15_000;
-const FORCE_REFRESH_COOLDOWN_MS = 10_000;
+const FORCE_REFRESH_COOLDOWN_MS = 60_000;
+const MAX_OWNER_SESSIONS_PER_GRANT = 10;
 
 interface GrantRow {
   id: string;
@@ -92,29 +96,6 @@ function getBearerToken(request: Request): string {
   return match ? match[1].trim() : "";
 }
 
-function parseCookies(request: Request): Record<string, string> {
-  const cookieHeader = request.headers.get("Cookie") || "";
-  const result: Record<string, string> = {};
-  for (const part of cookieHeader.split(";")) {
-    const idx = part.indexOf("=");
-    if (idx <= 0) continue;
-    const key = part.slice(0, idx).trim();
-    const val = part.slice(idx + 1).trim();
-    result[key] = decodeURIComponent(val);
-  }
-  return result;
-}
-
-function ownerCookieName(provider: Provider): string {
-  return `mmd_owner_${provider}`;
-}
-
-function buildOwnerCookie(request: Request, provider: Provider, ownerToken: string, maxAgeSec = 60 * 60 * 24 * 30): string {
-  const isHttps = new URL(request.url).protocol === "https:";
-  const secure = isHttps ? "; Secure" : "";
-  return `${ownerCookieName(provider)}=${encodeURIComponent(ownerToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure}`;
-}
-
 function requireEncKey(env: WorkerEnv): string {
   const key = (env.TOKEN_ENC_KEY || "").trim();
   if (key.length < 16) {
@@ -150,19 +131,36 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function resolveOwnerGrant(request: Request, env: WorkerEnv, url: URL): Promise<GrantRow | null> {
-  let token = getBearerToken(request);
-  if (!token) {
-    const cookies = parseCookies(request);
-    const providerParam = parseProvider(url.searchParams.get("provider") || undefined);
-    if (providerParam) {
-      token = cookies[ownerCookieName(providerParam)] || "";
-    } else {
-      token = cookies[ownerCookieName("lxns")] || cookies[ownerCookieName("diving_fish")] || "";
-    }
-  }
+async function resolveOwnerGrant(
+  request: Request,
+  env: WorkerEnv,
+  ctx?: ExecutionContext,
+): Promise<GrantRow | null> {
+  const token = getBearerToken(request);
   if (!token) return null;
   const hash = await sha256Hex(token);
+  const now = Date.now();
+  const sessionGrant = await env.DB.prepare(
+    `SELECT g.*
+     FROM owner_sessions s
+     INNER JOIN grants g ON g.id = s.grant_id
+     WHERE s.token_hash = ? AND (s.expires_at = 0 OR s.expires_at > ?)
+     LIMIT 1`,
+  )
+    .bind(hash, now)
+    .first<GrantRow>();
+
+  if (sessionGrant) {
+    if (ctx) {
+      ctx.waitUntil(
+        env.DB.prepare("UPDATE owner_sessions SET last_used_at = ? WHERE token_hash = ?")
+          .bind(now, hash)
+          .run(),
+      );
+    }
+    return sessionGrant;
+  }
+
   return env.DB.prepare("SELECT * FROM grants WHERE owner_token_hash = ? LIMIT 1").bind(hash).first<GrantRow>();
 }
 
@@ -245,107 +243,93 @@ async function ensureFreshAccessToken(
   }
 }
 
-function renderWebPortal(url: URL, env: WorkerEnv): string {
-  const provider = parseProvider(url.searchParams.get("provider") || undefined);
-  const lxnsReady = isProviderConfigured(env, "lxns");
-  const dfReady = isProviderConfigured(env, "diving_fish");
-  const defaultTab = provider || (lxnsReady ? "lxns" : "diving_fish");
-  return `<!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>MaimaiData 好友分享管理</title>
-  <style>
-    body{font-family:system-ui,-apple-system,sans-serif;background:#f7f8fa;color:#222;margin:0;padding:16px}
-    .card{max-width:480px;margin:0 auto 14px;background:#fff;border:1px solid #e6e8ec;border-radius:14px;padding:16px}
-    h1{font-size:18px;margin:0 0 8px} h2{font-size:15px;margin:0 0 10px}
-    p{font-size:13px;color:#666;line-height:1.5;margin:6px 0}
-    .row{display:flex;gap:8px;margin-top:10px}
-    a.btn,button{flex:1;padding:10px 12px;border-radius:10px;border:1px solid #fa3582;background:#fa3582;color:#fff;font-size:14px;text-align:center;text-decoration:none;cursor:pointer}
-    a.btn.out,button.out{background:#fff;color:#fa3582}
-    button.danger{background:#fff;color:#d32f2f;border-color:#d32f2f;padding:6px 10px;font-size:12px;flex:none}
-    input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #d0d5dd;border-radius:10px;font-size:14px;margin-top:8px}
-    .code{font-family:ui-monospace,monospace;font-size:20px;font-weight:700;letter-spacing:1px;background:#f7f8fa;padding:10px;border-radius:10px;text-align:center;margin-top:10px}
-    .viewer{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid #eee;font-size:13px}
-    .muted{color:#888;font-size:12px}
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>MaimaiData 成绩分享（仅 OAuth）</h1>
-    <p>授权后仅此服务保管你的加密票据，查看方只会拿到你发出的专属只读凭证，你可以随时单独撤销任何人。</p>
-    <div class="row">
-      <a class="btn ${lxnsReady ? "" : "out"}" href="/oauth/start/lxns?mode=web">落雪授权${lxnsReady ? "" : "（未配置）"}</a>
-      <a class="btn out" href="/oauth/start/diving_fish?mode=web">水鱼授权${dfReady ? "" : "（未配置）"}</a>
-    </div>
-  </div>
-  <div class="card" id="panel" hidden>
-    <h2 id="title"></h2>
-    <p id="meta"></p>
-    <input id="label" maxlength="32" placeholder="备注（例如：给小明）" />
-    <div class="row"><button id="genBtn">生成一次性好友码（10分钟有效）</button></div>
-    <div id="codeBox" hidden>
-      <div class="code" id="codeVal"></div>
-      <div class="row"><button class="out" id="copyBtn">复制好友码</button></div>
-    </div>
-  </div>
-  <div class="card" id="viewersCard" hidden>
-    <h2>谁能看我</h2>
-    <div id="viewersList"></div>
-  </div>
-  <script>
-    const provider = ${JSON.stringify(defaultTab)};
-    const fmt = (ms) => ms ? new Date(ms).toLocaleString("zh-CN") : "尚未查看";
-    async function load() {
-      const meRes = await fetch("/api/owner/me?provider=" + encodeURIComponent(provider));
-      if (!meRes.ok) return;
-      const me = await meRes.json();
-      document.getElementById("panel").hidden = false;
-      document.getElementById("viewersCard").hidden = false;
-      document.getElementById("title").textContent = (me.provider === "lxns" ? "落雪" : "水鱼") + " · " + me.display_name;
-      document.getElementById("meta").textContent = "ID " + (me.identifier || "-") + " · Rating " + me.rating + " · 成绩 " + me.record_count + " 条";
-      const vRes = await fetch("/api/owner/viewers?provider=" + encodeURIComponent(provider));
-      const vData = vRes.ok ? await vRes.json() : { viewers: [] };
-      const list = document.getElementById("viewersList");
-      list.innerHTML = "";
-      if (!vData.viewers.length) {
-        const p = document.createElement("p"); p.className = "muted"; p.textContent = "暂无已授权查看方"; list.appendChild(p); return;
-      }
-      for (const v of vData.viewers) {
-        const row = document.createElement("div"); row.className = "viewer";
-        const left = document.createElement("div");
-        const name = document.createElement("div"); name.textContent = v.label || "未命名好友";
-        const sub = document.createElement("div"); sub.className = "muted"; sub.textContent = "兑换于 " + fmt(v.created_at) + " · 最近查看 " + fmt(v.last_used_at);
-        left.append(name, sub);
-        const btn = document.createElement("button"); btn.className = "danger"; btn.textContent = "撤销";
-        btn.onclick = async () => { await fetch("/api/owner/viewers/" + encodeURIComponent(v.id) + "?provider=" + encodeURIComponent(provider), { method: "DELETE" }); load(); };
-        row.append(left, btn); list.appendChild(row);
-      }
+async function verifyGrantAuthorization(
+  env: WorkerEnv,
+  grant: GrantRow,
+  fetcher: typeof fetch,
+): Promise<void> {
+  const provider = parseProvider(grant.provider);
+  if (!provider) {
+    throw new UpstreamError(500, "invalid_provider", "Stored grant has invalid provider");
+  }
+
+  let fresh = await ensureFreshAccessToken(env, grant, fetcher, false);
+  // Legacy Diving-Fish grants authorized before `openid` was added cannot call /oauth/userinfo.
+  if (provider === "diving_fish" && fresh.grant.scope && !fresh.grant.scope.split(/\s+/).includes("openid")) {
+    await ensureFreshAccessToken(env, fresh.grant, fetcher, true);
+    return;
+  }
+
+  try {
+    await fetchUpstreamIdentity(env, provider, fresh.accessToken, fetcher);
+  } catch (err) {
+    if (!(err instanceof UpstreamError) || err.status !== 401 || !fresh.grant.refresh_token_enc) {
+      throw err;
     }
-    document.getElementById("genBtn").onclick = async () => {
-      const label = document.getElementById("label").value.trim();
-      const res = await fetch("/api/owner/invites?provider=" + encodeURIComponent(provider), {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ label })
-      });
-      if (!res.ok) { alert("生成失败"); return; }
-      const data = await res.json();
-      document.getElementById("codeVal").textContent = data.code;
-      document.getElementById("codeBox").hidden = false;
-    };
-    document.getElementById("copyBtn").onclick = async () => {
-      const code = document.getElementById("codeVal").textContent;
-      if (code && navigator.clipboard) { await navigator.clipboard.writeText(code); alert("已复制：" + code); }
-    };
-    load();
-  </script>
-</body>
-</html>`;
+    fresh = await ensureFreshAccessToken(env, fresh.grant, fetcher, true);
+    await fetchUpstreamIdentity(env, provider, fresh.accessToken, fetcher);
+  }
 }
 
-function renderAppCallbackPage(deepLinkUrl: string, webManageUrl: string, displayName: string): string {
+async function loadGrantSummary(
+  env: WorkerEnv,
+  grant: GrantRow,
+  fetcher: typeof fetch,
+  cacheTtlMs: number,
+): Promise<SummaryPayload> {
+  if (grant.cached_summary_json && grant.cached_at > 0 && Date.now() - grant.cached_at < cacheTtlMs) {
+    return JSON.parse(grant.cached_summary_json) as SummaryPayload;
+  }
+
+  const provider = parseProvider(grant.provider);
+  if (!provider) {
+    throw new UpstreamError(500, "invalid_provider", "Stored grant has invalid provider");
+  }
+
+  let fresh = await ensureFreshAccessToken(env, grant, fetcher, false);
+  let summary;
+  try {
+    summary = await fetchUpstreamSummary(env, provider, fresh.accessToken, fetcher);
+  } catch (err) {
+    if (!(err instanceof UpstreamError) || err.status !== 401 || !fresh.grant.refresh_token_enc) {
+      throw err;
+    }
+    fresh = await ensureFreshAccessToken(env, fresh.grant, fetcher, true);
+    summary = await fetchUpstreamSummary(env, provider, fresh.accessToken, fetcher);
+  }
+
+  const syncedAt = Date.now();
+  const payload = toSummaryPayload(
+    provider,
+    summary.displayName,
+    summary.identifier,
+    summary.rating,
+    summary.recordCount,
+    syncedAt,
+  );
+  await env.DB.prepare(
+    `UPDATE grants
+     SET display_name = ?, identifier = ?, rating = ?, record_count = ?,
+         cached_summary_json = ?, cached_at = ?, updated_at = ?
+     WHERE id = ?`,
+  )
+    .bind(
+      summary.displayName,
+      summary.identifier,
+      summary.rating,
+      summary.recordCount,
+      JSON.stringify(payload),
+      syncedAt,
+      syncedAt,
+      grant.id,
+    )
+    .run();
+
+  return payload;
+}
+
+function renderAppCallbackPage(deepLinkUrl: string, displayName: string): string {
   const safeDeepLink = escapeHtml(deepLinkUrl);
-  const safeWebUrl = escapeHtml(webManageUrl);
   const safeName = escapeHtml(displayName);
   return `<!doctype html>
 <html lang="zh-CN">
@@ -357,7 +341,6 @@ function renderAppCallbackPage(deepLinkUrl: string, webManageUrl: string, displa
     body{font-family:system-ui,-apple-system,sans-serif;background:#f7f8fa;color:#222;padding:24px;text-align:center}
     .card{max-width:420px;margin:40px auto;background:#fff;border:1px solid #e6e8ec;border-radius:14px;padding:24px}
     a.btn{display:block;margin-top:12px;padding:12px;border-radius:10px;background:#fa3582;color:#fff;text-decoration:none;font-size:15px}
-    a.btn.out{background:#fff;color:#fa3582;border:1px solid #fa3582}
   </style>
 </head>
 <body>
@@ -365,7 +348,6 @@ function renderAppCallbackPage(deepLinkUrl: string, webManageUrl: string, displa
     <h2>授权成功：${safeName}</h2>
     <p>正在返回 MaimaiData…</p>
     <a class="btn" href="${safeDeepLink}">打开 MaimaiData</a>
-    <a class="btn out" href="${safeWebUrl}">改为在网页管理好友码</a>
   </div>
   <script>location.href = ${JSON.stringify(deepLinkUrl)};</script>
 </body>
@@ -393,10 +375,10 @@ export function createHandler(fetcher: typeof fetch = fetch): {
         }
 
         if (method === "GET" && path === "/") {
-          return htmlResponse(renderWebPortal(url, env));
+          return jsonResponse({ service: "maimaidata-friend-relay", status: "ok" });
         }
 
-        // OAuth start: GET /oauth/start/:provider?mode=app|web
+        // OAuth start: GET /oauth/start/:provider
         const startMatch = /^\/oauth\/start\/([^/]+)$/.exec(path);
         if (method === "GET" && startMatch) {
           const provider = parseProvider(startMatch[1]);
@@ -406,18 +388,20 @@ export function createHandler(fetcher: typeof fetch = fetch): {
           }
           requireEncKey(env);
 
-          const mode = url.searchParams.get("mode") === "app" ? "app" : "web";
+          const mode = "app";
           const state = randomToken("st_", 24);
           const stateHash = await sha256Hex(state);
+          const codeVerifier = randomPkceVerifier();
+          const codeChallenge = await pkceChallengeS256(codeVerifier);
           const redirectUri = `${url.origin}/oauth/callback/${provider}`;
 
           await env.DB.prepare(
-            "INSERT INTO oauth_states (state_hash, provider, mode, expires_at, used_at) VALUES (?, ?, ?, ?, NULL)",
+            "INSERT INTO oauth_states (state_hash, provider, mode, code_verifier, expires_at, used_at) VALUES (?, ?, ?, ?, ?, NULL)",
           )
-            .bind(stateHash, provider, mode, Date.now() + OAUTH_STATE_TTL_MS)
+            .bind(stateHash, provider, mode, codeVerifier, Date.now() + OAUTH_STATE_TTL_MS)
             .run();
 
-          const authorizeUrl = buildAuthorizeUrl(env, provider, redirectUri, state);
+          const authorizeUrl = buildAuthorizeUrl(env, provider, redirectUri, state, codeChallenge);
           console.log(JSON.stringify({ message: "oauth_start", provider, mode }));
           return Response.redirect(authorizeUrl, 302);
         }
@@ -445,10 +429,10 @@ export function createHandler(fetcher: typeof fetch = fetch): {
             `UPDATE oauth_states
              SET used_at = ?
              WHERE state_hash = ? AND provider = ? AND used_at IS NULL AND expires_at > ?
-             RETURNING mode`,
+             RETURNING mode, code_verifier`,
           )
             .bind(now, stateHash, provider, now)
-            .first<{ mode: string }>();
+            .first<{ mode: string; code_verifier: string }>();
 
           if (!stateRow) {
             return errorResponse(400, "invalid_state", "OAuth state is invalid, expired, or already used");
@@ -456,47 +440,43 @@ export function createHandler(fetcher: typeof fetch = fetch): {
 
           const encKey = requireEncKey(env);
           const redirectUri = `${url.origin}/oauth/callback/${provider}`;
-          const tokens = await exchangeCode(env, provider, code, redirectUri, fetcher);
-          const summary = await fetchUpstreamSummary(env, provider, tokens.accessToken, fetcher);
+          const tokens = await exchangeCode(env, provider, code, redirectUri, fetcher, stateRow.code_verifier);
+          const identity = await fetchUpstreamIdentity(env, provider, tokens.accessToken, fetcher);
 
           const accessEnc = await encryptSecret(tokens.accessToken, encKey);
           const refreshEnc = tokens.refreshToken ? await encryptSecret(tokens.refreshToken, encKey) : "";
           const expiresAt = tokens.expiresInSec > 0 ? now + tokens.expiresInSec * 1000 : 0;
           const ownerToken = randomToken("own_", 32);
           const ownerTokenHash = await sha256Hex(ownerToken);
-          const summaryJson = JSON.stringify(
-            toSummaryPayload(provider, summary.displayName, summary.identifier, summary.rating, summary.recordCount, now),
-          );
 
           const existing = await env.DB.prepare(
-            "SELECT id FROM grants WHERE provider = ? AND upstream_uid = ? LIMIT 1",
+            "SELECT id, rating, record_count FROM grants WHERE provider = ? AND upstream_uid = ? LIMIT 1",
           )
-            .bind(provider, summary.upstreamUid)
-            .first<{ id: string }>();
+            .bind(provider, identity.upstreamUid)
+            .first<{ id: string; rating: number; record_count: number }>();
 
+          const grantId = existing ? existing.id : crypto.randomUUID();
+          const effectiveRating = identity.rating ?? (existing ? existing.rating : 0);
+          const effectiveRecordCount = existing ? existing.record_count : 0;
           if (existing) {
             await env.DB.prepare(
               `UPDATE grants
-               SET display_name = ?, identifier = ?, rating = ?, record_count = ?,
-                   owner_token_hash = ?, access_token_enc = ?, refresh_token_enc = ?,
+               SET display_name = ?, identifier = ?, rating = ?,
+                   access_token_enc = ?, refresh_token_enc = ?,
                    scope = ?, expires_at = ?, refreshing_until = 0,
-                   cached_summary_json = ?, cached_at = ?, updated_at = ?
+                   updated_at = ?
                WHERE id = ?`,
             )
               .bind(
-                summary.displayName,
-                summary.identifier,
-                summary.rating,
-                summary.recordCount,
-                ownerTokenHash,
+                identity.displayName,
+                identity.identifier,
+                effectiveRating,
                 accessEnc,
                 refreshEnc,
                 tokens.scope,
                 expiresAt,
-                summaryJson,
                 now,
-                now,
-                existing.id,
+                grantId,
               )
               .run();
           } else {
@@ -505,58 +485,66 @@ export function createHandler(fetcher: typeof fetch = fetch): {
                  id, provider, upstream_uid, display_name, identifier, rating, record_count,
                  owner_token_hash, access_token_enc, refresh_token_enc, scope, expires_at,
                  refreshing_until, cached_summary_json, cached_at, created_at, updated_at
-               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
+               ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, '', 0, ?, ?)`,
             )
               .bind(
-                crypto.randomUUID(),
+                grantId,
                 provider,
-                summary.upstreamUid,
-                summary.displayName,
-                summary.identifier,
-                summary.rating,
-                summary.recordCount,
+                identity.upstreamUid,
+                identity.displayName,
+                identity.identifier,
+                effectiveRating,
                 ownerTokenHash,
                 accessEnc,
                 refreshEnc,
                 tokens.scope,
                 expiresAt,
-                summaryJson,
-                now,
                 now,
                 now,
               )
               .run();
           }
 
-          console.log(JSON.stringify({ message: "oauth_callback_ok", provider, mode: stateRow.mode }));
-          const setCookie = buildOwnerCookie(request, provider, ownerToken);
+          await env.DB.prepare(
+            `INSERT INTO owner_sessions (id, grant_id, token_hash, client_type, created_at, last_used_at, expires_at)
+             VALUES (?, ?, ?, 'app', ?, 0, 0)`,
+          )
+            .bind(crypto.randomUUID(), grantId, ownerTokenHash, now)
+            .run();
 
-          if (stateRow.mode === "app") {
-            const deepLink = new URL(env.APP_CALLBACK_SCHEME || "maimaidata://friend-oauth");
-            deepLink.searchParams.set("provider", provider);
-            deepLink.searchParams.set("owner_token", ownerToken);
-            deepLink.searchParams.set("display_name", summary.displayName);
-            deepLink.searchParams.set("identifier", summary.identifier);
-            deepLink.searchParams.set("rating", String(summary.rating));
-            deepLink.searchParams.set("record_count", String(summary.recordCount));
-            const webUrl = `${url.origin}/?provider=${provider}`;
-            return htmlResponse(renderAppCallbackPage(deepLink.toString(), webUrl, summary.displayName), 200, {
-              "Set-Cookie": setCookie,
-            });
-          }
+          ctx.waitUntil(
+            Promise.all([
+              env.DB.prepare("DELETE FROM owner_sessions WHERE grant_id = ? AND expires_at > 0 AND expires_at <= ?")
+                .bind(grantId, now)
+                .run(),
+              env.DB.prepare(
+                `DELETE FROM owner_sessions
+                 WHERE id IN (
+                   SELECT id FROM owner_sessions
+                   WHERE grant_id = ?
+                   ORDER BY created_at DESC
+                   LIMIT -1 OFFSET ?
+                 )`,
+              )
+                .bind(grantId, MAX_OWNER_SESSIONS_PER_GRANT)
+                .run(),
+            ]),
+          );
 
-          return new Response(null, {
-            status: 302,
-            headers: {
-              Location: `${url.origin}/?provider=${provider}`,
-              "Set-Cookie": setCookie,
-            },
-          });
+          console.log(JSON.stringify({ message: "oauth_callback_ok", provider, mode: "app" }));
+          const deepLink = new URL(env.APP_CALLBACK_SCHEME || "maimaidata://friend-oauth");
+          deepLink.searchParams.set("provider", provider);
+          deepLink.searchParams.set("owner_token", ownerToken);
+          deepLink.searchParams.set("display_name", identity.displayName);
+          deepLink.searchParams.set("identifier", identity.identifier);
+          deepLink.searchParams.set("rating", String(effectiveRating));
+          deepLink.searchParams.set("record_count", String(effectiveRecordCount));
+          return htmlResponse(renderAppCallbackPage(deepLink.toString(), identity.displayName), 200);
         }
 
         // Owner endpoints
         if (method === "GET" && path === "/api/owner/me") {
-          const grant = await resolveOwnerGrant(request, env, url);
+          const grant = await resolveOwnerGrant(request, env, ctx);
           if (!grant) return errorResponse(401, "invalid_owner_token", "Invalid or missing owner token");
           return jsonResponse({
             provider: grant.provider,
@@ -569,8 +557,9 @@ export function createHandler(fetcher: typeof fetch = fetch): {
         }
 
         if (method === "POST" && path === "/api/owner/invites") {
-          const grant = await resolveOwnerGrant(request, env, url);
+          const grant = await resolveOwnerGrant(request, env, ctx);
           if (!grant) return errorResponse(401, "invalid_owner_token", "Invalid or missing owner token");
+          await verifyGrantAuthorization(env, grant, fetcher);
 
           let label = "";
           try {
@@ -598,8 +587,9 @@ export function createHandler(fetcher: typeof fetch = fetch): {
         }
 
         if (method === "GET" && path === "/api/owner/viewers") {
-          const grant = await resolveOwnerGrant(request, env, url);
+          const grant = await resolveOwnerGrant(request, env, ctx);
           if (!grant) return errorResponse(401, "invalid_owner_token", "Invalid or missing owner token");
+          await verifyGrantAuthorization(env, grant, fetcher);
 
           const rows = await env.DB.prepare(
             `SELECT id, label, created_at, last_used_at
@@ -615,7 +605,7 @@ export function createHandler(fetcher: typeof fetch = fetch): {
 
         const revokeMatch = /^\/api\/owner\/viewers\/([^/]+)$/.exec(path);
         if (method === "DELETE" && revokeMatch) {
-          const grant = await resolveOwnerGrant(request, env, url);
+          const grant = await resolveOwnerGrant(request, env, ctx);
           if (!grant) return errorResponse(401, "invalid_owner_token", "Invalid or missing owner token");
 
           const viewerId = decodeURIComponent(revokeMatch[1]);
@@ -633,14 +623,12 @@ export function createHandler(fetcher: typeof fetch = fetch): {
         }
 
         if (method === "DELETE" && path === "/api/owner/grant") {
-          const grant = await resolveOwnerGrant(request, env, url);
+          const grant = await resolveOwnerGrant(request, env, ctx);
           if (!grant) return errorResponse(401, "invalid_owner_token", "Invalid or missing owner token");
 
           await env.DB.prepare("DELETE FROM grants WHERE id = ?").bind(grant.id).run();
-          const provider = parseProvider(grant.provider);
           console.log(JSON.stringify({ message: "grant_deleted", grantId: grant.id, provider: grant.provider }));
-          const clearCookie = provider ? { "Set-Cookie": buildOwnerCookie(request, provider, "", 0) } : undefined;
-          return jsonResponse({ deleted: true }, 200, clearCookie);
+          return jsonResponse({ deleted: true });
         }
 
         // Viewer endpoints
@@ -698,7 +686,7 @@ export function createHandler(fetcher: typeof fetch = fetch): {
               grant.identifier,
               grant.rating,
               grant.record_count,
-              grant.cached_at || grant.updated_at,
+              grant.cached_at,
             ),
           });
         }
@@ -735,59 +723,7 @@ export function createHandler(fetcher: typeof fetch = fetch): {
 
           const force = url.searchParams.get("force") === "1";
           const effectiveTtlMs = force ? FORCE_REFRESH_COOLDOWN_MS : getCacheTtlMs(env);
-          if (row.cached_summary_json && row.cached_at > 0 && now - row.cached_at < effectiveTtlMs) {
-            const cached = JSON.parse(row.cached_summary_json) as SummaryPayload;
-            return jsonResponse(cached);
-          }
-
-          const provider = parseProvider(row.provider);
-          if (!provider) {
-            return errorResponse(500, "invalid_provider", "Stored grant has invalid provider");
-          }
-
-          let fresh = await ensureFreshAccessToken(env, row, fetcher, false);
-          let summary;
-          try {
-            summary = await fetchUpstreamSummary(env, provider, fresh.accessToken, fetcher);
-          } catch (err) {
-            if (err instanceof UpstreamError && err.status === 401 && fresh.grant.refresh_token_enc) {
-              fresh = await ensureFreshAccessToken(env, fresh.grant, fetcher, true);
-              summary = await fetchUpstreamSummary(env, provider, fresh.accessToken, fetcher);
-            } else {
-              throw err;
-            }
-          }
-
-          const syncedAt = Date.now();
-          const payload = toSummaryPayload(
-            provider,
-            summary.displayName,
-            summary.identifier,
-            summary.rating,
-            summary.recordCount,
-            syncedAt,
-          );
-          const payloadJson = JSON.stringify(payload);
-
-          await env.DB.prepare(
-            `UPDATE grants
-             SET display_name = ?, identifier = ?, rating = ?, record_count = ?,
-                 cached_summary_json = ?, cached_at = ?, updated_at = ?
-             WHERE id = ?`,
-          )
-            .bind(
-              summary.displayName,
-              summary.identifier,
-              summary.rating,
-              summary.recordCount,
-              payloadJson,
-              syncedAt,
-              syncedAt,
-              row.id,
-            )
-            .run();
-
-          return jsonResponse(payload);
+          return jsonResponse(await loadGrantSummary(env, row, fetcher, effectiveTtlMs));
         }
 
         return errorResponse(404, "not_found", "Endpoint not found");

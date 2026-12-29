@@ -5,6 +5,7 @@ export type WorkerEnv = {
 } & {
   LXNS_CLIENT_SECRET?: string;
   DF_CLIENT_SECRET?: string;
+  DF_USERINFO_URL?: string;
   TOKEN_ENC_KEY?: string;
 };
 
@@ -13,6 +14,13 @@ export interface UpstreamTokenResult {
   refreshToken: string;
   expiresInSec: number;
   scope: string;
+}
+
+export interface UpstreamIdentity {
+  upstreamUid: string;
+  displayName: string;
+  identifier: string;
+  rating: number | null;
 }
 
 export interface UpstreamSummary {
@@ -38,6 +46,7 @@ interface ProviderConfig {
   authorizeUrl: string;
   tokenUrl: string;
   apiBaseUrl: string;
+  userinfoUrl: string;
   scope: string;
   clientId: string;
   clientSecret: string;
@@ -59,6 +68,7 @@ function getProviderConfig(env: WorkerEnv, provider: Provider): ProviderConfig {
       authorizeUrl: (env.LXNS_AUTHORIZE_URL || "").trim(),
       tokenUrl: (env.LXNS_TOKEN_URL || "").trim(),
       apiBaseUrl: (env.LXNS_API_BASE_URL || "").trim().replace(/\/+$/g, ""),
+      userinfoUrl: "",
       scope: (env.LXNS_SCOPE || "read_player").trim(),
       clientId: (env.LXNS_CLIENT_ID || "").trim(),
       clientSecret: (env.LXNS_CLIENT_SECRET || "").trim(),
@@ -68,7 +78,8 @@ function getProviderConfig(env: WorkerEnv, provider: Provider): ProviderConfig {
     authorizeUrl: (env.DF_AUTHORIZE_URL || "").trim(),
     tokenUrl: (env.DF_TOKEN_URL || "").trim(),
     apiBaseUrl: (env.DF_API_BASE_URL || "").trim().replace(/\/+$/g, ""),
-    scope: (env.DF_SCOPE || "prober.profile.read prober.records.read").trim(),
+    userinfoUrl: (env.DF_USERINFO_URL || "https://auth.diving-fish.com/oauth/userinfo").trim(),
+    scope: (env.DF_SCOPE || "openid profile prober.profile.read prober.records.read").trim(),
     clientId: (env.DF_CLIENT_ID || "").trim(),
     clientSecret: (env.DF_CLIENT_SECRET || "").trim(),
   };
@@ -87,6 +98,7 @@ export function buildAuthorizeUrl(
   provider: Provider,
   redirectUri: string,
   state: string,
+  codeChallenge?: string,
 ): string {
   const cfg = requireProviderConfig(env, provider);
   const url = new URL(cfg.authorizeUrl);
@@ -95,6 +107,10 @@ export function buildAuthorizeUrl(
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("scope", cfg.scope);
   url.searchParams.set("state", state);
+  if (codeChallenge) {
+    url.searchParams.set("code_challenge", codeChallenge);
+    url.searchParams.set("code_challenge_method", "S256");
+  }
   return url.toString();
 }
 
@@ -130,6 +146,7 @@ export async function exchangeCode(
   code: string,
   redirectUri: string,
   fetcher: typeof fetch = fetch,
+  codeVerifier?: string,
 ): Promise<UpstreamTokenResult> {
   const cfg = requireProviderConfig(env, provider);
   const body = new URLSearchParams({
@@ -139,6 +156,9 @@ export async function exchangeCode(
     code,
     redirect_uri: redirectUri,
   });
+  if (codeVerifier) {
+    body.set("code_verifier", codeVerifier);
+  }
   const response = await fetcher(cfg.tokenUrl, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -180,7 +200,7 @@ async function parseTokenResponse(
   if (!response.ok) {
     const errorCode = asString(data?.error);
     const errorDescription = asString(data?.error_description) || asString(data?.message);
-    if (errorCode === "invalid_grant" || response.status === 401) {
+    if (errorCode === "invalid_grant" || (action === "exchange" && response.status === 401)) {
       throw new UpstreamError(
         401,
         action === "refresh" ? "upstream_revoked" : "invalid_oauth_code",
@@ -209,6 +229,77 @@ async function parseTokenResponse(
   };
 }
 
+export async function fetchUpstreamIdentity(
+  env: WorkerEnv,
+  provider: Provider,
+  accessToken: string,
+  fetcher: typeof fetch = fetch,
+): Promise<UpstreamIdentity> {
+  const cfg = getProviderConfig(env, provider);
+  if (provider === "lxns") {
+    return fetchLxnsIdentity(cfg.apiBaseUrl, accessToken, fetcher);
+  }
+  return fetchDivingFishIdentity(cfg.userinfoUrl, accessToken, fetcher);
+}
+
+async function fetchLxnsIdentity(
+  apiBaseUrl: string,
+  accessToken: string,
+  fetcher: typeof fetch,
+): Promise<UpstreamIdentity> {
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  const playerResp = await fetcher(`${apiBaseUrl}/api/v0/user/maimai/player`, { headers });
+  const playerJson = await ensureUpstreamOk(playerResp, "lxns");
+  const playerData =
+    playerJson?.data && typeof playerJson.data === "object"
+      ? (playerJson.data as Record<string, unknown>)
+      : null;
+  if (!playerData) {
+    throw new UpstreamError(502, "upstream_bad_response", "lxns player response missing data");
+  }
+
+  const friendCode = asString(playerData.friend_code);
+  const name = asString(playerData.name);
+  const rating = asInt(playerData.rating);
+  const uid = friendCode || name;
+  if (!uid) {
+    throw new UpstreamError(502, "upstream_bad_response", "lxns player response missing user identity");
+  }
+
+  return {
+    upstreamUid: uid,
+    displayName: name || friendCode,
+    identifier: friendCode,
+    rating,
+  };
+}
+
+async function fetchDivingFishIdentity(
+  userinfoUrl: string,
+  accessToken: string,
+  fetcher: typeof fetch,
+): Promise<UpstreamIdentity> {
+  const resp = await fetcher(userinfoUrl, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const json = await ensureUpstreamOk(resp, "diving_fish");
+  const preferredUsername = asString(json?.preferred_username);
+  const nickname = asString(json?.nickname) || asString(json?.name);
+  const sub = asString(json?.sub);
+
+  const uid = preferredUsername || sub;
+  if (!uid) {
+    throw new UpstreamError(502, "upstream_bad_response", "diving_fish userinfo response missing user identity");
+  }
+
+  return {
+    upstreamUid: uid,
+    displayName: nickname || preferredUsername || sub,
+    identifier: preferredUsername || sub,
+    rating: null,
+  };
+}
+
 export async function fetchUpstreamSummary(
   env: WorkerEnv,
   provider: Provider,
@@ -227,30 +318,17 @@ async function fetchLxnsSummary(
   accessToken: string,
   fetcher: typeof fetch,
 ): Promise<UpstreamSummary> {
+  const identity = await fetchLxnsIdentity(apiBaseUrl, accessToken, fetcher);
   const headers = { Authorization: `Bearer ${accessToken}` };
-  const playerResp = await fetcher(`${apiBaseUrl}/api/v0/user/maimai/player`, { headers });
-  const playerJson = await ensureUpstreamOk(playerResp, "lxns");
-  const playerData =
-    playerJson?.data && typeof playerJson.data === "object"
-      ? (playerJson.data as Record<string, unknown>)
-      : null;
-  if (!playerData) {
-    throw new UpstreamError(502, "upstream_bad_response", "lxns player response missing data");
-  }
-
-  const friendCode = asString(playerData.friend_code);
-  const name = asString(playerData.name);
-  const rating = asInt(playerData.rating);
-
   const scoresResp = await fetcher(`${apiBaseUrl}/api/v0/user/maimai/player/scores`, { headers });
   const scoresJson = await ensureUpstreamOk(scoresResp, "lxns");
   const scoresList = Array.isArray(scoresJson?.data) ? scoresJson.data : [];
 
   return {
-    upstreamUid: friendCode || name,
-    displayName: name || friendCode,
-    identifier: friendCode,
-    rating,
+    upstreamUid: identity.upstreamUid,
+    displayName: identity.displayName,
+    identifier: identity.identifier,
+    rating: identity.rating ?? 0,
     recordCount: scoresList.length,
   };
 }
