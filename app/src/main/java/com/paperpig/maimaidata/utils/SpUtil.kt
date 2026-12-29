@@ -74,6 +74,13 @@ object SpUtil {
 
     fun getCookie(): String = userInfoPrefs.getString(KEY_COOKIE, "") ?: ""
 
+    private fun SharedPreferences.Editor.removeDivingFishSession() {
+        remove(KEY_USERNAME)
+        remove(KEY_PASSWORD)
+        remove(KEY_COOKIE)
+        remove(KEY_DIVING_FISH_NICKNAME)
+    }
+
     fun putLoginInfo(username: String, password: String, cookie: String) {
         userInfoPrefs.edit {
             putString(KEY_USERNAME, username)
@@ -97,10 +104,26 @@ object SpUtil {
         return Gson().fromJson(json, type)
     }
 
-    fun removeAccount(username: String) {
+    /** Include the current account even if an older app deleted its saved history. */
+    fun getManagedDivingFishUsernames(): List<String> {
+        return (listOf(getUserName()) + getAccountHistory().map { it.first })
+            .filter { it.isNotBlank() }
+            .distinct()
+    }
+
+    /** Removes the local account and returns whether its current session was cleared. */
+    fun removeAccount(username: String): Boolean {
+        if (username.isBlank()) return false
+        val wasCurrentAccount = username == getUserName()
         val history = getAccountHistory().toMutableList()
-        history.removeAll { it.first == username }
-        userInfoPrefs.edit { putString(KEY_ACCOUNT_HISTORY, Gson().toJson(history)) }
+        val removedFromHistory = history.removeAll { it.first == username }
+        if (!wasCurrentAccount && !removedFromHistory) return false
+
+        userInfoPrefs.edit {
+            putString(KEY_ACCOUNT_HISTORY, Gson().toJson(history))
+            if (wasCurrentAccount) removeDivingFishSession()
+        }
+        return wasCurrentAccount
     }
 
     fun saveLastQueryLevel(level: Float) {

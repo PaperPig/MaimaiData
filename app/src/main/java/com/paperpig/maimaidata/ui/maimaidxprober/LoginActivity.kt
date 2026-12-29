@@ -13,9 +13,12 @@ import com.paperpig.maimaidata.model.ResponseErrorBody
 import com.paperpig.maimaidata.network.MaimaiDataRequests
 import com.paperpig.maimaidata.ui.BaseActivity
 import com.paperpig.maimaidata.utils.SpUtil
+import io.reactivex.disposables.Disposable
 
 class LoginActivity : BaseActivity<ActivityLoginBinding>() {
     private var isPasswordVisible = false
+    private var loginRequest: Disposable? = null
+    private var pendingLoginUsername: String? = null
 
     override val includeImeInBottomInset: Boolean = true
 
@@ -38,31 +41,38 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
         binding.username.setText(SpUtil.getUserName())
         binding.password.setText(SpUtil.getPassword())
 
-        binding.showAccountListButton.setOnClickListener {
-            val accountList = SpUtil.getAccountHistory().toMutableList()
-            val accounts = if (accountList.isEmpty()) {
-                listOf("无保存的账号")
-            } else {
-                accountList.map { it.first }
-            }
+        supportFragmentManager.setFragmentResultListener(AccountListBottomSheet.REQUEST_KEY, this) { _, result ->
+            val selected = result.getString(AccountListBottomSheet.RESULT_ACCOUNT)
+                ?: return@setFragmentResultListener
+            if (selected !in SpUtil.getManagedDivingFishUsernames()) return@setFragmentResultListener
 
-            val bottomSheet = AccountListBottomSheet(
-                accounts,
-                onAccountSelected = { selected ->
-                    selectedAccount = accountList.find { x -> x.first == selected }
-
-                    selectedAccount?.let { (username, password) ->
-                        binding.username.setText(username)
-                        binding.password.setText(password)
-                    } ?: Toast.makeText(this, R.string.select_account_hint, Toast.LENGTH_SHORT).show()
-                },
-                onAccountDeleted = { deletedAccount ->
-                    SpUtil.removeAccount(deletedAccount)
-                    Toast.makeText(this, "已删除账号：$deletedAccount", Toast.LENGTH_SHORT).show()
+            if (result.getBoolean(AccountListBottomSheet.RESULT_DELETE)) {
+                val signedOut = SpUtil.removeAccount(selected)
+                if (signedOut || pendingLoginUsername == selected) {
+                    cancelPendingLogin()
                 }
-            )
-
-            bottomSheet.show(supportFragmentManager, "AccountList")
+                if (signedOut || binding.username.text.toString() == selected) {
+                    clearLoginFields()
+                }
+                val message = if (signedOut) {
+                    R.string.saved_account_removed_and_signed_out
+                } else {
+                    R.string.saved_account_removed
+                }
+                Toast.makeText(this, getString(message, selected), Toast.LENGTH_SHORT).show()
+            } else {
+                val password = if (selected == SpUtil.getUserName()) {
+                    SpUtil.getPassword()
+                } else {
+                    SpUtil.getAccountHistory().firstOrNull { it.first == selected }?.second
+                        ?: return@setFragmentResultListener
+                }
+                binding.username.setText(selected)
+                binding.password.setText(password)
+            }
+        }
+        binding.showAccountListButton.setOnClickListener {
+            AccountListBottomSheet().show(supportFragmentManager, "AccountList")
         }
 
         binding.eyeIcon.setOnClickListener {
@@ -87,8 +97,11 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
             }
 
             binding.loading.visibility = View.VISIBLE
-            MaimaiDataRequests.login(username, password)
+            loginRequest?.dispose()
+            pendingLoginUsername = username
+            loginRequest = MaimaiDataRequests.login(username, password)
                 .subscribe({
+                    pendingLoginUsername = null
                     binding.loading.visibility = View.GONE
 
                     if (it.code() == 200) {
@@ -104,17 +117,35 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
                         Toast.makeText(this, errorEntity.message, Toast.LENGTH_SHORT).show()
                     }
                 }, {
+                    pendingLoginUsername = null
                     binding.loading.visibility = View.GONE
                     it.printStackTrace()
                 })
         }
     }
 
-    private var selectedAccount: Pair<String, String>? = null
+    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
+        android.R.id.home -> {
+            finish()
+            true
+        }
+        else -> super.onOptionsItemSelected(item)
+    }
 
+    private fun cancelPendingLogin() {
+        loginRequest?.dispose()
+        loginRequest = null
+        pendingLoginUsername = null
+        binding.loading.visibility = View.GONE
+    }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == android.R.id.home) finish()
-        return true
+    private fun clearLoginFields() {
+        binding.username.text.clear()
+        binding.password.text.clear()
+    }
+
+    override fun onDestroy() {
+        loginRequest?.dispose()
+        super.onDestroy()
     }
 }

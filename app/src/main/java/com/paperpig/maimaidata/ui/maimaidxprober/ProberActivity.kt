@@ -35,6 +35,7 @@ import com.paperpig.maimaidata.utils.PermissionHelper
 import com.paperpig.maimaidata.utils.PictureUtils
 import com.paperpig.maimaidata.utils.SpUtil
 import com.paperpig.maimaidata.widgets.Settings
+import io.reactivex.disposables.Disposable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -68,6 +69,7 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
     private var newRating = listOf<RecordEntity>()
     private var dataList = listOf<SongWithChartsEntity>()
     private var imageExportJob: Job? = null
+    private var divingFishRequest: Disposable? = null
 
     private lateinit var permissionHelper: PermissionHelper
 
@@ -84,6 +86,10 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
         super.onCreate(savedInstanceState)
 
         proberSource = intent.getStringExtra(EXTRA_PROBER_SOURCE) ?: SOURCE_DIVING_FISH
+        if (proberSource == SOURCE_DIVING_FISH && SpUtil.getCookie().isBlank()) {
+            openDivingFishLogin()
+            return
+        }
 
         setSupportActionBar(binding.toolbarLayout.toolbar)
         supportActionBar?.apply {
@@ -201,7 +207,14 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
 
     @SuppressLint("CheckResult")
     private fun getDivingFishRecord(list: List<SongWithChartsEntity>) {
-        MaimaiDataRequests.getRecords(SpUtil.getCookie()).subscribe({ it ->
+        val cookie = SpUtil.getCookie()
+        if (cookie.isBlank()) {
+            openDivingFishLogin()
+            return
+        }
+        divingFishRequest?.dispose()
+        divingFishRequest = MaimaiDataRequests.getRecords(cookie).subscribe({ it ->
+            if (SpUtil.getCookie() != cookie) return@subscribe
             binding.refreshLayout.isRefreshing = false
             val hasStatus = it.asJsonObject.has("status")
             if (hasStatus) {
@@ -209,8 +222,7 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
                     Toast.makeText(
                         this@ProberActivity, "请求出错，请重新登录", Toast.LENGTH_SHORT
                     ).show()
-                    startActivity(Intent(this@ProberActivity, LoginActivity::class.java))
-                    finish()
+                    openDivingFishLogin()
                     return@subscribe
                 }
             }
@@ -230,12 +242,17 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
                 applyRecordsToUi(convertRecord, list)
             }
         }, { error ->
+            if (SpUtil.getCookie() != cookie) return@subscribe
             binding.refreshLayout.isRefreshing = false
             error.printStackTrace()
             Toast.makeText(this@ProberActivity, "请求出错，请重新登录", Toast.LENGTH_SHORT).show()
-            startActivity(Intent(this@ProberActivity, LoginActivity::class.java))
-            finish()
+            openDivingFishLogin()
         })
+    }
+
+    private fun openDivingFishLogin() {
+        startActivity(Intent(this, LoginActivity::class.java))
+        finish()
     }
 
     private fun applyRecordsToUi(
@@ -413,6 +430,11 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
     override fun onResume() {
         super.onResume()
         binding.maimaiBgView.resumeAnimation()
+    }
+
+    override fun onDestroy() {
+        divingFishRequest?.dispose()
+        super.onDestroy()
     }
 
     override fun onPause() {
