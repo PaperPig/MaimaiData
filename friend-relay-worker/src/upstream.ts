@@ -23,12 +23,20 @@ export interface UpstreamIdentity {
   rating: number | null;
 }
 
+export interface FriendChartScore {
+  song_id: number; // provider's original ID, mapped against the app's current local catalogue
+  type: string;
+  level_index: number;
+  achievements: number;
+}
+
 export interface UpstreamSummary {
   upstreamUid: string;
   displayName: string;
   identifier: string;
   rating: number;
   recordCount: number;
+  records?: FriendChartScore[];
 }
 
 export class UpstreamError extends Error {
@@ -300,36 +308,68 @@ async function fetchDivingFishIdentity(
   };
 }
 
+/** Only forward fields needed by the client; local catalogue owns the final chart identity. */
+export function extractFriendRecords(provider: Provider, rows: unknown): FriendChartScore[] {
+  if (!Array.isArray(rows)) {
+    throw new UpstreamError(502, "upstream_bad_response", "Upstream score list is missing");
+  }
+  const number = (value: unknown): number => {
+    if (typeof value === "number") return value;
+    if (typeof value === "string" && value.trim() !== "") return Number(value);
+    return NaN;
+  };
+  return rows.map(raw => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      throw new UpstreamError(502, "upstream_bad_response", "Invalid score record");
+    }
+    const row = raw as Record<string, unknown>;
+    const id = number(provider === "lxns" ? row.id : row.song_id);
+    const type = asString(row.type).trim();
+    const diff = number(row.level_index);
+    const achievement = number(row.achievements);
+    if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647 ||
+        !type || !Number.isInteger(diff) || diff < 0 || diff > 2147483647 ||
+        !Number.isFinite(achievement) || achievement < 0 || achievement > 214748.3647) {
+      throw new UpstreamError(502, "upstream_bad_response", "Invalid score chart identity or achievement");
+    }
+    return { song_id: id, type, level_index: diff, achievements: achievement };
+  });
+}
+
 export async function fetchUpstreamSummary(
   env: WorkerEnv,
   provider: Provider,
   accessToken: string,
   fetcher: typeof fetch = fetch,
+  includeRecords = false,
 ): Promise<UpstreamSummary> {
   const cfg = getProviderConfig(env, provider);
   if (provider === "lxns") {
-    return fetchLxnsSummary(cfg.apiBaseUrl, accessToken, fetcher);
+    return fetchLxnsSummary(cfg.apiBaseUrl, accessToken, fetcher, includeRecords);
   }
-  return fetchDivingFishSummary(cfg.apiBaseUrl, accessToken, fetcher);
+  return fetchDivingFishSummary(cfg.apiBaseUrl, accessToken, fetcher, includeRecords);
 }
 
 async function fetchLxnsSummary(
   apiBaseUrl: string,
   accessToken: string,
   fetcher: typeof fetch,
+  includeRecords: boolean,
 ): Promise<UpstreamSummary> {
   const identity = await fetchLxnsIdentity(apiBaseUrl, accessToken, fetcher);
   const headers = { Authorization: `Bearer ${accessToken}` };
   const scoresResp = await fetcher(`${apiBaseUrl}/api/v0/user/maimai/player/scores`, { headers });
   const scoresJson = await ensureUpstreamOk(scoresResp, "lxns");
-  const scoresList = Array.isArray(scoresJson?.data) ? scoresJson.data : [];
-
+  const rows = scoresJson?.data;
+  if (!Array.isArray(rows)) throw new UpstreamError(502, "upstream_bad_response", "lxns score list is missing");
+  const records = includeRecords ? extractFriendRecords("lxns", rows) : undefined;
   return {
     upstreamUid: identity.upstreamUid,
     displayName: identity.displayName,
     identifier: identity.identifier,
     rating: identity.rating ?? 0,
-    recordCount: scoresList.length,
+    recordCount: records?.length ?? rows.length,
+    records,
   };
 }
 
@@ -337,6 +377,7 @@ async function fetchDivingFishSummary(
   apiBaseUrl: string,
   accessToken: string,
   fetcher: typeof fetch,
+  includeRecords: boolean,
 ): Promise<UpstreamSummary> {
   const resp = await fetcher(`${apiBaseUrl}/player/records`, {
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -345,19 +386,20 @@ async function fetchDivingFishSummary(
   const username = asString(json?.username);
   const nickname = asString(json?.nickname);
   const rating = asInt(json?.rating);
-  const records = Array.isArray(json?.records) ? json.records : [];
-
+  const rows = json?.records;
+  if (!Array.isArray(rows)) throw new UpstreamError(502, "upstream_bad_response", "diving_fish score list is missing");
   const uid = username || nickname;
   if (!uid) {
     throw new UpstreamError(502, "upstream_bad_response", "diving_fish records response missing user identity");
   }
-
+  const records = includeRecords ? extractFriendRecords("diving_fish", rows) : undefined;
   return {
     upstreamUid: uid,
     displayName: nickname || username,
     identifier: username || uid,
     rating,
-    recordCount: records.length,
+    recordCount: records?.length ?? rows.length,
+    records,
   };
 }
 

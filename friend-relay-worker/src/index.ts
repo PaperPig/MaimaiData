@@ -17,6 +17,7 @@ import {
   parseProvider,
   refreshUpstreamToken,
   UpstreamError,
+  type FriendChartScore,
   type Provider,
   type WorkerEnv,
 } from "./upstream";
@@ -26,6 +27,9 @@ const INVITE_CODE_TTL_MS = 10 * 60_000;
 const TOKEN_REFRESH_BUFFER_MS = 60_000;
 const REFRESH_LOCK_LEASE_MS = 15_000;
 const FORCE_REFRESH_COOLDOWN_MS = 60_000;
+const RECORDS_REFRESH_COOLDOWN_MS = 60_000;
+const RECORDS_FETCH_TIMEOUT_MS = 25_000;
+const RECORDS_LOCK_LEASE_MS = 45_000;
 const MAX_OWNER_SESSIONS_PER_GRANT = 10;
 
 interface GrantRow {
@@ -52,6 +56,7 @@ interface ViewerJoinRow extends GrantRow {
   viewer_id: string;
   viewer_label: string;
   revoked_at: number | null;
+  records_next_refresh_at: number;
 }
 
 interface SummaryPayload {
@@ -61,6 +66,10 @@ interface SummaryPayload {
   rating: number;
   record_count: number;
   synced_at: number;
+}
+
+interface FriendRecordsPayload extends SummaryPayload {
+  records: FriendChartScore[];
 }
 
 function jsonResponse(body: unknown, status = 200, extraHeaders?: HeadersInit): Response {
@@ -276,8 +285,10 @@ async function loadGrantSummary(
   grant: GrantRow,
   fetcher: typeof fetch,
   cacheTtlMs: number,
-): Promise<SummaryPayload> {
-  if (grant.cached_summary_json && grant.cached_at > 0 && Date.now() - grant.cached_at < cacheTtlMs) {
+  includeRecords = false,
+): Promise<SummaryPayload | FriendRecordsPayload> {
+  // The server persists only the existing summary; complete records live on the client.
+  if (!includeRecords && grant.cached_summary_json && grant.cached_at > 0 && Date.now() - grant.cached_at < cacheTtlMs) {
     return JSON.parse(grant.cached_summary_json) as SummaryPayload;
   }
 
@@ -289,15 +300,22 @@ async function loadGrantSummary(
   let fresh = await ensureFreshAccessToken(env, grant, fetcher, false);
   let summary;
   try {
-    summary = await fetchUpstreamSummary(env, provider, fresh.accessToken, fetcher);
+    summary = await fetchUpstreamSummary(env, provider, fresh.accessToken, fetcher, includeRecords);
   } catch (err) {
     if (!(err instanceof UpstreamError) || err.status !== 401 || !fresh.grant.refresh_token_enc) {
       throw err;
     }
     fresh = await ensureFreshAccessToken(env, fresh.grant, fetcher, true);
-    summary = await fetchUpstreamSummary(env, provider, fresh.accessToken, fetcher);
+    summary = await fetchUpstreamSummary(env, provider, fresh.accessToken, fetcher, includeRecords);
   }
 
+  if (includeRecords && summary.upstreamUid.toLowerCase() !== grant.upstream_uid.toLowerCase()) {
+    throw new UpstreamError(502, "upstream_bad_response", "Score account does not match the authorized grant");
+  }
+  // 完整同步必须包含 App 能识别的账号和成绩快照。
+  if (includeRecords && (!summary.identifier.trim() || summary.records === undefined)) {
+    throw new UpstreamError(502, "upstream_bad_response", "Friend score snapshot is incomplete");
+  }
   const syncedAt = Date.now();
   const payload = toSummaryPayload(
     provider,
@@ -325,7 +343,86 @@ async function loadGrantSummary(
     )
     .run();
 
-  return payload;
+  return summary.records !== undefined ? { ...payload, records: summary.records } : payload;
+}
+
+/** 复用同一份授权查询，确保限流和返回成绩前都能识别撤权。 */
+function findFriendViewer(env: WorkerEnv, viewTokenHash: string): Promise<ViewerJoinRow | null> {
+  return env.DB.prepare(
+    `SELECT g.*, v.id AS viewer_id, v.label AS viewer_label, v.revoked_at AS revoked_at, v.records_next_refresh_at
+     FROM viewer_grants v INNER JOIN grants g ON g.id = v.grant_id
+     WHERE v.view_token_hash = ? LIMIT 1`,
+  ).bind(viewTokenHash).first<ViewerJoinRow>();
+}
+
+/** 用标准重试时间通知客户端续用本地榜单。 */
+function recordsRateLimited(cooldownMs: number): Response {
+  if (cooldownMs > 0) {
+    return jsonResponse({ error: "records_refresh_cooldown", message: "Friend scores were requested recently" },
+      429, { "Retry-After": String(Math.ceil(cooldownMs / 1000)) });
+  }
+  return jsonResponse({ error: "records_refresh_in_progress", message: "Friend scores are already being fetched" },
+    429, { "Retry-After": "3" });
+}
+
+/** 按查看授权限制刷新频率，并让同个上游账号一次只拉取一份完整成绩。 */
+async function serveFriendRecords(
+  env: WorkerEnv, viewer: ViewerJoinRow, viewTokenHash: string, fetcher: typeof fetch,
+): Promise<Response> {
+  const now = Date.now();
+  if (viewer.records_next_refresh_at > now) {
+    return recordsRateLimited(viewer.records_next_refresh_at - now);
+  }
+
+  // 先取得上游账号的刷新锁，冷却留到完整成绩可返回时再记录。
+  const lock = crypto.randomUUID();
+  const signal = AbortSignal.timeout(RECORDS_FETCH_TIMEOUT_MS);
+  const acquired = await env.DB.prepare(
+    `UPDATE grants SET records_refresh_lock = ?, records_refresh_until = ?
+     WHERE id = ? AND records_refresh_until <= ?
+       AND EXISTS (
+         SELECT 1 FROM viewer_grants
+         WHERE id = ? AND grant_id = grants.id AND revoked_at IS NULL AND records_next_refresh_at <= ?
+       )
+     RETURNING id`,
+  ).bind(lock, now + RECORDS_LOCK_LEASE_MS, viewer.id, now, viewer.viewer_id, now).first<{ id: string }>();
+
+  if (acquired) {
+    try {
+      // 上游请求共用一个超时，留出释放锁的时间，避免超时的请求与下一次拉取重叠。
+      const timedFetch: typeof fetch = (input, init) => fetcher(input, { ...init, signal });
+      signal.throwIfAborted();
+      const response = jsonResponse(await loadGrantSummary(env, viewer, timedFetch, 0, true));
+      signal.throwIfAborted();
+      // 确认查看权限和刷新锁仍有效后，才从成功时刻开始冷却。
+      const completedAt = Date.now();
+      const refreshed = await env.DB.prepare(
+        `UPDATE viewer_grants SET records_next_refresh_at = ?, last_used_at = ?
+         WHERE id = ? AND revoked_at IS NULL AND EXISTS (
+           SELECT 1 FROM grants
+           WHERE id = viewer_grants.grant_id AND records_refresh_lock = ? AND records_refresh_until > ?
+         )
+         RETURNING id`,
+      ).bind(completedAt + RECORDS_REFRESH_COOLDOWN_MS, completedAt, viewer.viewer_id, lock, completedAt)
+        .first<{ id: string }>();
+      if (refreshed) return response;
+    } catch (err) {
+      if (signal.aborted) return errorResponse(504, "records_refresh_timeout", "Friend score fetch timed out");
+      throw err;
+    } finally {
+      await env.DB.prepare(
+        "UPDATE grants SET records_refresh_lock = NULL, records_refresh_until = 0 WHERE id = ? AND records_refresh_lock = ?",
+      ).bind(viewer.id, lock).run().catch((err) => {
+        console.error(JSON.stringify({ message: "records_refresh_lock_release_failed", grantId: viewer.id, error: String(err) }));
+      });
+    }
+  }
+
+  // 正在拉取或争抢锁时可能发生撤权，给出重试提示前重新确认权限。
+  const current = await findFriendViewer(env, viewTokenHash);
+  if (!current) return errorResponse(401, "invalid_view_token", "Invalid view token");
+  if (current.revoked_at !== null) return errorResponse(403, "viewer_revoked", "Friend revoked your access");
+  return recordsRateLimited(current.records_next_refresh_at - Date.now());
 }
 
 function renderAppCallbackPage(deepLinkUrl: string, displayName: string): string {
@@ -646,35 +743,29 @@ export function createHandler(fetcher: typeof fetch = fetch): {
           }
 
           const codeHash = await sha256Hex(normalized);
-          const now = Date.now();
-          const invite = await env.DB.prepare(
-            `UPDATE invite_codes
-             SET used_at = ?
-             WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?
-             RETURNING grant_id, label`,
-          )
-            .bind(now, codeHash, now)
-            .first<{ grant_id: string; label: string }>();
-
-          if (!invite) {
-            return errorResponse(410, "invalid_or_expired_code", "Invite code is invalid, expired, or already used");
-          }
-
-          const grant = await env.DB.prepare("SELECT * FROM grants WHERE id = ? LIMIT 1")
-            .bind(invite.grant_id)
-            .first<GrantRow>();
-          if (!grant) {
-            return errorResponse(410, "invalid_or_expired_code", "Share grant no longer exists");
-          }
-
           const viewToken = randomToken("vw_", 32);
           const viewTokenHash = await sha256Hex(viewToken);
           const viewerId = crypto.randomUUID();
-          await env.DB.prepare(
-            "INSERT INTO viewer_grants (id, grant_id, label, view_token_hash, created_at, last_used_at, revoked_at) VALUES (?, ?, ?, ?, ?, 0, NULL)",
-          )
-            .bind(viewerId, grant.id, invite.label, viewTokenHash, now)
-            .run();
+          const now = Date.now();
+          // 创建查看权限和消耗好友码一起提交，失败时仍可用原码重试。
+          const [, , lookup] = await env.DB.batch<GrantRow>([
+            env.DB.prepare(
+              `INSERT INTO viewer_grants (id, grant_id, label, view_token_hash, created_at, last_used_at, revoked_at)
+               SELECT ?, grant_id, label, ?, ?, 0, NULL FROM invite_codes
+               WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?`,
+            ).bind(viewerId, viewTokenHash, now, codeHash, now),
+            env.DB.prepare(
+              "UPDATE invite_codes SET used_at = ? WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?",
+            ).bind(now, codeHash, now),
+            env.DB.prepare(
+              `SELECT g.* FROM grants g INNER JOIN viewer_grants v ON v.grant_id = g.id
+               WHERE v.id = ? AND v.view_token_hash = ?`,
+            ).bind(viewerId, viewTokenHash),
+          ]);
+          const grant = lookup.results[0];
+          if (!grant) {
+            return errorResponse(410, "invalid_or_expired_code", "Invite code is invalid, expired, or already used");
+          }
 
           const provider = parseProvider(grant.provider) || "lxns";
           console.log(JSON.stringify({ message: "invite_redeemed", provider, grantId: grant.id, viewerId }));
@@ -691,27 +782,22 @@ export function createHandler(fetcher: typeof fetch = fetch): {
           });
         }
 
-        if (method === "GET" && path === "/api/friends/summary") {
+        if (method === "GET" && (path === "/api/friends/summary" || path === "/api/friends/records")) {
           const viewToken = getBearerToken(request);
           if (!viewToken) {
             return errorResponse(401, "invalid_view_token", "Missing view token");
           }
           const viewTokenHash = await sha256Hex(viewToken);
-          const row = await env.DB.prepare(
-            `SELECT g.*, v.id AS viewer_id, v.label AS viewer_label, v.revoked_at AS revoked_at
-             FROM viewer_grants v
-             INNER JOIN grants g ON g.id = v.grant_id
-             WHERE v.view_token_hash = ?
-             LIMIT 1`,
-          )
-            .bind(viewTokenHash)
-            .first<ViewerJoinRow>();
+          const row = await findFriendViewer(env, viewTokenHash);
 
           if (!row) {
             return errorResponse(401, "invalid_view_token", "Invalid view token");
           }
           if (row.revoked_at !== null) {
             return errorResponse(403, "viewer_revoked", "Friend revoked your access");
+          }
+          if (path === "/api/friends/records") {
+            return await serveFriendRecords(env, row, viewTokenHash, fetcher);
           }
 
           const now = Date.now();
@@ -723,7 +809,8 @@ export function createHandler(fetcher: typeof fetch = fetch): {
 
           const force = url.searchParams.get("force") === "1";
           const effectiveTtlMs = force ? FORCE_REFRESH_COOLDOWN_MS : getCacheTtlMs(env);
-          return jsonResponse(await loadGrantSummary(env, row, fetcher, effectiveTtlMs));
+          const payload = await loadGrantSummary(env, row, fetcher, effectiveTtlMs);
+          return jsonResponse(payload);
         }
 
         return errorResponse(404, "not_found", "Endpoint not found");

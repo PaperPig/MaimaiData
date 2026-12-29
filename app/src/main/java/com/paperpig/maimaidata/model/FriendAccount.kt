@@ -24,7 +24,9 @@ data class FriendAccount(
     val recordCount: Int = 0,
     val viewToken: String = "",
     val addedAtEpochMs: Long = 0L,
-    val lastSyncedAtEpochMs: Long = 0L
+    val lastSyncedAtEpochMs: Long = 0L,
+    val scoreSyncedAtEpochMs: Long = 0L,
+    val scoreAccessRevoked: Boolean = false
 ) {
     val effectiveDisplayName: String
         get() = displayName.ifBlank {

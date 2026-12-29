@@ -12,10 +12,19 @@ import com.paperpig.maimaidata.db.entity.SongDataEntity
 import com.paperpig.maimaidata.db.entity.SongSearchMatch
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.model.DifficultyType
+import com.paperpig.maimaidata.model.FriendCatalogChart
 import com.paperpig.maimaidata.utils.Constants
 
 @Dao
 interface SongWithChartsDao : ChartDao, SongDao, AliasDao {
+
+    /** Single local database snapshot of existing chart keys used for friend score matching. */
+    @Query("""
+        SELECT song_data.id AS songId, song_data.type AS chartType, chart.difficulty_type AS difficultyType
+        FROM song_data INNER JOIN chart ON chart.song_id = song_data.id
+    """)
+    fun getFriendChartCatalog(): List<FriendCatalogChart>
+
 
     /**
      * 批量替换所有歌曲、谱面和别名数据。

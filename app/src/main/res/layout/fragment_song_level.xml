@@ -235,6 +235,39 @@
                         tools:src="@drawable/music_icon_dxstar_detail_5"
                         tools:visibility="visible" />
                 </com.google.android.flexbox.FlexboxLayout>
+
+                <!-- 好友排名在个人成绩下方占满卡片宽度，使用分隔线区分两部分。 -->
+                <LinearLayout
+                    android:id="@+id/friend_ranking_panel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/card_stroke" />
+
+                    <TextView
+                        style="@style/SongDetailValue"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:accessibilityHeading="true"
+                        android:text="@string/song_friend_ranking" />
+
+                    <TableLayout
+                        android:id="@+id/friend_ranking_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:shrinkColumns="1"
+                        android:stretchColumns="1"
+                        tools:ignore="UselessLeaf" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

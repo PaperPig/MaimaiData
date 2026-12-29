@@ -4,16 +4,20 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.graphics.Typeface
+import android.text.TextUtils
+import android.view.Gravity
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.PathInterpolator
+import android.widget.TableRow
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.lifecycle.lifecycleScope
 import com.paperpig.maimaidata.MaimaiDataApplication
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.FragmentSongLevelBinding
@@ -22,6 +26,8 @@ import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.model.ChartNotesRank
 import com.paperpig.maimaidata.model.DifficultyType
+import com.paperpig.maimaidata.model.FriendChartKey
+import com.paperpig.maimaidata.model.FriendRanking
 import com.paperpig.maimaidata.model.DxJudgmentLoss
 import com.paperpig.maimaidata.model.NoteRankScope
 import com.paperpig.maimaidata.repository.ChartRepository
@@ -29,6 +35,12 @@ import com.paperpig.maimaidata.repository.ChartStatsRepository
 import com.paperpig.maimaidata.ui.BaseFragment
 import com.paperpig.maimaidata.ui.bindLoss
 import com.paperpig.maimaidata.utils.Constants
+import com.paperpig.maimaidata.utils.FriendStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.paperpig.maimaidata.utils.applyBottomSystemBarsPadding
 import com.paperpig.maimaidata.utils.setCopyOnLongClick
 import com.paperpig.maimaidata.utils.setShrinkOnTouch
@@ -47,6 +59,68 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
     private var record: RecordEntity? = null
     private var position: Int = 0
     private var scopeIndicatorAnimator: ValueAnimator? = null
+    private var friendRankingJob: Job? = null
+
+    override fun onResume() {
+        super.onResume()
+        refreshFriendRankings()
+    }
+
+    private fun refreshFriendRankings() {
+        if (!::binding.isInitialized || view == null) return
+        val chart = data.charts[position]
+        val key = FriendChartKey.fromCatalog(data.songData.id, chart.difficultyType)
+        friendRankingJob?.cancel()
+        binding.friendRankingPanel.isVisible = false
+        binding.friendRankingList.removeAllViews()
+        if (key == null) return
+        friendRankingJob = viewLifecycleOwner.lifecycleScope.launch {
+            val ranks = try {
+                withContext(Dispatchers.IO) { FriendStore.getInstance().getChartRankings(key) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return@launch // A friend cache error must not prevent local song details.
+            }
+            if (ranks.isEmpty()) return@launch
+            binding.friendRankingPanel.isVisible = true
+            ranks.forEach { addFriendRankingRow(it) }
+        }
+    }
+
+    // 三列分别对齐名次、昵称和达成率，长昵称使用中间列的剩余空间。
+    private fun addFriendRankingRow(entry: FriendRanking) {
+        val context = requireContext()
+        val row = TableRow(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 5.toDp().toInt(), 0, 5.toDp().toInt())
+        }
+        val rank = TextView(context).apply {
+            text = getString(R.string.song_friend_ranking_rank, entry.rank)
+            setTextAppearance(R.style.SongDetailLabel)
+            fontFeatureSettings = "tnum"
+            isSingleLine = true
+        }
+        val name = TextView(context).apply {
+            text = entry.friend.effectiveDisplayName
+            setTextAppearance(R.style.SongDetailValue)
+            isSingleLine = true
+            ellipsize = TextUtils.TruncateAt.END
+            setPaddingRelative(8.toDp().toInt(), 0, 12.toDp().toInt(), 0)
+        }
+        val value = TextView(context).apply {
+            text = getString(R.string.song_friend_ranking_achievement, BigDecimal.valueOf(entry.achievement.toLong(), 4).toPlainString())
+            setTextAppearance(R.style.SongDetailValue)
+            fontFeatureSettings = "tnum"
+            isSingleLine = true
+            gravity = Gravity.END
+        }
+        val wrapContent = ViewGroup.LayoutParams.WRAP_CONTENT
+        row.addView(rank, wrapContent, wrapContent)
+        row.addView(name, wrapContent, wrapContent)
+        row.addView(value, wrapContent, wrapContent)
+        binding.friendRankingList.addView(row)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -371,6 +445,7 @@ class SongLevelFragment : BaseFragment<FragmentSongLevelBinding>() {
     }
 
     override fun onDestroyView() {
+        friendRankingJob?.cancel()
         scopeIndicatorAnimator?.cancel()
         scopeIndicatorAnimator = null
         super.onDestroyView()

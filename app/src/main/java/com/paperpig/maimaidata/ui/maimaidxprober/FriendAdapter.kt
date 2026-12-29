@@ -78,15 +78,16 @@ class FriendAdapter(
                 friendSubtitleTv.visibility = View.GONE
             }
 
-            friendRecordsTv.text = if (friend.lastSyncedAtEpochMs <= 0L && friend.recordCount == 0) {
+            friendRecordsTv.text = if (friend.scoreSyncedAtEpochMs <= 0L) {
                 context.getString(R.string.friend_records_unsynced)
             } else {
                 context.getString(R.string.friend_records_count, friend.recordCount)
             }
-            friendTokenStateTv.visibility = View.GONE
+            friendTokenStateTv.visibility = if (friend.scoreAccessRevoked) View.VISIBLE else View.GONE
+            if (friend.scoreAccessRevoked) friendTokenStateTv.setText(R.string.friend_score_access_revoked)
 
-            val syncTimeText = if (friend.lastSyncedAtEpochMs > 0L) {
-                dateFormatter.format(Date(friend.lastSyncedAtEpochMs))
+            val syncTimeText = if (friend.scoreSyncedAtEpochMs > 0L) {
+                dateFormatter.format(Date(friend.scoreSyncedAtEpochMs))
             } else {
                 "-"
             }

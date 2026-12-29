@@ -14,8 +14,8 @@ android {
         applicationId = "com.paperpig.maimaidata"
         minSdk = 28
         targetSdk = 34
-        versionCode = 80
-        versionName = "2.8.0"
+        versionCode = 81
+        versionName = "2.8.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ksp {

@@ -25,6 +25,8 @@ interface GrantRow {
   scope: string;
   expires_at: number;
   refreshing_until: number;
+  records_refresh_lock?: string | null;
+  records_refresh_until?: number;
   cached_summary_json: string;
   cached_at: number;
   created_at: number;
@@ -48,6 +50,7 @@ interface ViewerRow {
   created_at: number;
   last_used_at: number;
   revoked_at: number | null;
+  records_next_refresh_at?: number;
 }
 
 interface OwnerSessionRow {
@@ -69,6 +72,7 @@ class FakeD1 {
   invites: InviteRow[] = [];
   viewers: ViewerRow[] = [];
   ownerSessions: OwnerSessionRow[] = [];
+  failNextInviteUpdate = false;
 
   prepare(sql: string) {
     const db = this;
@@ -79,22 +83,41 @@ class FakeD1 {
         this.args = args;
         return this;
       },
+      // 让测试中的事务可以按顺序执行语句，中间不交还执行权。
+      execute() {
+        return db.exec(norm, this.args);
+      },
       async run() {
-        await db.exec(norm, this.args);
+        this.execute();
         return { success: true };
       },
       async first<T = Record<string, unknown>>(): Promise<T | null> {
-        const res = await db.exec(norm, this.args);
+        const res = this.execute();
         return (res[0] as T | undefined) ?? null;
       },
       async all<T = Record<string, unknown>>() {
-        const res = await db.exec(norm, this.args);
+        const res = this.execute();
         return { results: res as T[] };
       },
     };
   }
 
-  private async exec(sql: string, a: unknown[]): Promise<unknown[]> {
+  // 模拟好友码兑换事务，后一步失败时一起回滚。
+  async batch(statements: ReturnType<FakeD1["prepare"]>[]) {
+    const grants = structuredClone(this.grants);
+    const invites = structuredClone(this.invites);
+    const viewers = structuredClone(this.viewers);
+    try {
+      return statements.map((statement) => ({ results: statement.execute() }));
+    } catch (error) {
+      this.grants = grants;
+      this.invites = invites;
+      this.viewers = viewers;
+      throw error;
+    }
+  }
+
+  private exec(sql: string, a: unknown[]): unknown[] {
     if (sql.startsWith("INSERT INTO oauth_states")) {
       this.states.push({
         state_hash: String(a[0]),
@@ -210,6 +233,25 @@ class FakeD1 {
       });
       return [];
     }
+    // 模拟账号刷新锁的原子取得与释放，避免把同一份上游请求计给两个查看者。
+    if (sql.startsWith("UPDATE grants SET records_refresh_lock = ?")) {
+      const [lock, leaseUntil, grantId, now, viewerId, cutoff] = a;
+      const viewer = this.viewers.find((v) => v.id === viewerId && v.grant_id === grantId &&
+        v.revoked_at === null && (v.records_next_refresh_at ?? 0) <= Number(cutoff));
+      const grant = this.grants.find((g) => g.id === grantId && (g.records_refresh_until ?? 0) <= Number(now));
+      if (!viewer || !grant) return [];
+      grant.records_refresh_lock = String(lock);
+      grant.records_refresh_until = Number(leaseUntil);
+      return [{ id: grant.id }];
+    }
+    if (sql.startsWith("UPDATE grants SET records_refresh_lock = NULL")) {
+      const grant = this.grants.find((g) => g.id === a[0] && g.records_refresh_lock === a[1]);
+      if (grant) {
+        grant.records_refresh_lock = null;
+        grant.records_refresh_until = 0;
+      }
+      return [];
+    }
     if (sql.startsWith("UPDATE grants SET refreshing_until = ? WHERE id = ? AND refreshing_until < ?")) {
       const [leaseUntil, id, now] = a;
       const row = this.grants.find((g) => g.id === id && g.refreshing_until < Number(now));
@@ -269,23 +311,34 @@ class FakeD1 {
       return [];
     }
     if (sql.startsWith("UPDATE invite_codes SET used_at = ?")) {
+      if (this.failNextInviteUpdate) {
+        this.failNextInviteUpdate = false;
+        throw new Error("Test invite update failure");
+      }
       const [now, codeHash, minExp] = a;
       const row = this.invites.find((i) => i.code_hash === codeHash && i.used_at === null && i.expires_at > Number(minExp));
       if (!row) return [];
       row.used_at = Number(now);
-      return [{ grant_id: row.grant_id, label: row.label }];
+      return [];
     }
     if (sql.startsWith("INSERT INTO viewer_grants")) {
+      const [viewerId, tokenHash, now, codeHash, minExp] = a;
+      const invite = this.invites.find((i) => i.code_hash === codeHash && i.used_at === null && i.expires_at > Number(minExp));
+      if (!invite) return [];
       this.viewers.push({
-        id: String(a[0]),
-        grant_id: String(a[1]),
-        label: String(a[2]),
-        view_token_hash: String(a[3]),
-        created_at: Number(a[4]),
+        id: String(viewerId),
+        grant_id: invite.grant_id,
+        label: invite.label,
+        view_token_hash: String(tokenHash),
+        created_at: Number(now),
         last_used_at: 0,
         revoked_at: null,
       });
       return [];
+    }
+    if (sql.startsWith("SELECT g.* FROM grants g INNER JOIN viewer_grants v")) {
+      const viewer = this.viewers.find((v) => v.id === a[0] && v.view_token_hash === a[1]);
+      return this.grants.filter((grant) => grant.id === viewer?.grant_id);
     }
     if (sql.startsWith("SELECT id, label, created_at, last_used_at FROM viewer_grants")) {
       return this.viewers
@@ -299,6 +352,15 @@ class FakeD1 {
       row.revoked_at = Number(a[0]);
       return [{ id: row.id }];
     }
+    if (sql.startsWith("UPDATE viewer_grants SET records_next_refresh_at = ?")) {
+      const [nextRefreshAt, completedAt, viewerId, lock, cutoff] = a;
+      const viewer = this.viewers.find((v) => v.id === viewerId && v.revoked_at === null);
+      if (!viewer || !this.grants.some((g) => g.id === viewer.grant_id && g.records_refresh_lock === lock &&
+        (g.records_refresh_until ?? 0) > Number(cutoff))) return [];
+      viewer.records_next_refresh_at = Number(nextRefreshAt);
+      viewer.last_used_at = Number(completedAt);
+      return [{ id: viewer.id }];
+    }
     if (sql.startsWith("UPDATE viewer_grants SET last_used_at = ?")) {
       const row = this.viewers.find((v) => v.id === a[1]);
       if (row) row.last_used_at = Number(a[0]);
@@ -309,7 +371,8 @@ class FakeD1 {
       if (!v) return [];
       const g = this.grants.find((item) => item.id === v.grant_id);
       if (!g) return [];
-      return [{ ...g, viewer_id: v.id, viewer_label: v.label, revoked_at: v.revoked_at }];
+      return [{ ...g, viewer_id: v.id, viewer_label: v.label, revoked_at: v.revoked_at,
+        records_next_refresh_at: v.records_next_refresh_at ?? 0 }];
     }
     throw new Error(`Unhandled SQL in FakeD1: ${sql}`);
   }
@@ -490,16 +553,19 @@ describe("friend-relay-worker", () => {
     expect(refreshCalls).toBe(0);
     expect(scoresCalls).toBe(scoresBeforeInvites);
 
-    // 5. A1 redeems inv1 (case/whitespace insensitive)
-    const redeem1Res = await handler.fetch(
-      new Request("https://relay.example.workers.dev/api/friends/redeem", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: ` ${inv1.code.toLowerCase()} ` }),
-      }),
-      env,
-      ctx,
-    );
+    // 5. 兑换失败后同一个码仍可重试，且允许忽略大小写和首尾空格。
+    const redeem1Request = new Request("https://relay.example.workers.dev/api/friends/redeem", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: ` ${inv1.code.toLowerCase()} ` }),
+    });
+    db.failNextInviteUpdate = true;
+    const failedRedeem = await handler.fetch(redeem1Request.clone(), env, ctx);
+    expect(failedRedeem.status).toBe(500);
+    expect(db.viewers).toHaveLength(0);
+    expect(db.invites[0].used_at).toBeNull();
+
+    const redeem1Res = await handler.fetch(redeem1Request, env, ctx);
     expect(redeem1Res.status).toBe(200);
     const redeem1Body = await redeem1Res.text();
     expect(redeem1Body).not.toContain("upstream-access");
@@ -901,4 +967,140 @@ describe("friend-relay-worker", () => {
     expect(dev2After.status).toBe(401);
     await flush();
   });
+});
+
+describe("full friend scores", () => {
+  for (const provider of ["lxns", "diving_fish"] as const) {
+    it(`returns only authorized minimal raw ${provider} scores, preserves summaries and rejects malformed snapshots`, async () => {
+      const { encryptSecret, sha256Hex } = await import("../src/crypto");
+      const db = new FakeD1();
+      const env = makeEnv(db);
+      const uid = provider === "lxns" ? "123456" : "fish_scores";
+      const viewToken = "vw_sample_test_only";
+      const otherToken = "vw_other_test_only";
+      const timestamp = Date.now();
+      db.grants.push({
+        id: "grant", provider, upstream_uid: uid, display_name: "Friend", identifier: uid,
+        rating: 15000, record_count: 2, owner_token_hash: await sha256Hex("owner_fake"),
+        access_token_enc: await encryptSecret("upstream_access_secret", env.TOKEN_ENC_KEY!),
+        refresh_token_enc: "", scope: "", expires_at: timestamp + 3600000, refreshing_until: 0,
+        cached_summary_json: JSON.stringify({ provider, display_name: "Friend", identifier: uid, rating: 15000, record_count: 2, synced_at: timestamp }),
+        cached_at: timestamp, created_at: timestamp, updated_at: timestamp,
+      });
+      for (const [id, token] of [["viewer", viewToken], ["other", otherToken]]) {
+        db.viewers.push({id, grant_id:"grant", label:"", view_token_hash:await sha256Hex(token), created_at:timestamp,last_used_at:0,revoked_at:null});
+      }
+      let requests = 0;
+      let broken = false;
+      let revokeDuringFetch = false;
+      // 暂停第一份上游响应，以验证第二个查看者会受同一个账号的锁限制。
+      let firstFetchStarted!: () => void;
+      let completeFirstFetch!: () => void;
+      const firstFetchReady = new Promise<void>((resolve) => { firstFetchStarted = resolve; });
+      const firstFetchPending = new Promise<void>((resolve) => { completeFirstFetch = resolve; });
+      const raw = [
+        { id: 411, song_id: 411, type: "standard", level_index: 3, achievements: 99.1, title: "A", song_name: "A", dxScore: 100 },
+        { id: 411, song_id: 10411, type: "dx", level_index: 3, achievements: 100.5, title: "A", song_name: "A", dx_score: 101 },
+        { id: 411, song_id: 10411, type: "dx", level_index: 4, achievements: 98.2, title: "A", song_name: "A" },
+        { id: 100001, song_id: 100001, type: "utage", level_index: 5, achievements: 98.1, title: "U", song_name: "U" },
+      ];
+      const fakeFetch: typeof fetch = async (input) => {
+        const url = String(input);
+        if (url.endsWith("/player") && provider === "lxns") {
+          return Response.json({ success: true, code: 200, data: { friend_code: 123456, name: "Friend", rating: 15000 }});
+        }
+        if (!url.endsWith("/scores") && !url.endsWith("/records")) throw new Error("Unexpected test path");
+        requests++;
+        if (requests === 1) {
+          firstFetchStarted();
+          await firstFetchPending;
+        }
+        if (revokeDuringFetch) db.viewers.find(v => v.id === "viewer")!.revoked_at = Date.now();
+        if (provider === "lxns") return Response.json({ success: true, code: 200, data: broken ? null : raw });
+        return Response.json({ username: uid, nickname: "Friend", rating: 15000, records: broken ? null : raw });
+      };
+      const handler = createHandler(fakeFetch);
+      const {ctx,flush} = makeCtx();
+      const request = (endpoint: string, token = viewToken) => handler.fetch(new Request(
+        `https://relay.example.workers.dev/api/friends/${endpoint}`,
+        {headers: {Authorization: `Bearer ${token}`}}
+      ),env,ctx);
+      // A legacy cached summary is not treated as a full (empty) score snapshot.
+      const first = request("records");
+      await Promise.race([firstFetchReady, first.then(() => { throw new Error("First refresh never reached upstream"); })]);
+      const viewer = db.viewers.find((v) => v.id === "viewer")!;
+      try {
+        expect(viewer.records_next_refresh_at ?? 0).toBe(0);
+        const concurrent = await request("records", otherToken);
+        expect(concurrent.status).toBe(429);
+        expect(concurrent.headers.get("Retry-After")).toBe("3");
+        expect((await concurrent.json() as { error: string }).error).toBe("records_refresh_in_progress");
+        expect(requests).toBe(1);
+      } finally {
+        completeFirstFetch();
+      }
+      const response = await first;
+      expect(response.status).toBe(200);
+      const payload = await response.json() as { record_count:number;records:any[];synced_at:number };
+      expect(payload.record_count).toBe(4);
+      const dxId = provider === "lxns" ? 411 : 10411;
+      expect(payload.records.map(x => [x.song_id,x.type,x.level_index,x.achievements])).toEqual([
+        [411,"standard",3,99.1],[dxId,"dx",3,100.5],[dxId,"dx",4,98.2],[100001,"utage",5,98.1]
+      ]);
+      expect(Object.keys(payload.records[0]).sort()).toEqual(["achievements","level_index","song_id","type"]);
+      expect(JSON.stringify(payload)).not.toContain("upstream_access_secret");
+      expect(db.grants[0].cached_summary_json).not.toContain('"achievements"');
+      expect(db.grants[0].cached_summary_json).not.toContain("records_enc");
+      expect(requests).toBe(1);
+      expect(viewer.records_next_refresh_at).toBeGreaterThanOrEqual(payload.synced_at + 60_000);
+      // 强制刷新也要等冷却，且不会再次请求上游。
+      const cooldown = await request("records?force=1");
+      expect(cooldown.status).toBe(429);
+      expect(Number(cooldown.headers.get("Retry-After"))).toBeGreaterThan(0);
+      expect(Number(cooldown.headers.get("Retry-After"))).toBeLessThanOrEqual(60);
+      expect((await cooldown.json() as { error: string }).error).toBe("records_refresh_cooldown");
+      expect(requests).toBe(1);
+      // Each viewer fetches on demand; only the existing summary is cached, not full scores.
+      expect((await (await request("records",otherToken)).json() as any).records).toHaveLength(4);
+      const summary = await (await request("summary")).json() as Record<string,unknown>;
+      expect(summary.records).toBeUndefined();
+      expect(summary.records_enc).toBeUndefined();
+      expect(requests).toBe(2);
+      expect((await request("records","wrong")).status).toBe(401);
+      db.grants[0].cached_at = 0;
+      const expiredCooldown = Date.now() - 1;
+      viewer.records_next_refresh_at = expiredCooldown;
+      broken = true;
+      const bad = await request("records?force=1");
+      expect(bad.status).toBe(502);
+      expect(db.grants[0].record_count).toBe(4);
+      expect(viewer.records_next_refresh_at).toBe(expiredCooldown);
+      broken = false;
+      revokeDuringFetch = true;
+      expect((await request("records?force=1")).status).toBe(403);
+      expect(viewer.records_next_refresh_at).toBe(expiredCooldown);
+      expect((await request("records?force=1")).status).toBe(403);
+      db.viewers.find((v) => v.id === "other")!.records_next_refresh_at = Date.now() - 1;
+      const other = await request("records",otherToken);
+      expect(other.status).toBe(200);
+      expect((await other.json() as any).records).toHaveLength(4);
+      await flush();
+    });
+  }
+});
+
+it("retains the raw provider ID/type and distinguishes a valid empty list from malformed records", async () => {
+  const { extractFriendRecords } = await import("../src/upstream");
+  const raw = [
+    { song_id: 10411, type: "DX", level_index: 3, achievements: 99, dxScore: 100 },
+    { song_id: 10411, type: "DX", level_index: 3, achievements: 100.5 },
+    { song_id: 411, type: "SD", level_index: 3, achievements: 98 },
+  ];
+  expect(extractFriendRecords("diving_fish", raw)).toEqual([
+    { song_id: 10411, type: "DX", level_index: 3, achievements: 99 },
+    { song_id: 10411, type: "DX", level_index: 3, achievements: 100.5 },
+    { song_id: 411, type: "SD", level_index: 3, achievements: 98 },
+  ]);
+  expect(extractFriendRecords("diving_fish", [])).toEqual([]);
+  expect(() => extractFriendRecords("diving_fish", [{song_id: 10411, type: "DX", level_index: 3}])).toThrow();
 });

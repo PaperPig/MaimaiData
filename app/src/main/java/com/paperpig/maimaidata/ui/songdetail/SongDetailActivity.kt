@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.ColorDrawable
 import android.media.MediaPlayer
@@ -31,6 +32,8 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import androidx.core.view.isVisible
+import androidx.core.view.marginBottom
+import androidx.core.view.marginTop
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -387,12 +390,22 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
     private fun captureSongDetails(@ColorInt headerColor: Int): Bitmap = with(binding) {
         val adapter = viewPager.adapter as? LevelDataFragmentAdapter
         val fragment = checkNotNull(adapter?.primaryFragment)
-        val chartContent = fragment.requireView().requireViewById<View>(R.id.chart_content)
+        val chartContent = fragment.requireView().requireViewById<ViewGroup>(R.id.chart_content)
         val toolbarSpace = songHeaderToolbarSpace.height
         val headerHeight = songHeader.height - toolbarSpace
         val chartTop = headerHeight + tabLayout.height
         val width = root.width
-        val height = chartTop + chartContent.height
+        // 将卡片内的好友区转换到整页坐标，分享图可跳过榜单并保留卡片边框。
+        val rankingBounds = Rect(0, chartContent.height, width, chartContent.height)
+        val rankingPanel = chartContent.findViewById<View>(R.id.friend_ranking_panel)
+        if (rankingPanel != null && rankingPanel.isVisible && rankingPanel.height > 0) {
+            rankingBounds.set(0, 0, rankingPanel.width, rankingPanel.height)
+            chartContent.offsetDescendantRectToMyCoords(rankingPanel, rankingBounds)
+            rankingBounds.top -= rankingPanel.marginTop
+            rankingBounds.bottom += rankingPanel.marginBottom
+        }
+        val rankingHeight = rankingBounds.height()
+        val height = chartTop + chartContent.height - rankingHeight
         check(width > 0 && headerHeight > 0 && tabLayout.height > 0 && chartContent.height > 0)
 
         // 保留常见屏幕的原始分辨率，限制大屏或超长内容的位图内存和边长。
@@ -420,7 +433,16 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
                 tabLayout.draw(this)
             }
             withTranslation(y = chartTop.toFloat()) {
-                chartContent.draw(this)
+                withClip(0, 0, width, rankingBounds.top) {
+                    chartContent.draw(this)
+                }
+                if (rankingHeight > 0) {
+                    withTranslation(y = -rankingHeight.toFloat()) {
+                        withClip(0, rankingBounds.bottom, width, chartContent.height) {
+                            chartContent.draw(this)
+                        }
+                    }
+                }
             }
         }
         bitmap

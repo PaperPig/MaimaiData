@@ -28,7 +28,9 @@ import com.paperpig.maimaidata.databinding.ActivityFriendManageBinding
 import com.paperpig.maimaidata.databinding.DialogFriendOauthNoticeBinding
 import com.paperpig.maimaidata.databinding.ItemFriendViewerBinding
 import com.paperpig.maimaidata.databinding.ItemOwnerShareAccountBinding
+import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.model.FriendAccount
+import com.paperpig.maimaidata.model.FriendCatalogMatcher
 import com.paperpig.maimaidata.model.FriendSource
 import com.paperpig.maimaidata.model.OwnerShareGrant
 import com.paperpig.maimaidata.network.friend.FriendRelayClient
@@ -37,6 +39,7 @@ import com.paperpig.maimaidata.network.friend.OwnerViewerItem
 import com.paperpig.maimaidata.ui.BaseActivity
 import com.paperpig.maimaidata.utils.FriendStore
 import com.paperpig.maimaidata.utils.OwnerReauthorizationResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -49,7 +52,7 @@ import java.util.UUID
 /**
  * 统一好友管理页（仅 OAuth 中继方案）：
  * - 作为被查看方 B：通过轻后端完成落雪 / 水鱼 OAuth 授权，生成 10 分钟一次性好友码，随时按人撤权或解绑
- * - 作为查看方 A：输入一次性好友码兑换专属只读 view_token，随时刷新 B 最新全曲成绩摘要
+ * - 作为查看方 A：输入一次性好友码兑换专属只读 view_token，添加后同步并保存 B 的全曲成绩
  */
 class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
 
@@ -563,37 +566,32 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
                 }
                 lifecycleScope.launch {
                     try {
-                        val result = withLoading(R.string.friends_loading_redeem) {
+                        val saved = withLoading(R.string.friends_loading_redeem) {
                             withContext(Dispatchers.IO) {
-                                relayClient.redeemInviteCode(relayBaseUrl, code)
+                                val result = relayClient.redeemInviteCode(relayBaseUrl, code)
+                                val source = result.friend.toFriendSource()
+                                    ?: throw IOException("好友平台无效")
+                                if (result.viewToken.isBlank()) throw IOException("好友查看凭证无效")
+                                friendStore.upsert(
+                                    FriendAccount(
+                                        id = UUID.randomUUID().toString(),
+                                        source = source,
+                                        displayName = result.friend.displayName,
+                                        identifier = result.friend.identifier,
+                                        rating = result.friend.rating,
+                                        recordCount = result.friend.recordCount,
+                                        viewToken = result.viewToken,
+                                        addedAtEpochMs = System.currentTimeMillis(),
+                                        lastSyncedAtEpochMs = result.friend.syncedAt
+                                    )
+                                )
                             }
                         }
-                        val source = result.friend.toFriendSource() ?: FriendSource.LXNS
-                        val now = System.currentTimeMillis()
-                        val saved = friendStore.upsert(
-                            FriendAccount(
-                                id = UUID.randomUUID().toString(),
-                                source = source,
-                                displayName = result.friend.displayName,
-                                identifier = result.friend.identifier,
-                                rating = result.friend.rating,
-                                recordCount = result.friend.recordCount,
-                                viewToken = result.viewToken,
-                                addedAtEpochMs = now,
-                                lastSyncedAtEpochMs = result.friend.syncedAt
-                            )
-                        )
+                        // Keep a successfully redeemed invite even when the first score sync fails.
                         renderAll()
-                        val successMsg = if (saved.recordCount > 0) {
-                            getString(R.string.friends_redeem_success, saved.effectiveDisplayName, saved.recordCount)
-                        } else {
-                            getString(R.string.friends_redeem_success_unsynced, saved.effectiveDisplayName)
-                        }
-                        Toast.makeText(
-                            this@FriendManageActivity,
-                            successMsg,
-                            Toast.LENGTH_LONG
-                        ).show()
+                        refreshFriend(saved, firstSync = true)
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         Toast.makeText(this@FriendManageActivity, e.message ?: "添加好友失败", Toast.LENGTH_LONG).show()
                     }
@@ -603,36 +601,51 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
             .show()
     }
 
-    private fun refreshFriend(friend: FriendAccount) {
+    private fun refreshFriend(friend: FriendAccount, firstSync: Boolean = false) {
         adapter.setBusy(friend.id, true)
         lifecycleScope.launch {
             try {
-                val summary = withLoading(R.string.friends_loading_refresh) {
+                val updated = withLoading(R.string.friends_loading_refresh) {
                     withContext(Dispatchers.IO) {
-                        relayClient.fetchFriendSummary(relayBaseUrl, friend.viewToken, force = true)
+                        try {
+                            val snapshot = relayClient.fetchFriendRecords(relayBaseUrl, friend.viewToken, force = true)
+                            val catalogue = AppDataBase.getInstance().songWithChartDao().getFriendChartCatalog()
+                            if (catalogue.isEmpty() && snapshot.rawRecords.isNotEmpty()) {
+                                throw IOException(getString(R.string.friend_catalog_not_ready))
+                            }
+                            val scores = FriendCatalogMatcher(catalogue).map(snapshot.rawRecords)
+                            friendStore.saveScoreSnapshot(friend, snapshot, scores)
+                        } catch (e: FriendRelayException) {
+                            if (e.errorCode in setOf(
+                                    "viewer_revoked", "invalid_view_token", "upstream_revoked",
+                                    "upstream_unauthorized", "upstream_forbidden"
+                                )) {
+                                friendStore.clearRevokedScores(friend)
+                            }
+                            throw e
+                        }
                     }
-                }
-                val updated = friendStore.upsert(
-                    friend.copy(
-                        displayName = summary.displayName.ifBlank { friend.displayName },
-                        identifier = summary.identifier.ifBlank { friend.identifier },
-                        rating = summary.rating,
-                        recordCount = summary.recordCount,
-                        lastSyncedAtEpochMs = if (summary.syncedAt > 0L) summary.syncedAt else System.currentTimeMillis()
-                    )
-                )
+                } ?: return@launch
                 renderAll()
+                val messageRes = if (firstSync) R.string.friends_redeem_success else R.string.friend_refresh_success
                 Toast.makeText(
                     this@FriendManageActivity,
-                    getString(R.string.friend_refresh_success, updated.effectiveDisplayName, updated.recordCount),
+                    getString(messageRes, updated.effectiveDisplayName, updated.recordCount),
                     Toast.LENGTH_SHORT
                 ).show()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Toast.makeText(
-                    this@FriendManageActivity,
-                    e.message ?: "刷新好友摘要失败",
-                    Toast.LENGTH_LONG
-                ).show()
+                renderAll()
+                // 限流时提示等待时长，之前成功同步的成绩仍可查看。
+                val retryAfterSeconds = (e as? FriendRelayException)?.retryAfterSeconds
+                val detail = if (retryAfterSeconds != null) {
+                    getString(R.string.friend_score_retry_after, retryAfterSeconds)
+                } else {
+                    e.message ?: getString(R.string.friend_score_sync_error)
+                }
+                val message = if (firstSync) getString(R.string.friends_redeem_score_sync_failed, detail) else detail
+                Toast.makeText(this@FriendManageActivity, message, Toast.LENGTH_LONG).show()
             } finally {
                 adapter.setBusy(friend.id, false)
             }
@@ -644,13 +657,22 @@ class FriendManageActivity : BaseActivity<ActivityFriendManageBinding>() {
             .setTitle(R.string.friend_remove_title)
             .setMessage(getString(R.string.friend_remove_message, friend.effectiveDisplayName))
             .setPositiveButton(R.string.friend_action_remove) { _, _ ->
-                friendStore.remove(friend.id)
-                renderAll()
-                Toast.makeText(
-                    this,
-                    getString(R.string.friend_removed, friend.effectiveDisplayName),
-                    Toast.LENGTH_SHORT
-                ).show()
+                lifecycleScope.launch {
+                    try {
+                        val removed = withContext(Dispatchers.IO) { friendStore.remove(friend.id) }
+                        if (!removed) return@launch
+                        renderAll()
+                        Toast.makeText(
+                            this@FriendManageActivity,
+                            getString(R.string.friend_removed, friend.effectiveDisplayName),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Toast.makeText(this@FriendManageActivity, e.message ?: getString(R.string.friend_score_sync_error), Toast.LENGTH_LONG).show()
+                    }
+                }
             }
             .setNegativeButton(R.string.common_cancel, null)
             .show()

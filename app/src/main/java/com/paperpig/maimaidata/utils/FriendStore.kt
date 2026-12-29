@@ -8,6 +8,11 @@ import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
 import com.paperpig.maimaidata.model.FriendAccount
+import com.paperpig.maimaidata.model.FriendChartKey
+import com.paperpig.maimaidata.model.FriendChartScore
+import com.paperpig.maimaidata.model.FriendRanking
+import com.paperpig.maimaidata.model.FriendScoreSnapshot
+import com.paperpig.maimaidata.model.rankFriendScores
 import com.paperpig.maimaidata.model.FriendSource
 import com.paperpig.maimaidata.model.OwnerShareGrant
 
@@ -65,7 +70,9 @@ private data class StoredFriendAccount(
     @SerializedName("record_count") val recordCount: Int = 0,
     @SerializedName("view_token_enc") val viewTokenEnc: String = "",
     @SerializedName("added_at_epoch_ms") val addedAtEpochMs: Long = 0L,
-    @SerializedName("last_synced_at_epoch_ms") val lastSyncedAtEpochMs: Long = 0L
+    @SerializedName("last_synced_at_epoch_ms") val lastSyncedAtEpochMs: Long = 0L,
+    @SerializedName("score_synced_at_epoch_ms") val scoreSyncedAtEpochMs: Long = 0L,
+    @SerializedName("score_access_revoked") val scoreAccessRevoked: Boolean = false
 )
 
 private data class StoredOwnerShareGrant(
@@ -85,7 +92,8 @@ private data class StoredOwnerShareGrant(
  */
 class FriendStore(
     private val backend: FriendStorageBackend,
-    private val cipher: TokenCipher
+    private val cipher: TokenCipher,
+    private val scoreStorage: FriendScoreStorage? = null
 ) {
     private val gson = Gson()
     private val friendsListType = object : TypeToken<List<StoredFriendAccount>>() {}.type
@@ -107,10 +115,13 @@ class FriendStore(
                     recordCount = stored.recordCount,
                     viewToken = token,
                     addedAtEpochMs = stored.addedAtEpochMs,
-                    lastSyncedAtEpochMs = stored.lastSyncedAtEpochMs
+                    lastSyncedAtEpochMs = stored.lastSyncedAtEpochMs,
+                    scoreSyncedAtEpochMs = stored.scoreSyncedAtEpochMs,
+                    scoreAccessRevoked = stored.scoreAccessRevoked
                 )
             }
-            .sortedByDescending { it.lastSyncedAtEpochMs }
+            // 好友列表按添加时间固定顺序，同步成绩时保持位置稳定。
+            .sortedByDescending { it.addedAtEpochMs }
     }
 
     @Synchronized
@@ -123,9 +134,13 @@ class FriendStore(
 
         val merged = if (existingIndex >= 0) {
             val existing = current[existingIndex]
+            val sameGrant = decryptSafely(existing.viewTokenEnc) == friend.viewToken
+            if (!sameGrant) scoreStorage?.remove(existing.id)
             friend.copy(
                 id = existing.id,
-                addedAtEpochMs = if (existing.addedAtEpochMs > 0L) existing.addedAtEpochMs else friend.addedAtEpochMs
+                addedAtEpochMs = if (existing.addedAtEpochMs > 0L) existing.addedAtEpochMs else friend.addedAtEpochMs,
+                scoreSyncedAtEpochMs = if (sameGrant) friend.scoreSyncedAtEpochMs else 0L,
+                scoreAccessRevoked = if (sameGrant) friend.scoreAccessRevoked else false
             )
         } else {
             friend
@@ -140,7 +155,9 @@ class FriendStore(
             recordCount = merged.recordCount,
             viewTokenEnc = if (merged.viewToken.isNotEmpty()) cipher.encrypt(merged.viewToken) else "",
             addedAtEpochMs = merged.addedAtEpochMs,
-            lastSyncedAtEpochMs = merged.lastSyncedAtEpochMs
+            lastSyncedAtEpochMs = merged.lastSyncedAtEpochMs,
+            scoreSyncedAtEpochMs = merged.scoreSyncedAtEpochMs,
+            scoreAccessRevoked = merged.scoreAccessRevoked
         )
 
         if (existingIndex >= 0) {
@@ -157,9 +174,55 @@ class FriendStore(
         val current = readRawFriends().toMutableList()
         val removed = current.removeAll { it.id == friendId }
         if (removed) {
+            scoreStorage?.remove(friendId)
             backend.writeFriendsJson(gson.toJson(current))
         }
         return removed
+    }
+
+    /** Update metadata and all scores only if this is still the same local authorization. */
+    @Synchronized
+    fun saveScoreSnapshot(expected: FriendAccount, snapshot: FriendScoreSnapshot, scores: List<FriendChartScore>): FriendAccount? {
+        val current = findById(expected.id) ?: return null
+        if (current.viewToken.isBlank() || current.viewToken != expected.viewToken ||
+            (current.scoreAccessRevoked && !expected.scoreAccessRevoked)) return null
+        if (current.source != snapshot.source ||
+            (current.identifier.isNotBlank() && !current.identifier.equals(snapshot.identifier, ignoreCase = true))) {
+            throw IllegalArgumentException("好友对应账号不一致，已保留原成绩")
+        }
+        if (snapshot.syncedAt < current.scoreSyncedAtEpochMs) return current
+        // 全部匹配失败时保留旧成绩，只有上游确认无成绩才允许保存空榜单。
+        require(snapshot.rawRecords.isEmpty() || scores.isNotEmpty()) { "好友成绩未匹配到本地谱面，请更新曲库后重试" }
+        val storage = requireNotNull(scoreStorage) { "好友成绩存储未初始化" }
+        storage.replace(current.id, scores)
+        return upsert(current.copy(
+            displayName = snapshot.displayName.ifBlank { current.displayName },
+            identifier = snapshot.identifier,
+            rating = snapshot.rating,
+            recordCount = scores.size,
+            lastSyncedAtEpochMs = snapshot.syncedAt,
+            scoreSyncedAtEpochMs = snapshot.syncedAt,
+            scoreAccessRevoked = false
+        ))
+    }
+
+    @Synchronized
+    fun clearRevokedScores(expected: FriendAccount) {
+        val current = findById(expected.id) ?: return
+        if (current.viewToken != expected.viewToken) return
+        upsert(current.copy(recordCount = 0, scoreSyncedAtEpochMs = 0L, scoreAccessRevoked = true))
+        scoreStorage?.remove(current.id)
+    }
+
+    @Synchronized
+    fun getChartRankings(key: FriendChartKey): List<FriendRanking> {
+        val friends = getAll().filter { it.viewToken.isNotBlank() && !it.scoreAccessRevoked && it.scoreSyncedAtEpochMs > 0L }
+            .associateBy { it.id }
+        val storage = scoreStorage ?: return emptyList()
+        return rankFriendScores(storage.query(key).mapNotNull { cached ->
+            val friend = friends[cached.friendId] ?: return@mapNotNull null
+            friend to cached.achievement
+        })
     }
 
     @Synchronized
@@ -298,7 +361,8 @@ class FriendStore(
                     val prefs = application.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
                     instance = FriendStore(
                         backend = SharedPrefsFriendStorageBackend(prefs),
-                        cipher = AndroidKeystoreTokenCipher()
+                        cipher = AndroidKeystoreTokenCipher(),
+                        scoreStorage = SqliteFriendScoreStorage(application)
                     )
                 }
             }

@@ -4,6 +4,8 @@ import com.google.gson.Gson
 import com.google.gson.JsonParseException
 import com.google.gson.annotations.SerializedName
 import com.paperpig.maimaidata.model.FriendSource
+import com.paperpig.maimaidata.model.FriendRawScore
+import com.paperpig.maimaidata.model.FriendScoreSnapshot
 import com.paperpig.maimaidata.utils.FriendStore
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -22,6 +24,46 @@ data class FriendSummaryDto(
     @SerializedName("synced_at") val syncedAt: Long = 0L
 ) {
     fun toFriendSource(): FriendSource? = FriendSource.fromWireKey(provider)
+}
+
+private data class FriendChartScoreDto(
+    @SerializedName("song_id") val songId: Int? = null,
+    val type: String? = null,
+    @SerializedName("level_index") val levelIndex: Int? = null,
+    val achievements: Double? = null
+) {
+    fun toScore(): FriendRawScore {
+        val id = songId ?: throw IOException("好友成绩缺少歌曲 ID")
+        val chartType = type?.takeIf { it.isNotBlank() } ?: throw IOException("好友成绩缺少谱面类型")
+        val difficulty = levelIndex ?: throw IOException("好友成绩缺少难度")
+        val value = achievements ?: throw IOException("好友成绩缺少达成率")
+        if (id <= 0 || difficulty < 0 || !value.isFinite() || value < 0 || value > Int.MAX_VALUE / 10000.0) {
+            throw IOException("好友成绩格式无效，已保留原成绩")
+        }
+        return FriendRawScore(id, chartType, difficulty, value)
+    }
+}
+
+private data class FriendRecordsDto(
+    val provider: String? = null,
+    @SerializedName("display_name") val displayName: String? = null,
+    val identifier: String? = null,
+    val rating: Int? = null,
+    @SerializedName("record_count") val recordCount: Int? = null,
+    @SerializedName("synced_at") val syncedAt: Long? = null,
+    val records: List<FriendChartScoreDto?>? = null
+) {
+    fun toSnapshot(): FriendScoreSnapshot {
+        val source = FriendSource.fromWireKey(provider) ?: throw IOException("好友成绩平台无效")
+        val account = identifier?.takeIf { it.isNotBlank() } ?: throw IOException("好友成绩缺少账号标识")
+        val time = syncedAt?.takeIf { it > 0 } ?: throw IOException("好友成绩缺少同步时间")
+        val scores = records?.map { it?.toScore() ?: throw IOException("好友成绩记录无效") }
+            ?: throw IOException("好友成绩尚未完整返回，请稍后刷新")
+        if (recordCount != scores.size) {
+            throw IOException("好友成绩不完整，已保留原成绩")
+        }
+        return FriendScoreSnapshot(source, displayName.orEmpty(), account, rating ?: 0, time, scores)
+    }
 }
 
 data class RedeemInviteResult(
@@ -58,7 +100,8 @@ private data class RelayErrorBody(
 class FriendRelayException(
     val statusCode: Int,
     val errorCode: String?,
-    message: String
+    message: String,
+    val retryAfterSeconds: Int? = null
 ) : IOException(message)
 
 /**
@@ -114,6 +157,26 @@ class FriendRelayClient(
             .get()
             .build()
         return executeJson(request, FriendSummaryDto::class.java)
+    }
+
+    @Throws(IOException::class)
+    fun fetchFriendRecords(
+        baseUrl: String = FriendStore.DEFAULT_RELAY_BASE_URL,
+        viewToken: String,
+        force: Boolean = true
+    ): FriendScoreSnapshot {
+        val cleanBase = requireBaseUrl(baseUrl)
+        val trimmedToken = viewToken.trim()
+        if (trimmedToken.isEmpty()) {
+            throw FriendRelayException(401, "invalid_view_token", "缺少只读查看凭证，请重新用好友码添加")
+        }
+        val query = if (force) "?force=1" else ""
+        val request = Request.Builder()
+            .url("$cleanBase/api/friends/records$query")
+            .header("Authorization", "Bearer $trimmedToken")
+            .get()
+            .build()
+        return executeJson(request, FriendRecordsDto::class.java).toSnapshot()
     }
 
     @Throws(IOException::class)
@@ -216,7 +279,10 @@ class FriendRelayClient(
             val errorCode = parsedError?.error?.takeIf { it.isNotBlank() }
             val serverMessage = parsedError?.message?.takeIf { it.isNotBlank() }
             val friendlyMessage = mapErrorMessage(response.code, errorCode, serverMessage)
-            throw FriendRelayException(response.code, errorCode, friendlyMessage)
+            // 同步界面使用服务端给出的等待时间提示用户重试。
+            val retryAfterSeconds = response.header("Retry-After")
+                ?.trim()?.toIntOrNull()?.takeIf { response.code == 429 && it > 0 }
+            throw FriendRelayException(response.code, errorCode, friendlyMessage, retryAfterSeconds)
         }
     }
 
@@ -228,6 +294,8 @@ class FriendRelayClient(
             "invalid_owner_token" -> "本人分享凭证已失效，请重新进行 OAuth 授权"
             "upstream_revoked", "upstream_unauthorized" -> "好友的上游授权已失效或被撤销，请让好友重新授权"
             "upstream_rate_limited" -> "上游查分器请求过于频繁，请稍后再试"
+            "records_refresh_cooldown", "records_refresh_in_progress" -> "好友成绩暂不可刷新，请稍后再试"
+            "records_refresh_timeout" -> "获取好友成绩超时，请稍后刷新"
             "provider_not_configured" -> "轻后端尚未配置该平台的 OAuth 应用凭据"
             "server_not_configured" -> "轻后端尚未配置 TOKEN_ENC_KEY"
             "refresh_in_progress" -> "正在刷新授权令牌，请稍后重试"

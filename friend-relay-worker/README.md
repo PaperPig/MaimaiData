@@ -35,3 +35,12 @@ Register these HTTPS callbacks in each developer console:
 - Diving-Fish: `https://maimai-oauth.pppg.site/oauth/callback/diving_fish`
 
 When changing the custom domain later, update `routes` in `wrangler.jsonc`, the callback URLs in both developer consoles, and `FriendStore.DEFAULT_RELAY_BASE_URL` in the Android app.
+
+## Full friend score synchronization
+
+- A viewer calls `GET /api/friends/records?force=1` with the existing read-only `view_token`. The response keeps summary fields and adds a complete `records` array of provider `song_id`, `type`, `level_index` and `achievements`. Missing records are an error, not an empty snapshot.
+- The Worker does not persist complete scores. D1 migration `0004_friend_records_refresh.sql` adds a 60-second cooldown per viewing grant and a shared lock for concurrent full score refreshes of the same upstream account. Apply this migration before deploying a Worker that uses these columns.
+- The cooldown starts when the Worker has a complete, valid score snapshot and confirms the viewing grant is still active. Failed upstream requests do not start a cooldown. Requests during the cooldown or another fetch return HTTP 429 with `Retry-After`, including `force=1`. The app keeps the last successful scores and shows when to retry.
+- The Android client uses its existing local song catalogue to resolve each provider record to an actual local unique song ID and difficulty. Unmatched charts are skipped, never guessed from titles. The local private database stores only `friend_id`, `song_id`, `level_index`, and integer `achievement` (percent × 10,000). The first three are the primary key.
+- Adding or refreshing a friend fetches and transactionally replaces that friend's mapped results. Song detail ranks the local records, no network request. Explicit authorization failure clears that friend's local cache when detected; offline cached data cannot be remotely erased before the client reconnects.
+- Deploy the Worker update before installing a client that requires the new endpoint. Existing OAuth grants and invite codes remain compatible with the original read-only scores authorization.
