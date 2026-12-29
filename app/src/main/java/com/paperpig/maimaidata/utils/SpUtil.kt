@@ -76,12 +76,14 @@ object SpUtil {
 
     /** Ends the local session without deleting saved login history or other provider data. */
     fun clearDivingFishSession() {
-        userInfoPrefs.edit {
-            remove(KEY_USERNAME)
-            remove(KEY_PASSWORD)
-            remove(KEY_COOKIE)
-            remove(KEY_DIVING_FISH_NICKNAME)
-        }
+        userInfoPrefs.edit { removeDivingFishSession() }
+    }
+
+    private fun SharedPreferences.Editor.removeDivingFishSession() {
+        remove(KEY_USERNAME)
+        remove(KEY_PASSWORD)
+        remove(KEY_COOKIE)
+        remove(KEY_DIVING_FISH_NICKNAME)
     }
 
     fun putLoginInfo(username: String, password: String, cookie: String) {
@@ -107,10 +109,17 @@ object SpUtil {
         return Gson().fromJson(json, type)
     }
 
-    fun removeAccount(username: String) {
+    /** Removes a saved account and returns whether its current local session was cleared. */
+    fun removeAccount(username: String): Boolean {
         val history = getAccountHistory().toMutableList()
-        history.removeAll { it.first == username }
-        userInfoPrefs.edit { putString(KEY_ACCOUNT_HISTORY, Gson().toJson(history)) }
+        if (!history.removeAll { it.first == username }) return false
+
+        val wasCurrentAccount = username.isNotBlank() && username == getUserName()
+        userInfoPrefs.edit {
+            putString(KEY_ACCOUNT_HISTORY, Gson().toJson(history))
+            if (wasCurrentAccount) removeDivingFishSession()
+        }
+        return wasCurrentAccount
     }
 
     fun saveLastQueryLevel(level: Float) {

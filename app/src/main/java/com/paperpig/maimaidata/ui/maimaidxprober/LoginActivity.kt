@@ -20,6 +20,7 @@ import io.reactivex.disposables.Disposable
 class LoginActivity : BaseActivity<ActivityLoginBinding>() {
     private var isPasswordVisible = false
     private var loginRequest: Disposable? = null
+    private var pendingLoginUsername: String? = null
 
     override val includeImeInBottomInset: Boolean = true
 
@@ -49,10 +50,20 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
                 ?: return@setFragmentResultListener
 
             if (result.getBoolean(AccountListBottomSheet.RESULT_DELETE)) {
-                SpUtil.removeAccount(selected)
-                Toast.makeText(
-                    this, getString(R.string.saved_account_removed, selected), Toast.LENGTH_SHORT
-                ).show()
+                val signedOut = SpUtil.removeAccount(selected)
+                if (signedOut || pendingLoginUsername == selected) {
+                    cancelPendingLogin()
+                }
+                if (signedOut || binding.username.text.toString() == selected) {
+                    clearLoginFields()
+                }
+                invalidateOptionsMenu()
+                val message = if (signedOut) {
+                    R.string.saved_account_removed_and_signed_out
+                } else {
+                    R.string.saved_account_removed
+                }
+                Toast.makeText(this, getString(message, selected), Toast.LENGTH_SHORT).show()
             } else {
                 binding.username.setText(account.first)
                 binding.password.setText(account.second)
@@ -86,8 +97,10 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
 
             binding.loading.visibility = View.VISIBLE
             loginRequest?.dispose()
+            pendingLoginUsername = username
             loginRequest = MaimaiDataRequests.login(username, password)
                 .subscribe({
+                    pendingLoginUsername = null
                     binding.loading.visibility = View.GONE
 
                     if (it.code() == 200) {
@@ -103,6 +116,7 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
                         Toast.makeText(this, errorEntity.message, Toast.LENGTH_SHORT).show()
                     }
                 }, {
+                    pendingLoginUsername = null
                     binding.loading.visibility = View.GONE
                     it.printStackTrace()
                 })
@@ -130,11 +144,9 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
                 .setMessage(R.string.diving_fish_sign_out_message)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.diving_fish_sign_out) { _, _ ->
-                    loginRequest?.dispose()
+                    cancelPendingLogin()
                     SpUtil.clearDivingFishSession()
-                    binding.username.text.clear()
-                    binding.password.text.clear()
-                    binding.loading.visibility = View.GONE
+                    clearLoginFields()
                     invalidateOptionsMenu()
                     Toast.makeText(this, R.string.diving_fish_signed_out, Toast.LENGTH_SHORT).show()
                 }
@@ -142,6 +154,18 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
             true
         }
         else -> super.onOptionsItemSelected(item)
+    }
+
+    private fun cancelPendingLogin() {
+        loginRequest?.dispose()
+        loginRequest = null
+        pendingLoginUsername = null
+        binding.loading.visibility = View.GONE
+    }
+
+    private fun clearLoginFields() {
+        binding.username.text.clear()
+        binding.password.text.clear()
     }
 
     override fun onDestroy() {
