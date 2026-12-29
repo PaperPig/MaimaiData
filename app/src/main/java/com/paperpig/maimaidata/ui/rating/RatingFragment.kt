@@ -46,9 +46,11 @@ import com.paperpig.maimaidata.ui.about.SettingsActivity
 import com.paperpig.maimaidata.ui.checklist.LevelCheckActivity
 import com.paperpig.maimaidata.ui.checklist.VersionCheckActivity
 import com.paperpig.maimaidata.ui.finaletodx.FinaleToDxActivity
+import com.paperpig.maimaidata.ui.maimaidxprober.FriendManageActivity
 import com.paperpig.maimaidata.ui.maimaidxprober.LoginActivity
 import com.paperpig.maimaidata.ui.maimaidxprober.LxnsBindDialog
 import com.paperpig.maimaidata.ui.maimaidxprober.ProberActivity
+import com.paperpig.maimaidata.utils.FriendStore
 import com.paperpig.maimaidata.utils.SpUtil
 import com.paperpig.maimaidata.utils.toDp
 import com.paperpig.maimaidata.widgets.ProberUploadTarget
@@ -151,6 +153,13 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
             binding.lxnsBindBtn.setText(R.string.lxns_bind)
         }
 
+        val friendCount = FriendStore.getInstance().count()
+        binding.friendsManageBtn.text = if (friendCount > 0) {
+            getString(R.string.friends_manage_entry_with_count, friendCount)
+        } else {
+            getString(R.string.friends_manage_entry)
+        }
+
         val targetButtonId = when (Settings.getProberUploadTarget()) {
             ProberUploadTarget.DIVING_FISH -> R.id.target_diving_fish_btn
             ProberUploadTarget.LXNS -> R.id.target_lxns_btn
@@ -221,6 +230,10 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
 
         binding.proberQueryBtn.setOnClickListener {
             startActivity(Intent(context, ProberActivity::class.java))
+        }
+
+        binding.friendsManageBtn.setOnClickListener {
+            startActivity(Intent(context, FriendManageActivity::class.java))
         }
 
         binding.proberLevelCheckBtn.setOnClickListener {

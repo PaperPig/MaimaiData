@@ -305,6 +305,20 @@
                             app:cornerRadius="10dp" />
                     </LinearLayout>
 
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="14dp"
+                        android:background="@color/divider" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/friends_manage_btn"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/friends_manage_entry"
+                        app:cornerRadius="10dp" />
+
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

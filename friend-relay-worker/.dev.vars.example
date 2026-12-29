@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development only (never commit .dev.vars)
+LXNS_CLIENT_SECRET=your_lxns_client_secret
+DF_CLIENT_SECRET=your_diving_fish_client_secret
+TOKEN_ENC_KEY=replace_with_at_least_32_random_bytes

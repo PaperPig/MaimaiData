@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "maimaidata-friend-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-29",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "maimaidata-friend-relay",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "APP_CALLBACK_SCHEME": "maimaidata://friend-oauth",
+    "LXNS_AUTHORIZE_URL": "https://maimai.lxns.net/oauth/authorize",
+    "LXNS_TOKEN_URL": "https://maimai.lxns.net/api/v0/oauth/token",
+    "LXNS_API_BASE_URL": "https://maimai.lxns.net",
+    "LXNS_SCOPE": "read_player",
+    "LXNS_CLIENT_ID": "",
+    "DF_AUTHORIZE_URL": "https://auth.diving-fish.com/oauth2/authorize",
+    "DF_TOKEN_URL": "https://auth.diving-fish.com/oauth2/token",
+    "DF_API_BASE_URL": "https://www.diving-fish.com/api/maimaidxprober",
+    "DF_SCOPE": "prober.profile.read prober.records.read",
+    "DF_CLIENT_ID": "",
+    "SCORE_CACHE_TTL_SEC": "60"
+  }
+}

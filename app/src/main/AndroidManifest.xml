@@ -26,6 +26,20 @@
             android:windowSoftInputMode="adjustPan"/>
         <activity android:name=".ui.maimaidxprober.LoginActivity" />
         <activity android:name=".ui.maimaidxprober.ProberActivity" />
+        <activity
+            android:name=".ui.maimaidxprober.FriendManageActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustPan">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="friend-oauth"
+                    android:scheme="maimaidata" />
+            </intent-filter>
+        </activity>
         <activity android:name=".ui.songdetail.SongDetailActivity" />
         <activity android:name=".ui.checklist.VersionCheckActivity" />
         <activity android:name=".ui.checklist.LevelCheckActivity" />

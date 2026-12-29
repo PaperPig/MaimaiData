@@ -15,3 +15,6 @@
 /.idea/
 /keystore.jks
 .kotlin/sessions/
+friend-relay-worker/node_modules/
+friend-relay-worker/.wrangler/
+friend-relay-worker/.dev.vars
