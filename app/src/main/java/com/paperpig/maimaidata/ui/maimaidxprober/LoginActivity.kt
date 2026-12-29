@@ -3,11 +3,9 @@ package com.paperpig.maimaidata.ui.maimaidxprober
 import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
-import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.gson.Gson
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityLoginBinding
@@ -46,8 +44,7 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
         supportFragmentManager.setFragmentResultListener(AccountListBottomSheet.REQUEST_KEY, this) { _, result ->
             val selected = result.getString(AccountListBottomSheet.RESULT_ACCOUNT)
                 ?: return@setFragmentResultListener
-            val account = SpUtil.getAccountHistory().firstOrNull { it.first == selected }
-                ?: return@setFragmentResultListener
+            if (selected !in SpUtil.getManagedDivingFishUsernames()) return@setFragmentResultListener
 
             if (result.getBoolean(AccountListBottomSheet.RESULT_DELETE)) {
                 val signedOut = SpUtil.removeAccount(selected)
@@ -57,7 +54,6 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
                 if (signedOut || binding.username.text.toString() == selected) {
                     clearLoginFields()
                 }
-                invalidateOptionsMenu()
                 val message = if (signedOut) {
                     R.string.saved_account_removed_and_signed_out
                 } else {
@@ -65,13 +61,18 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
                 }
                 Toast.makeText(this, getString(message, selected), Toast.LENGTH_SHORT).show()
             } else {
-                binding.username.setText(account.first)
-                binding.password.setText(account.second)
+                val password = if (selected == SpUtil.getUserName()) {
+                    SpUtil.getPassword()
+                } else {
+                    SpUtil.getAccountHistory().firstOrNull { it.first == selected }?.second
+                        ?: return@setFragmentResultListener
+                }
+                binding.username.setText(selected)
+                binding.password.setText(password)
             }
         }
         binding.showAccountListButton.setOnClickListener {
-            val accounts = SpUtil.getAccountHistory().map { it.first }
-            AccountListBottomSheet.newInstance(accounts).show(supportFragmentManager, "AccountList")
+            AccountListBottomSheet().show(supportFragmentManager, "AccountList")
         }
 
         binding.eyeIcon.setOnClickListener {
@@ -123,34 +124,9 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
         }
     }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.diving_fish_login_menu, menu)
-        return true
-    }
-
-    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        menu.findItem(R.id.action_sign_out_diving_fish).isVisible = SpUtil.getUserName().isNotBlank()
-        return super.onPrepareOptionsMenu(menu)
-    }
-
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
         android.R.id.home -> {
             finish()
-            true
-        }
-        R.id.action_sign_out_diving_fish -> {
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.diving_fish_sign_out)
-                .setMessage(R.string.diving_fish_sign_out_message)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.diving_fish_sign_out) { _, _ ->
-                    cancelPendingLogin()
-                    SpUtil.clearDivingFishSession()
-                    clearLoginFields()
-                    invalidateOptionsMenu()
-                    Toast.makeText(this, R.string.diving_fish_signed_out, Toast.LENGTH_SHORT).show()
-                }
-                .show()
             true
         }
         else -> super.onOptionsItemSelected(item)

@@ -3,32 +3,39 @@ package com.paperpig.maimaidata.ui.maimaidxprober
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.paperpig.maimaidata.R
+import com.paperpig.maimaidata.databinding.ItemDivingFishAccountBinding
 
 class AccountAdapter(
     private val accounts: List<String>,
-    private val onItemClick: (String) -> Unit,
+    private val currentAccount: String,
+    private val onAccountSelected: (String) -> Unit,
+    private val onAccountDelete: (String) -> Unit
 ) : RecyclerView.Adapter<AccountAdapter.ViewHolder>() {
 
-    inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val textView: TextView = view.findViewById(android.R.id.text1)
+    inner class ViewHolder(val binding: ItemDivingFishAccountBinding) : RecyclerView.ViewHolder(binding.root) {
         init {
-            view.setOnClickListener {
-                accounts.getOrNull(bindingAdapterPosition)?.let(onItemClick)
+            binding.root.setOnClickListener {
+                accounts.getOrNull(bindingAdapterPosition)?.let(onAccountSelected)
+            }
+            binding.accountDeleteButton.setOnClickListener {
+                accounts.getOrNull(bindingAdapterPosition)?.let(onAccountDelete)
             }
         }
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val v = LayoutInflater.from(parent.context)
-            .inflate(android.R.layout.simple_list_item_1, parent, false)
-        return ViewHolder(v)
-    }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder =
+        ViewHolder(ItemDivingFishAccountBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
     override fun getItemCount(): Int = accounts.size
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.textView.text = accounts[position]
+        val account = accounts[position]
+        with(holder.binding) {
+            accountName.text = account
+            accountCurrentBadge.visibility = if (account == currentAccount) View.VISIBLE else View.GONE
+            accountDeleteButton.contentDescription = root.context.getString(R.string.delete_account_accessibility, account)
+        }
     }
 }

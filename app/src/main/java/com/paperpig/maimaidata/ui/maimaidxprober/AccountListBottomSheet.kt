@@ -4,69 +4,75 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.FragmentAccountListBottomSheetBinding
+import com.paperpig.maimaidata.utils.SpUtil
 
 class AccountListBottomSheet : BottomSheetDialogFragment() {
     companion object {
         const val REQUEST_KEY = "saved_diving_fish_account"
         const val RESULT_ACCOUNT = "account"
         const val RESULT_DELETE = "delete"
-        private const val ARG_ACCOUNTS = "accounts"
-        private const val STATE_DELETE_MODE = "delete_mode"
-
-        fun newInstance(accounts: List<String>) = AccountListBottomSheet().apply {
-            arguments = bundleOf(ARG_ACCOUNTS to ArrayList(accounts))
-        }
     }
 
-    override fun getTheme(): Int {
-        return R.style.Theme_Material3_Light_BottomSheetDialog
-    }
+    override fun getTheme(): Int = R.style.Theme_Material3_Light_BottomSheetDialog
 
-    private var deleteMode = false
-    private lateinit var binding: FragmentAccountListBottomSheetBinding
+    private var deleteConfirmation: AlertDialog? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
-    ): View? {
-        binding = FragmentAccountListBottomSheetBinding.inflate(layoutInflater, container, false)
-
-        val accounts = arguments?.getStringArrayList(ARG_ACCOUNTS).orEmpty()
-        deleteMode = savedInstanceState?.getBoolean(STATE_DELETE_MODE) == true && accounts.isNotEmpty()
+    ): View {
+        val binding = FragmentAccountListBottomSheetBinding.inflate(inflater, container, false)
+        val accounts = SpUtil.getManagedDivingFishUsernames()
         binding.accountEmptyState.visibility = if (accounts.isEmpty()) View.VISIBLE else View.GONE
-        binding.deleteModeButton.visibility = if (accounts.isEmpty()) View.GONE else View.VISIBLE
+        binding.accountListHint.visibility = if (accounts.isEmpty()) View.GONE else View.VISIBLE
         binding.accountRecyclerView.apply {
             layoutManager = LinearLayoutManager(context)
-            adapter = AccountAdapter(accounts) { selected ->
-                parentFragmentManager.setFragmentResult(
-                    REQUEST_KEY,
-                    bundleOf(RESULT_ACCOUNT to selected, RESULT_DELETE to deleteMode)
-                )
-                dismiss()
-            }
+            adapter = AccountAdapter(
+                accounts,
+                currentAccount = SpUtil.getUserName(),
+                onAccountSelected = { sendAccountResult(it, delete = false) },
+                onAccountDelete = ::confirmDelete
+            )
         }
-
-        updateTitle()
-        binding.deleteModeButton.setOnClickListener {
-            deleteMode = !deleteMode
-            updateTitle()
-        }
-
         return binding.root
     }
 
-    private fun updateTitle() {
-        binding.titleText.setText(if (deleteMode) R.string.remove_saved_account else R.string.selectAccount)
+    private fun confirmDelete(account: String) {
+        if (deleteConfirmation?.isShowing == true) return
+        val message = if (account == SpUtil.getUserName()) {
+            R.string.delete_current_account_message
+        } else {
+            R.string.delete_saved_account_message
+        }
+        deleteConfirmation = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.remove_saved_account)
+            .setMessage(getString(message, account))
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.delete_account_action) { _, _ ->
+                sendAccountResult(account, delete = true)
+            }
+            .show()
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_DELETE_MODE, deleteMode)
+    private fun sendAccountResult(account: String, delete: Boolean) {
+        parentFragmentManager.setFragmentResult(
+            REQUEST_KEY,
+            bundleOf(RESULT_ACCOUNT to account, RESULT_DELETE to delete)
+        )
+        dismiss()
+    }
+
+    override fun onDestroyView() {
+        deleteConfirmation?.dismiss()
+        deleteConfirmation = null
+        super.onDestroyView()
     }
 }

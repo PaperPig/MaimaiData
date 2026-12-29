@@ -210,9 +210,12 @@
     <string name="no_saved_accounts">无保存的账号</string>
     <string name="saved_account_removed">已删除保存记录：%1$s</string>
     <string name="saved_account_removed_and_signed_out">已删除账号并退出水鱼：%1$s</string>
-    <string name="diving_fish_sign_out">退出水鱼</string>
-    <string name="diving_fish_sign_out_message">仅退出本机的水鱼登录。保存的账号记录、落雪绑定和本地成绩会保留。</string>
-    <string name="diving_fish_signed_out">已退出水鱼</string>
+    <string name="current_diving_fish_account">当前登录</string>
+    <string name="diving_fish_account_list_hint">点击账号填入登录信息；点击删除可移除本机账号。</string>
+    <string name="delete_account_action">删除</string>
+    <string name="delete_account_accessibility">删除账号 %1$s</string>
+    <string name="delete_current_account_message">「%1$s」是当前登录的账号。删除后将退出水鱼登录并移除本机保存的登录信息，不影响落雪绑定和本地成绩。</string>
+    <string name="delete_saved_account_message">从本机移除「%1$s」的登录记录？不会影响当前登录的账号。</string>
 
     <string name="switch_layout">切换布局</string>
     <string name="switch_to_compact_layout">切换为精简布局</string>

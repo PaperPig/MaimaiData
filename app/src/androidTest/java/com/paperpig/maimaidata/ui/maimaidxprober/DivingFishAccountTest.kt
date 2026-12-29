@@ -7,14 +7,17 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isClickable
+import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.utils.SpUtil
+import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.not
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -60,7 +63,7 @@ class DivingFishAccountTest {
             onView(withId(R.id.account_empty_state))
                 .check(matches(isDisplayed()))
                 .check(matches(not(isClickable())))
-            onView(withId(R.id.delete_mode_button)).check(matches(not(isDisplayed())))
+            onView(withId(R.id.account_delete_button)).check(doesNotExist())
             scenario.recreate()
             onView(withId(R.id.account_empty_state)).check(matches(isDisplayed()))
         }
@@ -70,7 +73,12 @@ class DivingFishAccountTest {
     fun deletingCurrentAccountSignsOutAndPreservesOtherAccounts() {
         seedAccounts()
         ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
-            deleteSavedAccount("fake-active")
+            onView(withId(R.id.show_account_list_button)).perform(click())
+            onView(allOf(withId(R.id.account_current_badge), isDisplayed())).check(matches(withText(R.string.current_diving_fish_account)))
+            clickDelete("fake-active")
+            onView(withText(context.getString(R.string.delete_current_account_message, "fake-active")))
+                .check(matches(isDisplayed()))
+            onView(withId(android.R.id.button1)).perform(click())
             assertSignedOut()
             assertEquals(listOf("fake-other"), SpUtil.getAccountHistory().map { it.first })
             assertEmptyLoginFields()
@@ -107,7 +115,7 @@ class DivingFishAccountTest {
         seedAccounts()
         ActivityScenario.launch(LoginActivity::class.java).use {
             onView(withId(R.id.show_account_list_button)).perform(click())
-            onView(withText("fake-other")).perform(click())
+            onView(allOf(withId(R.id.account_name), withText("fake-other"))).perform(click())
             onView(withId(R.id.username)).check(matches(withText("fake-other")))
             deleteSavedAccount("fake-other")
             assertEmptyLoginFields()
@@ -118,18 +126,43 @@ class DivingFishAccountTest {
     }
 
     @Test
-    fun signingOutWithoutDeletingPreservesAllSavedAccounts() {
+    fun cancellingCurrentAccountDeletionKeepsSessionAndAccountList() {
         seedAccounts()
+        ActivityScenario.launch(LoginActivity::class.java).use {
+            onView(withId(R.id.show_account_list_button)).perform(click())
+            clickDelete("fake-active")
+            onView(withId(android.R.id.button2)).perform(click())
+            onView(allOf(withId(R.id.account_name), withText("fake-active"))).check(matches(isDisplayed()))
+        }
+        assertActiveSession()
+        assertEquals(listOf("fake-active", "fake-other"), SpUtil.getAccountHistory().map { it.first })
+        assertLxnsBindingPreserved()
+    }
+
+    @Test
+    fun currentAccountMissingFromLegacyHistoryCanStillBeDeleted() {
+        seedAccounts()
+        // Reproduce old versions: history removed while current session remained.
+        check(context.getSharedPreferences("userInfo", Context.MODE_PRIVATE)
+            .edit().remove("account_history").commit())
+        assertActiveSession()
+        assertEquals(emptyList<Pair<String, String>>(), SpUtil.getAccountHistory())
+
         ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
-            openActionBarOverflowOrOptionsMenu(context)
-            onView(withText(R.string.diving_fish_sign_out)).perform(click())
+            onView(withId(R.id.show_account_list_button)).perform(click())
+            onView(allOf(withId(R.id.account_name), withText("fake-active"))).check(matches(isDisplayed()))
+            clickDelete("fake-active")
+            onView(withText(context.getString(R.string.delete_current_account_message, "fake-active")))
+                .check(matches(isDisplayed()))
             onView(withId(android.R.id.button1)).perform(click())
             assertEmptyLoginFields()
             scenario.recreate()
             assertEmptyLoginFields()
+            onView(withId(R.id.show_account_list_button)).perform(click())
+            onView(withId(R.id.account_empty_state)).check(matches(isDisplayed()))
+            onView(withId(R.id.account_delete_button)).check(doesNotExist())
         }
         assertSignedOut()
-        assertEquals(listOf("fake-active", "fake-other"), SpUtil.getAccountHistory().map { it.first })
         assertLxnsBindingPreserved()
     }
 
@@ -142,8 +175,19 @@ class DivingFishAccountTest {
 
     private fun deleteSavedAccount(username: String) {
         onView(withId(R.id.show_account_list_button)).perform(click())
-        onView(withId(R.id.delete_mode_button)).perform(click())
-        onView(withText(username)).perform(click())
+        clickDelete(username)
+        val message = if (username == SpUtil.getUserName()) {
+            R.string.delete_current_account_message
+        } else {
+            R.string.delete_saved_account_message
+        }
+        onView(withText(context.getString(message, username))).check(matches(isDisplayed()))
+        onView(withId(android.R.id.button1)).perform(click())
+    }
+
+    private fun clickDelete(username: String) {
+        onView(withContentDescription(context.getString(R.string.delete_account_accessibility, username)))
+            .perform(click())
     }
 
     private fun assertEmptyLoginFields() {
