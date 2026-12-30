@@ -1,12 +1,20 @@
 # MaimaiData
 
-MaimaiData是一款为舞萌DX玩家开发的Android App
+MaimaiData 是面向舞萌 DX 玩家开发的 Android 应用，支持曲库检索、谱面信息与进度查询、Rating 计算、成绩查看和传分。
 
-包含歌曲信息检索，谱面信息查看，rating计算，分数查看等功能
+## 下载
+
+在 [GitHub Releases](https://github.com/PaperPig/MaimaiData/releases) 下载已发布的 APK。应用支持 Android 9 及以上版本。
 
 ## 最近更新
 
-### v2.8.0 Latest
+### v2.8.1 Latest
+
+1. 支持通过好友码查看水鱼和落雪查分器好友的成绩，并在歌曲详情比较达成率。
+2. 修复水鱼账号含特殊字符时登录失败、删除当前账号后仍保持登录的问题。曲库更新写入失败时会保留原有数据。
+3. 优化账号管理和更新流程。
+
+### v2.8.0
 
 1. 适配舞萌DX 2027
 2. 支持落雪查分器
@@ -58,6 +66,24 @@ MaimaiData是一款为舞萌DX玩家开发的Android App
 4. 增加了曲目列表右侧的快速滚动条
 5. 增加了账号切换功能
 6. 谱面note分布改为图表显示
+
+## 本地构建
+
+使用 JDK 17 和 Android SDK 34，在仓库根目录执行以下命令。
+
+Windows PowerShell
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
+```
+
+macOS 或 Linux
+
+```bash
+sh ./gradlew :app:assembleDebug :app:testDebugUnitTest
+```
+
+调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。好友功能使用 Cloudflare Worker 和 D1，独立部署说明见 [好友服务 README](friend-relay-worker/README.md)。
 
 ## 曲名读音数据
 曲名语音朗读的读音数据保存在 [reading/jackdata_reading.json](reading/jackdata_reading.json)，每条记录包含 `title`、`reading` 和 `reviewed_by`（`AI` / `Human` 审核标记），读音生成与复核规则见 [reading/maimai_reading_rules.md](reading/maimai_reading_rules.md)。如发现读音错误或缺失，欢迎通过 Issue 或 Pull Request 反馈补充。
