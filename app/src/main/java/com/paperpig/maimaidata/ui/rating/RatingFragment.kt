@@ -26,8 +26,8 @@ import androidx.core.view.MenuProvider
 import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
-import com.afollestad.materialdialogs.MaterialDialog
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.crawler.CrawlerCaller
 import com.paperpig.maimaidata.crawler.LxnsHtmlUploader
@@ -74,8 +74,6 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
         }
     }
     private val profileRepository by lazy { PlayerProfileRepository.getInstance() }
-    private lateinit var proberUpdateTipsDialog: MaterialDialog
-
 
     private val httpServiceIntent by lazy {
         Intent(requireContext(), HttpServerService::class.java)
@@ -348,12 +346,11 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
 
     /** 在 VPN 授权未通过时提供提示和系统设置入口。 */
     private fun showVpnAuthorizationFailedDialog() {
-        MaterialDialog.Builder(requireContext())
-            .title(R.string.vpn_authorization_failed_title)
-            .content(R.string.vpn_authorization_failed_message)
-            .positiveText(R.string.vpn_open_settings)
-            .negativeText(R.string.common_cancel)
-            .onPositive { _, _ ->
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.vpn_authorization_failed_title)
+            .setMessage(R.string.vpn_authorization_failed_message)
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.vpn_open_settings) { _, _ ->
                 try {
                     startActivity(Intent(AndroidSettings.ACTION_VPN_SETTINGS))
                 } catch (_: ActivityNotFoundException) {
@@ -717,20 +714,16 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
     }
 
     private fun showHelpDialog() {
-        if (::proberUpdateTipsDialog.isInitialized) {
-            proberUpdateTipsDialog.show()
-        } else {
-            var helpStringBuilder = ""
-            helpStringBuilder = getString(R.string.prober_update_content_step1) + "\n" +
-                    getString(R.string.prober_update_content_step2) + "\n" +
-                    getString(R.string.prober_update_content_step3) + "\n" +
-                    getString(R.string.prober_update_content_step4) + "\n"
-
-            proberUpdateTipsDialog = MaterialDialog.Builder(requireContext())
-                .title(getString(R.string.prober_update_help))
-                .content(helpStringBuilder)
-                .build()
-            proberUpdateTipsDialog.show()
-        }
+        val steps = listOf(
+            R.string.prober_update_content_step1,
+            R.string.prober_update_content_step2,
+            R.string.prober_update_content_step3,
+            R.string.prober_update_content_step4
+        )
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.prober_update_help)
+            .setMessage(steps.joinToString("\n") { getString(it) })
+            .setPositiveButton(R.string.common_confirm, null)
+            .show()
     }
 }

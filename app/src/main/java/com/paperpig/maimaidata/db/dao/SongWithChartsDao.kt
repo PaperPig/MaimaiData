@@ -1,11 +1,9 @@
 package com.paperpig.maimaidata.db.dao
 
-import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
-import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.db.entity.AliasEntity
 import com.paperpig.maimaidata.db.entity.ChartEntity
 import com.paperpig.maimaidata.db.entity.SongDataEntity
@@ -31,30 +29,20 @@ interface SongWithChartsDao : ChartDao, SongDao, AliasDao {
      * @param songDataList 歌曲列表
      * @param chartList 谱面列表
      * @param aliasList 别名列表
-     * @return 返回操作结果。
      */
     @Transaction
     fun replaceAllSongsAndCharts(
         songDataList: List<SongDataEntity>,
         chartList: List<ChartEntity>,
         aliasList: List<AliasEntity>
-    ): Boolean {
-        return try {
-            clearSongData()
-            clearCharts()
-            clearAlias()
-
-            insertAllSongs(songDataList)
-            insertAllCharts(chartList)
-            insertAllAlias(aliasList)
-            true
-        } catch (e: Exception) {
-            Log.e(
-                AppDataBase.DATABASE_NAME,
-                "Transaction replaceAllSongsAndCharts failed: ${e.message}"
-            )
-            false
-        }
+    ) {
+        // 写入错误交给 Room 回滚整个替换事务。
+        clearSongData()
+        clearCharts()
+        clearAlias()
+        insertAllSongs(songDataList)
+        insertAllCharts(chartList)
+        insertAllAlias(aliasList)
     }
 
 

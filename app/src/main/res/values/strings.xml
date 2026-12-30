@@ -168,11 +168,16 @@
     <string name="maimai_data_update_title">新版本：%s</string>
     <string name="maimai_data_update_default_content">BUG修复</string>
     <string name="maimai_data_update_download">下载</string>
+    <string name="maimai_data_update_ignore">此版本不再提醒</string>
     <string name="maimai_data_data_update_title">数据更新</string>
-    <string name="maimai_data_data_update_info">本地数据版本:%s，检测到数据版本:%s，需要现在更新吗？</string>
-    <string name="maimai_data_download_title">正在下载</string>
-    <string name="maimai_data_start_download">开始下载</string>
-    <string name="maimai_data_download_error">下载出错，请重新下载</string>
+    <string name="maimai_data_data_update_info">本地曲库版本为 %1$s，新版本为 %2$s。现在在后台更新吗？</string>
+    <string name="maimai_data_update_downloading">正在下载曲库</string>
+    <string name="maimai_data_update_percent">%1$d%%</string>
+    <string name="maimai_data_update_applying">正在更新本地曲库</string>
+    <string name="maimai_data_update_file_size">%1$s / %2$s</string>
+    <string name="maimai_data_update_downloaded_size">已下载 %1$s</string>
+    <string name="maimai_data_data_update_success">曲库已更新</string>
+    <string name="maimai_data_download_error">曲库更新失败，请稍后重试</string>
     <string name="select_account_hint">请选择账号</string>
     <string name="type_in_account_pwd_hint">请输入用户名或密码</string>
 
@@ -186,6 +191,10 @@
     <string name="feedback">建议和反馈</string>
 
     <string name="settings">设置</string>
+    <string name="settings_check_app_update">检查更新</string>
+    <string name="settings_checking_update">正在检查更新…</string>
+    <string name="settings_app_is_latest">当前已是最新版本</string>
+    <string name="settings_check_update_failed">检查更新失败，请稍后重试</string>
     <string name="settings_enable_show_alias">启用别名显示</string>
     <string name="settings_enable_alias_search">启用别名搜索</string>
     <string name="settings_enable_charter_search">启用谱师搜索</string>

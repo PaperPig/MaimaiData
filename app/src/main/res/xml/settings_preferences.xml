@@ -32,6 +32,11 @@
         app:iconSpaceReserved="false" />
 
     <Preference
+        app:iconSpaceReserved="false"
+        app:key="check_app_update"
+        app:title="@string/settings_check_app_update" />
+
+    <Preference
         app:fragment="com.paperpig.maimaidata.ui.about.AboutFragment"
         app:iconSpaceReserved="false"
         app:key="jump_to_about"

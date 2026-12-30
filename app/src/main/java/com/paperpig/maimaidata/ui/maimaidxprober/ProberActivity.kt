@@ -12,7 +12,6 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import androidx.viewpager2.widget.ViewPager2
-import com.afollestad.materialdialogs.MaterialDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityProberBinding
@@ -303,10 +302,11 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
             val preview = missingTitles.take(5).joinToString("、")
             val suffix = if (missingTitles.size > 5) " 等共 ${missingTitles.size} 首" else ""
             val content = "${getString(R.string.mismatching_data_content)}\n\n未匹配曲目：$preview$suffix"
-            MaterialDialog.Builder(this@ProberActivity)
-                .title(getString(R.string.mismatching_data_title))
-                .content(content)
-                .positiveText(R.string.common_confirm).show()
+            MaterialAlertDialogBuilder(this@ProberActivity)
+                .setTitle(R.string.mismatching_data_title)
+                .setMessage(content)
+                .setPositiveButton(R.string.common_confirm, null)
+                .show()
         }
 
         binding.oldVersionRdoBtn.text = String.format(

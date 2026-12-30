@@ -2,7 +2,6 @@ package com.paperpig.maimaidata.repository
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.map
-import com.paperpig.maimaidata.MaimaiDataApplication
 import com.paperpig.maimaidata.db.dao.SongWithChartsDao
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.model.SongData
@@ -28,8 +27,8 @@ class SongWithChartRepository private constructor(private val songChartDao: Song
     /**
      * 更新本地歌曲谱面数据库信息
      */
-    suspend fun updateDatabase(list: List<SongData>): Boolean {
-        return withContext(Dispatchers.IO) {
+    suspend fun updateDatabase(list: List<SongData>) {
+        withContext(Dispatchers.IO) {
             val convertToChartEntities = JsonConvertToDb.convertSongData(list)
             songChartDao.replaceAllSongsAndCharts(
                 convertToChartEntities.songs,

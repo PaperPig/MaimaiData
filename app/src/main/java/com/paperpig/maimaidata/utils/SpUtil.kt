@@ -46,6 +46,7 @@ object SpUtil {
 
     private const val KEY_VERSION = "db_version"
     private const val KEY_LAST_UPDATE_TIME = "chart_stats_db_last_update_time"
+    private const val KEY_IGNORED_APP_VERSIONS = "ignored_app_versions"
 
     private const val KEY_SEARCH_HISTORY = "search_history"
     private const val KEY_SONG_LIST_COMPACT_MODE = "song_list_compact_mode"
@@ -207,6 +208,16 @@ object SpUtil {
 
     fun setDataVersion(version: String) {
         versionPrefs.edit { putString(KEY_VERSION, version) }
+    }
+
+    /** 只检查指定的新版本是否曾被用户选择忽略。 */
+    fun isAppVersionIgnored(version: String): Boolean =
+        version in versionPrefs.getStringSet(KEY_IGNORED_APP_VERSIONS, emptySet()).orEmpty()
+
+    /** 记录被忽略的版本，供后续自动检查时跳过提醒。 */
+    fun ignoreAppVersion(version: String) {
+        val ignored = versionPrefs.getStringSet(KEY_IGNORED_APP_VERSIONS, emptySet()).orEmpty()
+        versionPrefs.edit { putStringSet(KEY_IGNORED_APP_VERSIONS, ignored + version) }
     }
 
     fun saveLastUpdateChartStats(time: Long) {

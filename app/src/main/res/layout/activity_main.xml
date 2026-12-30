@@ -43,6 +43,10 @@
                 app:elevation="0dp"
                 app:menu="@menu/nav_menu" />
         </LinearLayout>
+
+        <include
+            android:id="@+id/song_data_update_status"
+            layout="@layout/view_song_data_update_status" />
     </FrameLayout>
 </LinearLayout>
 
