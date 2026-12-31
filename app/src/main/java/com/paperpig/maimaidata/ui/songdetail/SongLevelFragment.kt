@@ -28,7 +28,7 @@ import com.paperpig.maimaidata.model.ChartNotesRank
 import com.paperpig.maimaidata.model.DifficultyType
 import com.paperpig.maimaidata.model.FriendChartKey
 import com.paperpig.maimaidata.model.FriendRanking
-import com.paperpig.maimaidata.model.DxJudgmentLoss
+import com.paperpig.maimaidata.shared.judgment.DxJudgmentLoss
 import com.paperpig.maimaidata.model.NoteRankScope
 import com.paperpig.maimaidata.repository.ChartRepository
 import com.paperpig.maimaidata.repository.ChartStatsRepository

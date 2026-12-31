@@ -21,4 +21,60 @@
     <string name="finale_invalid_break_score">请检查绝赞总分和 BREAK 判定次数</string>
     <string name="finale_judgment_input_label">%1$s %2$s 次数</string>
     <string name="navigate_back">返回</string>
+
+    <!-- Rating Calculator -->
+    <string name="rating_calculator">Rating 计算</string>
+    <string name="rating_target_title">目标 Rating 配置</string>
+    <string name="target_rating">目标 Rating</string>
+    <string name="rating_target_hint">输入目标 Rating，查看定数和达成率组合。</string>
+    <string name="rating_target_no_results">当前目标没有可用的定数和达成率组合。</string>
+    <string name="rating_target_invalid">请输入大于 0 的目标 Rating</string>
+    <string name="song_level">歌曲定数</string>
+    <string name="achievement">达成率</string>
+    <string name="single_rating">单曲 Rating</string>
+    <string name="total_rating">合计 Rating</string>
+    <string name="rating_single_title">单曲 Rating 计算</string>
+    <string name="version_check_target_ap">AP</string>
+    <string name="rating_initial_value">0</string>
+    <string name="rating_sheet">RANK 系数表</string>
+    <string name="rank">RANK</string>
+    <string name="coefficient">系数</string>
+    <string name="rate">倍率（达成率 × 系数）</string>
+    <string name="rating_single_formula">单曲 Rating = 歌曲定数 × 系数 × 达成率（最高按 100.5% 计算，向下取整）+ AP 奖励（AP / AP+ 额外 +1）</string>
+    <string name="rating_total_formula">总 Rating = 最新两代新曲的最高 15 首单曲 Rating + 其余历史版本的最高 35 首单曲 Rating</string>
+
+    <!-- Judgment Loss -->
+    <string name="touch">TOUCH</string>
+    <string name="song_detail_judgment_loss">判定扣分</string>
+    <string name="song_detail_great_80">80%</string>
+    <string name="song_detail_great_60">60%</string>
+    <string name="song_detail_great_50">50%</string>
+    <string name="down50">50落</string>
+    <string name="down100">100落</string>
+    <string name="common_confirm">确定</string>
+
+    <!-- Break Distribution -->
+    <string name="break_distribution">判定计算</string>
+    <string name="break_input_hint">填写各类音符的总数和判定次数。PF 填成绩单上 BREAK（绝赞）的普通 PERFECT 次数，即 50 落和 100 落的合计。判定次数留空按 0 计算，剩余音符自动计入 CRITICAL PERFECT。</string>
+    <string name="break_count_label">总数</string>
+    <string name="break_show_judgment_loss">查看判定扣分</string>
+    <string name="break_note_total_error">请至少填写一种音符的总数</string>
+    <string name="break_perfect_short">PF</string>
+    <string name="break_great_short">GR</string>
+    <string name="break_good_short">GD</string>
+    <string name="break_miss_short">MS</string>
+    <string name="break_input_label">%1$s %2$s</string>
+    <string name="break_target_optional">达成率（可选）</string>
+    <string name="break_target_error">请输入 0 到 101 之间的达成率</string>
+    <string name="break_count_error">%1$s 的判定次数不能超过音符总数</string>
+    <string name="break_number_error">请输入非负整数</string>
+    <string name="break_total_error">BREAK 总数必须大于 0</string>
+    <string name="break_calculate">计算可能的分布</string>
+    <string name="break_calculating">正在计算…</string>
+    <string name="break_no_results">没有符合达成率的分布</string>
+    <string name="break_result_count">已显示 %1$d 种分布</string>
+    <string name="break_more_results">显示更多</string>
+    <string name="break_great_2000">GREAT 80%</string>
+    <string name="break_great_1500">GREAT 60%</string>
+    <string name="break_great_1250">GREAT 50%</string>
 </resources>

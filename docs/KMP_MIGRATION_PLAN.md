@@ -1,6 +1,6 @@
 # MaimaiData 跨平台迁移计划
 
-**状态：实施中（A0 / A1 / A2 已通过，待进入 A3）。**
+**状态：实施中（A0 / A1 / A2 / A3 已通过，待进入 A4）。**
 
 目标是用同一份 Kotlin 业务代码和 Compose Multiplatform 页面产出 Android 与 iOS 应用。先在 Android 完成迁移并对照原版验收，确认可替代当前版本后，再开始 iOS 工程和平台适配。现有 Android 产品是行为和界面的基准。
 
@@ -104,9 +104,9 @@ A1 的工具链选择需参考 [KMP 兼容表](https://kotlinlang.org/docs/multi
 | 歌曲详情与谱面切换 | 曲库/完成表/查分点击歌曲 | 待迁移 | A4 |
 | 曲绘大图查看、保存与分享 | 歌曲详情页点击曲绘 | 待迁移 | A4（查看）/ A5（保存与分享） |
 | FiNALE 转 DX | Rating 页 → DX分数转换 | 已通过 | 验收通过，已清理旧 XML 布局与样式 |
-| 单曲与目标 Rating 计算 | Rating 页 → Rating 计算器 | 待迁移 | A1 基础公式 / A3 页面 |
-| 判定扣分规则与展示 | 歌曲详情页 | 待迁移 | A3 规则 / A4 页面 |
-| BREAK 绝赞分布 | Rating 页 → BREAK 分布 | 待迁移 | A3 |
+| 单曲与目标 Rating 计算 | Rating 页 → Rating 计算器 | 已通过 | 验收通过，已清理旧 XML 布局、样式、适配器与模型 |
+| 判定扣分规则与展示 | 歌曲详情页 / BREAK 分布弹窗 | 已通过 | 验收通过，`shared` 规则与 `JudgmentLossTable` 由歌曲详情与 BREAK 分布共用 |
+| BREAK 绝赞分布 | Rating 页 → BREAK 分布 | 已通过 | 验收通过，已清理旧 XML 布局、副本算法与未引用字符串 |
 | 等级完成表 | Rating 页 → 等级进度 | 待迁移 | A4 |
 | 版本/牌子完成表 | Rating 页 → 版本进度 | 待迁移 | A4 |
 | 水鱼账号登录/切换/删除 | Rating 页 → 水鱼登录/切换 | 待迁移 | A5 |
