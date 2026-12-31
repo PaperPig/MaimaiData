@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dx_score_transform">DX分数转换</string>
+    <string name="finale_judgments">FiNALE 判定</string>
+    <string name="finale_judgment_hint">按成绩单填写各键型的判定次数，空白按 0 计算。</string>
+    <string name="song_detail_note_type">键型</string>
+    <string name="perfect">PERFECT</string>
+    <string name="great">GREAT</string>
+    <string name="good">GOOD</string>
+    <string name="miss">MISS</string>
+    <string name="tap">TAP</string>
+    <string name="hold">HOLD</string>
+    <string name="slide">SLIDE</string>
+    <string name="note_break">BREAK</string>
+    <string name="finale_optional_break_score">绝赞总分（可选）</string>
+    <string name="finale_break_score_hint">BREAK 全为 PERFECT 时，可按总分算精确值。</string>
+    <string name="calculate">计算</string>
+    <string name="finale_dx_achievement">DX 达成率</string>
+    <string name="song_detail_empty_value">—</string>
+    <string name="finale_no_judgments">请至少填写一项判定次数</string>
+    <string name="finale_invalid_break_score">请检查绝赞总分和 BREAK 判定次数</string>
+    <string name="finale_judgment_input_label">%1$s %2$s 次数</string>
+    <string name="navigate_back">返回</string>
+</resources>
