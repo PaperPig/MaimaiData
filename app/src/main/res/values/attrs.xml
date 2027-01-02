@@ -3,8 +3,4 @@
     <declare-styleable name="MaimaiDxBackgroundView">
         <attr name="showCorners" format="boolean" />
     </declare-styleable>
-
-    <declare-styleable name="ClearEditText">
-        <attr name="searchLensTint" format="color" />
-    </declare-styleable>
 </resources>

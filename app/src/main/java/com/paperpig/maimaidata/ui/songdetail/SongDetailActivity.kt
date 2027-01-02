@@ -1,93 +1,141 @@
 package com.paperpig.maimaidata.ui.songdetail
 
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
-import android.app.ActivityOptions
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Rect
-import android.graphics.drawable.Animatable
-import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.media.MediaPlayer
 import android.os.Bundle
-import android.text.TextUtils
+import android.os.SystemClock
 import android.util.Log
-import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
-import android.view.Window
-import android.view.WindowManager
-import android.view.animation.LinearInterpolator
-import android.widget.ImageView
-import android.widget.PopupWindow
-import android.widget.TextView
 import android.widget.Toast
-import androidx.annotation.ColorInt
-import androidx.annotation.DrawableRes
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.ColorUtils
-import androidx.core.graphics.withClip
-import androidx.core.graphics.withTranslation
-import androidx.core.view.isVisible
-import androidx.core.view.marginBottom
-import androidx.core.view.marginTop
-import androidx.core.view.updateLayoutParams
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.FragmentPagerAdapter
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.zIndex
+import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
-import androidx.viewpager.widget.ViewPager
-import com.google.android.flexbox.FlexboxLayout
-import com.google.android.material.appbar.AppBarLayout
+import com.bumptech.glide.request.target.CustomTarget
+import com.bumptech.glide.request.transition.Transition
+import com.paperpig.maimaidata.MaimaiDataApplication
 import com.paperpig.maimaidata.R
-import com.paperpig.maimaidata.databinding.ActivitySongDetailBinding
 import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.glide.GlideApp
-import com.paperpig.maimaidata.model.NoteRankScope
+import com.paperpig.maimaidata.model.ChartNotesRank
+import com.paperpig.maimaidata.model.DifficultyType
+import com.paperpig.maimaidata.model.FriendChartKey
+import com.paperpig.maimaidata.model.FriendRanking
 import com.paperpig.maimaidata.network.MaimaiDataClient
+import com.paperpig.maimaidata.network.lxns.LxnsClient
 import com.paperpig.maimaidata.repository.AliasRepository
+import com.paperpig.maimaidata.repository.ChartRepository
+import com.paperpig.maimaidata.repository.ChartStatsRepository
 import com.paperpig.maimaidata.repository.RecordRepository
-import com.paperpig.maimaidata.ui.BaseActivity
-import com.paperpig.maimaidata.utils.Constants
+import com.paperpig.maimaidata.shared.imageviewer.CoverImageResolver
+import com.paperpig.maimaidata.shared.imageviewer.SharedCoverViewerOverlay
+import com.paperpig.maimaidata.shared.songdetail.NoteRankScope
+import com.paperpig.maimaidata.shared.songdetail.SongDetailCalculator
+import com.paperpig.maimaidata.shared.songdetail.SongDetailData
+import com.paperpig.maimaidata.shared.songdetail.SongDetailScreen
+import com.paperpig.maimaidata.shared.songdetail.SongDetailShareContent
+import com.paperpig.maimaidata.shared.songdetail.TtsPlaybackState
+import com.paperpig.maimaidata.shared.ui.LocalMaimaiImageRenderer
+import com.paperpig.maimaidata.ui.compose.AndroidMaimaiImageRenderer
+import com.paperpig.maimaidata.utils.FriendStore
+import com.paperpig.maimaidata.utils.PermissionHelper
 import com.paperpig.maimaidata.utils.PictureUtils
 import com.paperpig.maimaidata.utils.SpUtil
 import com.paperpig.maimaidata.utils.TtsManager
-import com.paperpig.maimaidata.utils.applyTopSystemBarsPadding
-import com.paperpig.maimaidata.utils.setCopyOnLongClick
-import com.paperpig.maimaidata.utils.setShrinkOnTouch
-import com.paperpig.maimaidata.utils.toDp
+import com.paperpig.maimaidata.utils.enableAppEdgeToEdge
 import com.paperpig.maimaidata.widgets.Settings
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.sqrt
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
-
-class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
-
-    override val lightStatusBar = true
+class SongDetailActivity : AppCompatActivity() {
 
     private lateinit var data: SongWithChartsEntity
-    private var pendingChartPage: Int? = null
+
+    private var songDetailData by mutableStateOf<SongDetailData?>(null)
+    private var aliases by mutableStateOf<List<String>>(emptyList())
+    private var isFavorite by mutableStateOf(false)
+    private var noteRankScope by mutableStateOf(NoteRankScope.ALL)
+    private var ttsState by mutableStateOf(TtsPlaybackState.IDLE)
+    private var ttsReadingPopupText by mutableStateOf<String?>(null)
+    private var shareRequest by mutableStateOf<ShareCaptureRequest?>(null)
+    private var isSharing by mutableStateOf(false)
+
+    private var coverViewerMounted by mutableStateOf(false)
+    private var coverViewerOpen by mutableStateOf(false)
+    private var jacketBoundsInRoot by mutableStateOf<Rect?>(null)
+    private var coverViewerPainter by mutableStateOf<Painter?>(null)
+    private var coverViewerShowActions by mutableStateOf(false)
+    private var coverViewerLoadedBitmap: Bitmap? = null
+    private var coverViewerHighResLoaded = false
+    private var coverViewerFileName: String? = null
+    private var lastCoverActionClickTime = 0L
+    private val coverTargets = mutableListOf<CustomTarget<Bitmap>>()
+    private lateinit var permissionHelper: PermissionHelper
+
+    private val requestPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+            permissionHelper.onRequestPermissionsResult(result)
+        }
+
+    private var loadedRecords: List<RecordEntity> = emptyList()
+    private val fitDiffByChartIndex = mutableMapOf<Int, Double?>()
+    private val allRankByChartIndex = mutableMapOf<Int, ChartNotesRank?>()
+    private val sameLevelRankByChartIndex = mutableMapOf<Int, ChartNotesRank?>()
+    private val friendRankingsByChartIndex = mutableMapOf<Int, List<FriendRanking>>()
+
+    private var friendRankingJob: Job? = null
+    private var ttsJob: Job? = null
     private var shareJob: Job? = null
-    private val _noteRankScope = MutableLiveData(NoteRankScope.ALL)
-    val noteRankScope: LiveData<NoteRankScope> = _noteRankScope
+
+    private data class ShareCaptureRequest(
+        val selectedPageIndex: Int,
+        val titleExpanded: Boolean,
+        val jacketPainter: Painter?,
+        val recorded: CompletableDeferred<Result<Unit>> = CompletableDeferred()
+    )
 
     // 异步准备音频，并统一处理解码或播放失败。
     private val mediaPlayer = MediaPlayer().apply {
         setOnPreparedListener {
             it.start()
-            updateTtsState(TtsState.PLAYING)
+            ttsState = TtsPlaybackState.PLAYING
         }
-        setOnCompletionListener { updateTtsState(TtsState.IDLE) }
+        setOnCompletionListener { ttsState = TtsPlaybackState.IDLE }
         setOnErrorListener { player, what, extra ->
             Log.e("TTS", "Audio playback failed: $what, $extra")
             player.reset()
@@ -95,22 +143,13 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
             true
         }
     }
-    private var ttsJob: Job? = null
-    private var ttsAnimator: ObjectAnimator? = null
-    private var ttsState = TtsState.IDLE
-    private var ttsReadingPopup: PopupWindow? = null
-
-    // 区分语音准备和实际播放，以便按钮显示对应反馈。
-    private enum class TtsState { IDLE, LOADING, PLAYING }
 
     companion object {
         const val EXTRA_DATA_KEY = "data"
         private const val EXTRA_CHART_INDEX = "chart_index"
-        private const val STATE_TITLE_EXPANDED = "song_title_expanded"
         private const val STATE_NOTE_RANK_SCOPE = "note_rank_scope"
-        private const val COLLAPSED_TITLE_LINES = 2
-        private const val MAX_SHARE_IMAGE_EDGE = 8192
-        private const val MAX_SHARE_IMAGE_PIXELS = 8_000_000
+        private const val COVER_ACTION_DEBOUNCE_MS = 500L
+        private const val SHARE_CAPTURE_TIMEOUT_MS = 5000L
 
         fun actionStart(
             context: Context,
@@ -125,336 +164,575 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
         }
     }
 
-    override fun onBeforeSetContentView() {
-        window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
-        window.requestFeature(Window.FEATURE_CONTENT_TRANSITIONS)
-    }
-
-    override fun inflateBinding() = ActivitySongDetailBinding.inflate(layoutInflater)
-
-    override fun onApplyCustomEdgeToEdgeInsets() {
-        // 由固定的根布局留出状态栏空间，并裁剪滑动中的页头和谱面。
-        binding.root.applyTopSystemBarsPadding(includeHorizontal = false)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableAppEdgeToEdge(
+            lightNavigationBar = true,
+            lightStatusBar = true
+        )
+        permissionHelper = PermissionHelper.with(this)
 
-        with(binding) {
-            setSupportActionBar(toolbar)
-            supportActionBar?.apply {
-                setDisplayHomeAsUpEnabled(true)
-                setDisplayShowHomeEnabled(true)
-            }
+        data = intent.getParcelableExtra<SongWithChartsEntity>(EXTRA_DATA_KEY)!!
+        savedInstanceState?.getString(STATE_NOTE_RANK_SCOPE)?.let { scopeName ->
+            runCatching { NoteRankScope.valueOf(scopeName) }
+                .getOrNull()
+                ?.let { noteRankScope = it }
+        }
 
-            data = intent.getParcelableExtra<SongWithChartsEntity>(EXTRA_DATA_KEY)!!
-            if (savedInstanceState == null) {
-                val chartIndex = intent.getIntExtra(EXTRA_CHART_INDEX, -1)
-                if (chartIndex in data.charts.indices) {
-                    pendingChartPage = data.charts.lastIndex - chartIndex
+        val initialChartIndex = if (savedInstanceState == null) {
+            intent.getIntExtra(EXTRA_CHART_INDEX, -1)
+        } else {
+            -1
+        }
+        val initialPageIndex = SongDetailCalculator.pageIndexForChart(
+            chartCount = data.charts.size,
+            chartIndex = initialChartIndex
+        )
+
+        val songId = data.songData.id.toString()
+        isFavorite = SpUtil.isFavorite(songId)
+        rebuildSongDetailData()
+
+        val defaultMaxValues = MaimaiDataApplication.instance.maxNotesStats?.let {
+            listOf(it.total, it.tap, it.hold, it.slide, it.touch, it.break_)
+        } ?: emptyList()
+
+        setContent {
+            val currentSong = songDetailData
+            if (currentSong != null) {
+                BackHandler(enabled = coverViewerOpen) {
+                    closeCoverViewer()
                 }
-            } else {
-                savedInstanceState.getString(STATE_NOTE_RANK_SCOPE)?.let { scopeName ->
-                    runCatching { NoteRankScope.valueOf(scopeName) }
-                        .getOrNull()
-                        ?.let { _noteRankScope.value = it }
+                LaunchedEffect(coverViewerOpen) {
+                    enableAppEdgeToEdge(
+                        lightNavigationBar = !coverViewerOpen,
+                        lightStatusBar = !coverViewerOpen
+                    )
                 }
-            }
-            val songData = data.songData
 
-            val genreColor = ContextCompat.getColor(this@SongDetailActivity, songData.bgColor)
-            val headerColor = ColorUtils.blendARGB(Color.WHITE, genreColor, 0.13f)
-            root.setBackgroundColor(headerColor)
-            appbarLayout.setBackgroundColor(headerColor)
-            toolbar.setBackgroundColor(headerColor)
-            val expandedToolbarTitle = getString(R.string.song_detail_title)
-            supportActionBar?.title = expandedToolbarTitle
-            appbarLayout.addOnOffsetChangedListener(AppBarLayout.OnOffsetChangedListener { appBar, offset ->
-                val collapseRange = appBar.totalScrollRange
-                val collapsed = collapseRange > 0 && -offset >= collapseRange * 0.8f
-                val title = if (collapsed) songData.title else expandedToolbarTitle
-                if (toolbar.title != title) {
-                    supportActionBar?.title = title
-                }
-            })
-            songJacket.clipToOutline = true
-            GlideApp.with(this@SongDetailActivity)
-                .load(MaimaiDataClient.IMAGE_BASE_URL + songData.imageUrl)
-                .disallowHardwareConfig()
-                .placeholder(R.drawable.mmd_song_jacket_placeholder)
-                .error(R.drawable.mmd_song_jacket_placeholder)
-                .into(songJacket)
-
-            //显示歌曲信息
-            setupSongTitle(songData.title, savedInstanceState?.getBoolean(STATE_TITLE_EXPANDED) == true)
-
-            songIdText.apply {
-                text = songData.id.toString()
-
-                setShrinkOnTouch()
-                setCopyOnLongClick(songData.id.toString())
-            }
-
-            songArtist.text = songData.artist
-            songBpm.text = songData.bpm.toString()
-            songGenre.text = songData.genre
-            songType.apply {
-                val isDx = songData.type == Constants.CHART_TYPE_DX
-                setImageResource(if (isDx) R.drawable.ic_deluxe else R.drawable.ic_standard)
-                contentDescription = getString(
-                    if (isDx) R.string.song_detail_dx_chart else R.string.song_detail_standard_chart
-                )
-            }
-            setVersionImage(songAddVersion, songData.version)
-            setCnVersionImage(songAddCnVersion, songData.from)
-            songVersions.isVisible = songAddVersion.isVisible || songAddCnVersion.isVisible
-
-            // 同一按钮负责播放和取消，加载期间也能立即停止。
-            ttsPlayButton.setOnClickListener {
-                if (ttsState == TtsState.IDLE) {
-                    playTTS(songData.reading)
-                } else {
-                    stopTts()
-                }
-            }
-
-
-            if (Settings.getEnableShowAlias()) {
-                AliasRepository.getInstance(AppDataBase.getInstance().aliasDao())
-                    .getAliasListBySongId(songData.id).observe(this@SongDetailActivity) { aliases ->
-                        aliasSection.isVisible = aliases.isNotEmpty()
-                        songAliases.removeAllViews()
-                        aliases.forEach { item ->
-                            val chip = TextView(this@SongDetailActivity).apply {
-                                text = item.alias
-                                textSize = 13f
-                                setTextColor(ContextCompat.getColor(context, R.color.song_detail_text))
-                                setBackgroundResource(R.drawable.song_detail_alias)
-                                layoutParams = FlexboxLayout.LayoutParams(
-                                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                                    ViewGroup.LayoutParams.WRAP_CONTENT
-                                ).apply {
-                                    marginEnd = 6.toDp().toInt()
-                                    bottomMargin = 4.toDp().toInt()
-                                }
-                                setShrinkOnTouch()
-                                setCopyOnLongClick(item.alias)
+                CompositionLocalProvider(LocalMaimaiImageRenderer provides AndroidMaimaiImageRenderer) {
+                    val activeShare = shareRequest
+                    Layout(
+                        content = {
+                            if (activeShare != null) {
+                                OffscreenShareCaptureHost(
+                                    song = currentSong,
+                                    aliases = aliases,
+                                    defaultMaxValues = defaultMaxValues,
+                                    noteRankScope = noteRankScope,
+                                    request = activeShare,
+                                    onBitmapCaptured = { bitmap ->
+                                        handleCapturedShareBitmap(bitmap)
+                                    },
+                                    onCaptureFailed = { error ->
+                                        handleShareFailure(error)
+                                    }
+                                )
                             }
-                            songAliases.addView(chip)
+
+                            SongDetailScreen(
+                                song = currentSong,
+                                aliases = aliases,
+                                coverBaseUrl = MaimaiDataClient.IMAGE_BASE_URL,
+                                defaultMaxValues = defaultMaxValues,
+                                isFavorite = isFavorite,
+                                ttsState = ttsState,
+                                ttsReadingPopupText = ttsReadingPopupText,
+                                initialPageIndex = initialPageIndex,
+                                noteRankScope = noteRankScope,
+                                isSharing = isSharing,
+                                hideJacketForTransition = coverViewerMounted,
+                                onJacketBoundsChanged = { bounds ->
+                                    jacketBoundsInRoot = bounds
+                                },
+                                onNavigateBack = { finish() },
+                                onToggleFavorite = {
+                                    val next = !isFavorite
+                                    SpUtil.setFavorite(songId, next)
+                                    isFavorite = next
+                                },
+                                onShareClick = { selectedPageIndex, titleExpanded, jacketPainter ->
+                                    requestShareCapture(selectedPageIndex, titleExpanded, jacketPainter)
+                                },
+                                onCoverClick = { jacketPainter ->
+                                    openCoverViewer(currentSong, jacketPainter)
+                                },
+                                onTtsClick = {
+                                    if (ttsState == TtsPlaybackState.IDLE) {
+                                        playTTS(currentSong.reading)
+                                    } else {
+                                        stopTts()
+                                    }
+                                },
+                                onDismissTtsPopup = { ttsReadingPopupText = null },
+                                onSelectNoteRankScope = { scope -> noteRankScope = scope },
+                                onNoRecordTipsClick = {
+                                    Toast.makeText(
+                                        this@SongDetailActivity,
+                                        R.string.no_record_tips,
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                },
+                                onCopyText = { text -> copyTextToClipboard(text) }
+                            )
+
+                            if (coverViewerMounted) {
+                                SharedCoverViewerOverlay(
+                                    isOpen = coverViewerOpen,
+                                    sourceBoundsInRoot = jacketBoundsInRoot,
+                                    imagePainter = coverViewerPainter,
+                                    showActionButtons = coverViewerShowActions,
+                                    onSaveClick = { handleSaveCoverClick() },
+                                    onShareClick = { handleShareCoverClick() },
+                                    onDismissRequest = { closeCoverViewer() },
+                                    onClosed = { onCoverViewerClosed() }
+                                )
+                            }
+                        }
+                    ) { measurables, constraints ->
+                        val exactConstraints = Constraints.fixed(constraints.maxWidth, constraints.maxHeight)
+                        val placeables = measurables.map { it.measure(exactConstraints) }
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeables.forEach { it.placeRelative(0, 0) }
                         }
                     }
-            }
-
-            //打开歌曲大图
-            songJacket.setOnClickListener {
-                val options: ActivityOptions = ActivityOptions
-                    .makeSceneTransitionAnimation(
-                        this@SongDetailActivity,
-                        binding.songJacket,
-                        "shared_image"
-                    )
-                PinchImageActivity.actionStart(
-                    this@SongDetailActivity,
-                    MaimaiDataClient.IMAGE_BASE_URL + songData.imageUrl,
-                    songData.id.toString(),
-                    options.toBundle()
-                )
-            }
-
-            val songId = songData.id.toString()
-            updateFavoriteState(SpUtil.isFavorite(songId))
-            favButton.setOnClickListener {
-                val favorite = !SpUtil.isFavorite(songId)
-                SpUtil.setFavorite(songId, favorite)
-                updateFavoriteState(favorite)
-            }
-
-            viewPager.addOnPageChangeListener(object : ViewPager.SimpleOnPageChangeListener() {
-                override fun onPageScrollStateChanged(state: Int) {
-                    shareButton.isEnabled = state == ViewPager.SCROLL_STATE_IDLE &&
-                        (viewPager.adapter?.count ?: 0) > 0
                 }
-            })
-            shareButton.setOnClickListener { shareSongDetails(headerColor) }
-
-            //获取成绩数据
-            RecordRepository.getInstance(AppDataBase.getInstance().recordDao())
-                .getRecordsBySongId(songData.id).observe(this@SongDetailActivity) {
-                    setupFragments(it)
-                }
+            }
         }
+
+        observeSongData()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshFriendRankings()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_TITLE_EXPANDED, binding.songTitle.maxLines > COLLAPSED_TITLE_LINES)
-        outState.putString(
-            STATE_NOTE_RANK_SCOPE,
-            (_noteRankScope.value ?: NoteRankScope.ALL).name
-        )
+        outState.putString(STATE_NOTE_RANK_SCOPE, noteRankScope.name)
     }
 
-    fun setNoteRankScope(scope: NoteRankScope) {
-        if (_noteRankScope.value != scope) {
-            _noteRankScope.value = scope
-        }
+    // 离开详情页时停止语音，防止后台请求完成后突然播放。
+    override fun onStop() {
+        stopTts()
+        super.onStop()
     }
 
-    private fun setupSongTitle(title: String, expanded: Boolean) = with(binding) {
-        songTitle.apply {
-            text = title
-            setShrinkOnTouch()
-            setCopyOnLongClick(title)
-            setOnClickListener { setSongTitleExpanded(maxLines == COLLAPSED_TITLE_LINES) }
-            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                post {
-                    val titleLayout = layout ?: return@post
-                    val lastLine = titleLayout.lineCount - 1
-                    val canToggle = maxLines > COLLAPSED_TITLE_LINES ||
-                        (lastLine >= 0 && titleLayout.getEllipsisCount(lastLine) > 0)
-                    isClickable = canToggle
-                    songTitleToggle.isVisible = canToggle
+    // 释放原生播放器，避免多次打开详情页积累音频资源。
+    override fun onDestroy() {
+        friendRankingJob?.cancel()
+        shareJob?.cancel()
+        shareRequest = null
+        isSharing = false
+        clearCoverViewerTargets()
+        coverViewerPainter = null
+        coverViewerLoadedBitmap = null
+        ttsReadingPopupText = null
+        mediaPlayer.release()
+        super.onDestroy()
+    }
+
+    private fun observeSongData() {
+        val db = AppDataBase.getInstance()
+        val songId = data.songData.id
+
+        if (Settings.getEnableShowAlias()) {
+            AliasRepository.getInstance(db.aliasDao())
+                .getAliasListBySongId(songId)
+                .observe(this) { list ->
+                    aliases = list.map { it.alias }
                 }
+        }
+
+        RecordRepository.getInstance(db.recordDao())
+            .getRecordsBySongId(songId)
+            .observe(this) { records ->
+                loadedRecords = records
+                rebuildSongDetailData()
+            }
+
+        val statsRepo = ChartStatsRepository.getInstance(db.chartStatsDao())
+        val chartRepo = ChartRepository.getInstance(db.chartDao())
+        data.charts.forEachIndexed { index, chart ->
+            statsRepo.getChartStatsBySongIdAndDifficultyIndex(songId, index)
+                .observe(this) { stats ->
+                    fitDiffByChartIndex[index] = stats?.fitDiff
+                    rebuildSongDetailData()
+                }
+
+            chartRepo.getChartNotesRank(chart, level = null)
+                .observe(this) { rank ->
+                    allRankByChartIndex[index] = rank
+                    rebuildSongDetailData()
+                }
+
+            val isUtage = chart.difficultyType == DifficultyType.UTAGE ||
+                chart.difficultyType == DifficultyType.UTAGE_PLAYER2
+            if (!isUtage && chart.level.isNotBlank()) {
+                chartRepo.getChartNotesRank(chart, level = chart.level)
+                    .observe(this) { rank ->
+                        sameLevelRankByChartIndex[index] = rank
+                        rebuildSongDetailData()
+                    }
             }
         }
-        songTitleToggle.setOnClickListener { songTitle.performClick() }
-        setSongTitleExpanded(expanded)
     }
 
-    private fun setSongTitleExpanded(expanded: Boolean) = with(binding) {
-        songTitle.maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_TITLE_LINES
-        songTitle.ellipsize = if (expanded) null else TextUtils.TruncateAt.END
-        songTitleToggle.setText(
-            if (expanded) R.string.song_detail_collapse_title else R.string.song_detail_expand_title
+    private fun rebuildSongDetailData() {
+        songDetailData = data.toSongDetailData(
+            records = loadedRecords,
+            fitDiffByChartIndex = fitDiffByChartIndex,
+            allRankByChartIndex = allRankByChartIndex,
+            sameLevelRankByChartIndex = sameLevelRankByChartIndex,
+            friendRankingsByChartIndex = friendRankingsByChartIndex
         )
     }
 
-    private fun updateFavoriteState(favorite: Boolean) {
-        binding.favButton.apply {
-            isSelected = favorite
-            contentDescription = getString(
-                if (favorite) R.string.song_detail_favorite_remove else R.string.song_detail_favorite_add
-            )
-        }
-    }
-
-    private fun setupFragments(recordList: List<RecordEntity>) {
-        val list = ArrayList<Fragment>()
-        val song = data.songData
-
-        (1..data.charts.size).forEach { i ->
-            val position = data.charts.size - i
-            // Buddy 的合计成绩属于整首歌，切换 1P/2P 时复用同一条记录。
-            list.add(SongLevelFragment.newInstance(data, position, recordList.find {
-                it.songId == song.id && (song.buddy != null || it.levelIndex == position)
-            }))
-        }
-
-        val pager = binding.viewPager
-        val selectedPage = pendingChartPage ?: pager.currentItem.takeIf { pager.adapter != null }
-        pager.adapter = LevelDataFragmentAdapter(supportFragmentManager, -1, list)
-        binding.tabLayout.setupWithViewPager(pager)
-        if (selectedPage != null && selectedPage in list.indices) {
-            pager.setCurrentItem(selectedPage, false)
-        }
-        pendingChartPage = null
-        binding.shareButton.isEnabled = list.isNotEmpty()
-    }
-
-    private fun shareSongDetails(@ColorInt headerColor: Int) {
-        if (shareJob?.isActive == true) return
-        shareJob = lifecycleScope.launch {
-            try {
-                val bitmap = captureSongDetails(headerColor)
-                val file = try {
-                    PictureUtils.saveCacheBitmap(
-                        this@SongDetailActivity, bitmap, "song_${data.songData.id}_"
-                    ) ?: error("Could not cache song detail image")
-                } finally {
-                    bitmap.recycle()
+    private fun refreshFriendRankings() {
+        friendRankingJob?.cancel()
+        friendRankingsByChartIndex.clear()
+        rebuildSongDetailData()
+        friendRankingJob = lifecycleScope.launch {
+            val loaded = mutableMapOf<Int, List<FriendRanking>>()
+            for (index in data.charts.indices) {
+                val chart = data.charts[index]
+                val key = FriendChartKey.fromCatalog(data.songData.id, chart.difficultyType)
+                    ?: continue
+                val ranks = try {
+                    withContext(Dispatchers.IO) { FriendStore.getInstance().getChartRankings(key) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // A friend cache error must not prevent local song details.
+                    emptyList()
                 }
+                if (ranks.isNotEmpty()) {
+                    loaded[index] = ranks
+                }
+            }
+            friendRankingsByChartIndex.clear()
+            friendRankingsByChartIndex.putAll(loaded)
+            rebuildSongDetailData()
+        }
+    }
+
+    private fun requestShareCapture(
+        selectedPageIndex: Int,
+        titleExpanded: Boolean,
+        jacketPainter: Painter?
+    ) {
+        if (isSharing) return
+        isSharing = true
+        shareRequest = ShareCaptureRequest(
+            selectedPageIndex = selectedPageIndex,
+            titleExpanded = titleExpanded,
+            jacketPainter = jacketPainter
+        )
+    }
+
+    private fun handleCapturedShareBitmap(rawBitmap: Bitmap) {
+        shareRequest = null
+        shareJob = lifecycleScope.launch {
+            var shareBitmap: Bitmap? = null
+            try {
+                shareBitmap = if (rawBitmap.config == Bitmap.Config.HARDWARE) {
+                    rawBitmap.copy(Bitmap.Config.ARGB_8888, false)
+                } else {
+                    rawBitmap
+                }
+                val file = PictureUtils.saveCacheBitmap(
+                    this@SongDetailActivity,
+                    shareBitmap,
+                    "song_${data.songData.id}_"
+                ) ?: error("Could not cache song detail image")
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !isFinishing) {
                     PictureUtils.shareImage(this@SongDetailActivity, file)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("SongDetail", "Failed to share song details", e)
-                Toast.makeText(
-                    this@SongDetailActivity, R.string.image_generation_error, Toast.LENGTH_SHORT
-                ).show()
+                handleShareFailure(e)
+            } finally {
+                if (shareBitmap != null && shareBitmap !== rawBitmap) {
+                    shareBitmap.recycle()
+                }
+                shareRequest = null
+                isSharing = false
             }
         }
     }
 
-    private fun captureSongDetails(@ColorInt headerColor: Int): Bitmap = with(binding) {
-        val adapter = viewPager.adapter as? LevelDataFragmentAdapter
-        val fragment = checkNotNull(adapter?.primaryFragment)
-        val chartContent = fragment.requireView().requireViewById<ViewGroup>(R.id.chart_content)
-        val toolbarSpace = songHeaderToolbarSpace.height
-        val headerHeight = songHeader.height - toolbarSpace
-        val chartTop = headerHeight + tabLayout.height
-        val width = root.width
-        // 将卡片内的好友区转换到整页坐标，分享图可跳过榜单并保留卡片边框。
-        val rankingBounds = Rect(0, chartContent.height, width, chartContent.height)
-        val rankingPanel = chartContent.findViewById<View>(R.id.friend_ranking_panel)
-        if (rankingPanel != null && rankingPanel.isVisible && rankingPanel.height > 0) {
-            rankingBounds.set(0, 0, rankingPanel.width, rankingPanel.height)
-            chartContent.offsetDescendantRectToMyCoords(rankingPanel, rankingBounds)
-            rankingBounds.top -= rankingPanel.marginTop
-            rankingBounds.bottom += rankingPanel.marginBottom
-        }
-        val rankingHeight = rankingBounds.height()
-        val height = chartTop + chartContent.height - rankingHeight
-        check(width > 0 && headerHeight > 0 && tabLayout.height > 0 && chartContent.height > 0)
+    private fun handleShareFailure(error: Throwable) {
+        shareRequest = null
+        isSharing = false
+        Log.e("SongDetail", "Failed to share song details", error)
+        Toast.makeText(
+            this@SongDetailActivity,
+            R.string.image_generation_error,
+            Toast.LENGTH_SHORT
+        ).show()
+    }
 
-        // 保留常见屏幕的原始分辨率，限制大屏或超长内容的位图内存和边长。
-        val scale = minOf(
-            1f,
-            MAX_SHARE_IMAGE_EDGE.toFloat() / maxOf(width, height),
-            sqrt(MAX_SHARE_IMAGE_PIXELS / (width.toDouble() * height)).toFloat()
+    private fun openCoverViewer(song: SongDetailData, thumbnailPainter: Painter?) {
+        clearCoverViewerTargets()
+        coverViewerHighResLoaded = false
+        coverViewerLoadedBitmap = null
+        coverViewerShowActions = false
+        coverViewerPainter = thumbnailPainter
+
+        val spec = CoverImageResolver.resolveCoverSpec(
+            rawId = song.id.toString(),
+            thumbnailUrl = MaimaiDataClient.IMAGE_BASE_URL + song.imageUrl,
+            divingFishCoverBaseUrl = MaimaiDataClient.DIVING_FISH_COVER_URL,
+            lxnsCoverBaseUrl = LxnsClient.COVER_URL
         )
-        val bitmap = Bitmap.createBitmap(
-            (width * scale).toInt().coerceAtLeast(1),
-            (height * scale).toInt().coerceAtLeast(1),
-            Bitmap.Config.ARGB_8888
-        )
-        Canvas(bitmap).apply {
-            scale(scale, scale)
-            drawColor(ContextCompat.getColor(this@SongDetailActivity, R.color.song_detail_canvas))
-            // 复用页面上的布局，截取完整曲目信息与当前谱面内容，保留既有滚动位置。
-            withClip(0, 0, width, headerHeight) {
-                drawColor(headerColor)
-                translate(0f, -toolbarSpace.toFloat())
-                songHeader.draw(this)
+        coverViewerFileName = spec.fileName
+        coverViewerMounted = true
+        coverViewerOpen = true
+
+        loadHighResCover(spec.largeCoverUrl, spec.fallbackCoverUrl)
+    }
+
+    private fun closeCoverViewer() {
+        coverViewerOpen = false
+    }
+
+    private fun onCoverViewerClosed() {
+        clearCoverViewerTargets()
+        coverViewerMounted = false
+        coverViewerPainter = null
+        coverViewerLoadedBitmap = null
+        coverViewerShowActions = false
+        coverViewerHighResLoaded = false
+    }
+
+    private fun clearCoverViewerTargets() {
+        val glide = GlideApp.with(applicationContext)
+        coverTargets.forEach { glide.clear(it) }
+        coverTargets.clear()
+    }
+
+    private fun loadHighResCover(largeCoverUrl: String, fallbackCoverUrl: String?) {
+        val largeTarget = object : CustomTarget<Bitmap>() {
+            override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                if (!coverViewerMounted) return
+                coverViewerHighResLoaded = true
+                coverViewerLoadedBitmap = resource
+                coverViewerPainter = BitmapPainter(resource.asImageBitmap())
+                coverViewerShowActions = true
             }
-            withClip(0, headerHeight, width, chartTop) {
-                translate(-tabLayout.scrollX.toFloat(), headerHeight.toFloat())
-                tabLayout.draw(this)
-            }
-            withTranslation(y = chartTop.toFloat()) {
-                withClip(0, 0, width, rankingBounds.top) {
-                    chartContent.draw(this)
+
+            override fun onLoadFailed(errorDrawable: Drawable?) {
+                if (!coverViewerMounted) return
+                if (fallbackCoverUrl != null) {
+                    loadFallbackHighResCover(fallbackCoverUrl)
+                } else {
+                    showCoverError()
                 }
-                if (rankingHeight > 0) {
-                    withTranslation(y = -rankingHeight.toFloat()) {
-                        withClip(0, rankingBounds.bottom, width, chartContent.height) {
-                            chartContent.draw(this)
-                        }
+            }
+
+            override fun onLoadCleared(placeholder: Drawable?) {
+                coverViewerLoadedBitmap = null
+            }
+        }
+        coverTargets.add(largeTarget)
+        GlideApp.with(applicationContext)
+            .asBitmap()
+            .load(largeCoverUrl)
+            .disallowHardwareConfig()
+            .into(largeTarget)
+    }
+
+    private fun loadFallbackHighResCover(fallbackCoverUrl: String) {
+        val fallbackTarget = object : CustomTarget<Bitmap>() {
+            override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                if (!coverViewerMounted) return
+                coverViewerHighResLoaded = true
+                coverViewerLoadedBitmap = resource
+                coverViewerPainter = BitmapPainter(resource.asImageBitmap())
+                coverViewerShowActions = true
+            }
+
+            override fun onLoadFailed(errorDrawable: Drawable?) {
+                if (!coverViewerMounted) return
+                showCoverError()
+            }
+
+            override fun onLoadCleared(placeholder: Drawable?) {
+                coverViewerLoadedBitmap = null
+            }
+        }
+        coverTargets.add(fallbackTarget)
+        GlideApp.with(applicationContext)
+            .asBitmap()
+            .load(fallbackCoverUrl)
+            .disallowHardwareConfig()
+            .into(fallbackTarget)
+    }
+
+    private fun showCoverError() {
+        if (!isFinishing && !isDestroyed) {
+            Toast.makeText(
+                this@SongDetailActivity,
+                R.string.download_cover_error,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun isCoverActionDebounced(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastCoverActionClickTime < COVER_ACTION_DEBOUNCE_MS) return true
+        lastCoverActionClickTime = now
+        return false
+    }
+
+    private fun handleSaveCoverClick() {
+        if (isCoverActionDebounced()) return
+        val sourceBitmap = coverViewerLoadedBitmap ?: return
+        val fileName = coverViewerFileName ?: return
+        permissionHelper.registerLauncher(requestPermissionLauncher)
+            .checkStoragePermission(object : PermissionHelper.PermissionCallback {
+                override fun onAllGranted() {
+                    lifecycleScope.launch {
+                        val bitmap = Bitmap.createScaledBitmap(sourceBitmap, 400, 400, true)
+                        PictureUtils.savePicture(
+                            this@SongDetailActivity,
+                            bitmap,
+                            PictureUtils.coverPath,
+                            fileName
+                        )
                     }
                 }
+
+                override fun onDenied(deniedPermissions: List<String>) {
+                    Toast.makeText(
+                        this@SongDetailActivity,
+                        getString(R.string.storage_permission_denied),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            })
+    }
+
+    private fun handleShareCoverClick() {
+        if (isCoverActionDebounced()) return
+        val sourceBitmap = coverViewerLoadedBitmap ?: return
+        lifecycleScope.launch {
+            val file = PictureUtils.saveCacheBitmap(
+                this@SongDetailActivity,
+                Bitmap.createScaledBitmap(sourceBitmap, 400, 400, true)
+            ) ?: return@launch
+            val uri = FileProvider.getUriForFile(
+                this@SongDetailActivity,
+                "${packageName}.fileprovider",
+                file
+            )
+            PictureUtils.shareImage(this@SongDetailActivity, uri)
+        }
+    }
+
+    @Composable
+    private fun OffscreenShareCaptureHost(
+        song: SongDetailData,
+        aliases: List<String>,
+        defaultMaxValues: List<Int>,
+        noteRankScope: NoteRankScope,
+        request: ShareCaptureRequest,
+        onBitmapCaptured: (Bitmap) -> Unit,
+        onCaptureFailed: (Throwable) -> Unit
+    ) {
+        val graphicsLayer = rememberGraphicsLayer()
+
+        LaunchedEffect(request) {
+            try {
+                withTimeout(SHARE_CAPTURE_TIMEOUT_MS) {
+                    request.recorded.await()
+                }.getOrThrow()
+                withFrameNanos { }
+                val captured = graphicsLayer.toImageBitmap().asAndroidBitmap()
+                onBitmapCaptured(captured)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onCaptureFailed(e)
             }
         }
-        bitmap
+
+        Layout(
+            modifier = Modifier.zIndex(-1f),
+            content = {
+                SongDetailShareContent(
+                    song = song,
+                    aliases = aliases,
+                    coverBaseUrl = MaimaiDataClient.IMAGE_BASE_URL,
+                    defaultMaxValues = defaultMaxValues,
+                    selectedPageIndex = request.selectedPageIndex,
+                    titleExpanded = request.titleExpanded,
+                    noteRankScope = noteRankScope,
+                    jacketPainter = request.jacketPainter,
+                    modifier = Modifier.drawWithContent {
+                        val width = size.width.toInt()
+                        val height = size.height.toInt()
+                        val scaleFactor = SongDetailCalculator.computeShareScale(width, height)
+                        if (scaleFactor <= 0f) {
+                            request.recorded.complete(
+                                Result.failure(IllegalStateException("Invalid share capture bounds: ${width}x$height"))
+                            )
+                            return@drawWithContent
+                        }
+                        val outWidth = (width * scaleFactor).toInt().coerceAtLeast(1)
+                        val outHeight = (height * scaleFactor).toInt().coerceAtLeast(1)
+                        try {
+                            graphicsLayer.record(size = IntSize(outWidth, outHeight)) {
+                                scale(
+                                    scaleX = scaleFactor,
+                                    scaleY = scaleFactor,
+                                    pivot = Offset.Zero
+                                ) {
+                                    this@drawWithContent.drawContent()
+                                }
+                            }
+                            request.recorded.complete(Result.success(Unit))
+                        } catch (e: Throwable) {
+                            request.recorded.complete(Result.failure(e))
+                        }
+                    }
+                )
+            }
+        ) { measurables, constraints ->
+            val width = constraints.maxWidth
+            val unboundedHeight = Constraints(
+                minWidth = width,
+                maxWidth = width,
+                minHeight = 0,
+                maxHeight = Constraints.Infinity
+            )
+            val placeable = measurables[0].measure(unboundedHeight)
+            layout(width, constraints.maxHeight) {
+                placeable.placeRelative(0, 0)
+            }
+        }
+    }
+
+    private fun copyTextToClipboard(textToCopy: String) {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(ClipData.newPlainText("Copied Text", textToCopy))
+            Toast.makeText(this, "已复制：$textToCopy", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "无法访问剪贴板", Toast.LENGTH_SHORT).show()
+        }
     }
 
     // 仅播放最近一次点击的曲名，避免较慢的旧请求覆盖新请求。
     private fun playTTS(content: String) {
         if (content.isBlank()) return
-        showTtsReadingPopup(content)
+        ttsReadingPopupText = content
         ttsJob?.cancel()
         mediaPlayer.reset()
-        updateTtsState(TtsState.LOADING)
+        ttsState = TtsPlaybackState.LOADING
         ttsJob = lifecycleScope.launch {
             try {
                 val transTTSFilePath = TtsManager.transTTS(content)
@@ -472,219 +750,15 @@ class SongDetailActivity : BaseActivity<ActivitySongDetailBinding>() {
 
     // 提示网络或音频异常，允许用户重新点击播放。
     private fun showTtsError() {
-        updateTtsState(TtsState.IDLE)
+        ttsState = TtsPlaybackState.IDLE
         Toast.makeText(this, R.string.tts_play_failed, Toast.LENGTH_SHORT).show()
-    }
-
-    // 仅对图标执行加载和声波动画，保持按钮底座稳定，减少视觉干扰。
-    private fun updateTtsState(state: TtsState) {
-        ttsState = state
-        ttsAnimator?.cancel()
-        ttsAnimator = null
-        (binding.ttsPlayButton.drawable as? Animatable)?.stop()
-        binding.ttsPlayButton.apply {
-            val icon = when (state) {
-                TtsState.IDLE -> R.drawable.mmd_ic_tts_play
-                TtsState.LOADING -> R.drawable.mmd_ic_tts_loading
-                TtsState.PLAYING -> R.drawable.mmd_ic_tts_playing
-            }
-            setImageResource(icon)
-            contentDescription = getString(when (state) {
-                TtsState.IDLE -> R.string.play_title
-                TtsState.LOADING -> R.string.tts_loading
-                TtsState.PLAYING -> R.string.tts_stop
-            })
-            ttsAnimator = when (state) {
-                TtsState.IDLE -> null
-                TtsState.LOADING -> ObjectAnimator.ofInt(drawable, "level", 0, 10000).apply {
-                    duration = 1000
-                    interpolator = LinearInterpolator()
-                    repeatCount = ValueAnimator.INFINITE
-                }
-                TtsState.PLAYING -> null
-            }
-            ttsAnimator?.start()
-            (drawable as? Animatable)?.start()
-        }
-    }
-
-    // 使用悬浮气泡展示实际朗读文本，避免改动详情页原有布局高度。
-    private fun showTtsReadingPopup(content: String) {
-        dismissTtsReadingPopup()
-        val popupView = layoutInflater.inflate(R.layout.popup_tts_reading, null) as TextView
-        popupView.text = getString(R.string.tts_reading_content, content)
-        popupView.setCopyOnLongClick(content)
-
-        val popup = PopupWindow(
-            popupView,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            false
-        ).apply {
-            isOutsideTouchable = true
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            elevation = 6.toDp()
-            setOnDismissListener {
-                if (ttsReadingPopup === this) {
-                    ttsReadingPopup = null
-                }
-            }
-        }
-        popupView.setOnClickListener { popup.dismiss() }
-        ttsReadingPopup = popup
-
-        binding.songJacket.post {
-            if (!isFinishing && !isDestroyed && binding.songJacket.isAttachedToWindow && ttsReadingPopup === popup) {
-                popup.showAsDropDown(binding.songJacket, 0, 6.toDp().toInt())
-            }
-        }
-    }
-
-    private fun dismissTtsReadingPopup() {
-        ttsReadingPopup?.dismiss()
-        ttsReadingPopup = null
     }
 
     // 取消合成和播放，统一清理按钮动效。
     private fun stopTts() {
         ttsJob?.cancel()
         mediaPlayer.reset()
-        dismissTtsReadingPopup()
-        updateTtsState(TtsState.IDLE)
-    }
-
-    // 离开详情页时停止语音，防止后台请求完成后突然播放。
-    override fun onStop() {
-        stopTts()
-        super.onStop()
-    }
-
-    // 释放原生播放器，避免多次打开详情页积累音频资源。
-    override fun onDestroy() {
-        dismissTtsReadingPopup()
-        mediaPlayer.release()
-        super.onDestroy()
-    }
-
-
-    class LevelDataFragmentAdapter(
-        fragmentManager: FragmentManager,
-        behavior: Int,
-        private val list: List<Fragment>
-    ) :
-        FragmentPagerAdapter(fragmentManager, behavior) {
-
-        var primaryFragment: Fragment? = null
-            private set
-
-        override fun setPrimaryItem(container: ViewGroup, position: Int, item: Any) {
-            super.setPrimaryItem(container, position, item)
-            primaryFragment = item as Fragment
-        }
-
-        override fun getItem(position: Int): Fragment {
-            return list[position]
-        }
-
-        override fun getCount(): Int {
-            return list.size
-        }
-
-        override fun getPageTitle(position: Int): CharSequence {
-            return when (count) {
-                //1个难度显示标签为宴会場
-                1 -> arrayOf("宴会場")[position]
-                //2个难度显示便签为宴会場1p和2p
-                2 -> arrayOf("1p", "2p")[position]
-                4 -> arrayOf("MAS", "EXP", "ADV", "BAS")[position]
-                else -> arrayOf("Re:MAS", "MAS", "EXP", "ADV", "BAS")[position]
-            }
-        }
-
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            android.R.id.home ->
-                finish()
-        }
-        return true
-    }
-
-    private fun setVersionImage(view: ImageView, addVersion: String) {
-
-        @DrawableRes var versionDrawable = 0
-        with(addVersion) {
-            when {
-                startsWith("100") -> versionDrawable = R.drawable.maimai
-                startsWith("110") -> versionDrawable = R.drawable.maimai_plus
-                startsWith("120") -> versionDrawable = R.drawable.maimai_green
-                startsWith("130") -> versionDrawable = R.drawable.maimai_green_plus
-                startsWith("140") -> versionDrawable = R.drawable.maimai_orange
-                startsWith("150") -> versionDrawable = R.drawable.maimai_orange_plus
-                startsWith("160") -> versionDrawable = R.drawable.maimai_pink
-                startsWith("170") -> versionDrawable = R.drawable.maimai_pink_plus
-                startsWith("180") -> versionDrawable = R.drawable.maimai_murasaki
-                startsWith("185") -> versionDrawable = R.drawable.maimai_murasaki_plus
-                startsWith("190") -> versionDrawable = R.drawable.maimai_milk
-                startsWith("195") -> versionDrawable = R.drawable.maimai_milk_plus
-                startsWith("199") -> versionDrawable = R.drawable.maimai_finale
-                startsWith("200") -> versionDrawable = R.drawable.maimaidx
-                startsWith("205") -> versionDrawable = R.drawable.maimaidx_plus
-                startsWith("210") -> versionDrawable = R.drawable.maimaidx_splash
-                startsWith("215") -> versionDrawable = R.drawable.maimaidx_splash_plus
-                startsWith("220") -> versionDrawable = R.drawable.maimaidx_universe
-                startsWith("225") -> versionDrawable = R.drawable.maimaidx_universe_plus
-                startsWith("230") -> versionDrawable = R.drawable.maimaidx_festival
-                startsWith("235") -> versionDrawable = R.drawable.maimaidx_festival_plus
-                startsWith("240") -> versionDrawable = R.drawable.maimaidx_buddies
-                startsWith("245") -> versionDrawable = R.drawable.maimaidx_buddies_plus
-                startsWith("250") -> versionDrawable = R.drawable.maimaidx_prism
-                startsWith("255") -> versionDrawable = R.drawable.maimaidx_prism_plus
-                startsWith("260") -> versionDrawable = R.drawable.maimaidx_circle
-                // 为 CiRCLE PLUS 收录曲目显示对应的日文版本标识。
-                startsWith("265") -> versionDrawable = R.drawable.maimaidx_circle_plus
-                // 为 MAGiCAL 收录曲目显示对应的日文版本标识。
-                startsWith("270") -> versionDrawable = R.drawable.maimaidx_magical
-            }
-        }
-        setVersionLogo(view, versionDrawable)
-        view.contentDescription = getString(R.string.song_detail_jp_version)
-    }
-
-    private fun setCnVersionImage(view: ImageView, addVersion: String) {
-
-        @DrawableRes var versionDrawable = 0
-        with(addVersion) {
-            when {
-                equals("舞萌DX") -> versionDrawable = R.drawable.maimaidx_cn
-                equals("舞萌DX 2021") -> versionDrawable = R.drawable.maimaidx_2021
-                equals("舞萌DX 2022") -> versionDrawable = R.drawable.maimaidx_2022
-                equals("舞萌DX 2023") -> versionDrawable = R.drawable.maimaidx_2023
-                equals("舞萌DX 2024") -> versionDrawable = R.drawable.maimaidx_2024
-                equals("舞萌DX 2025") -> versionDrawable = R.drawable.maimaidx_2025
-                equals("舞萌DX 2026") -> versionDrawable = R.drawable.maimaidx_2026
-                equals("舞萌DX 2027") -> versionDrawable = R.drawable.maimaidx_2027
-            }
-        }
-        setVersionLogo(view, versionDrawable)
-        view.contentDescription = getString(R.string.song_detail_cn_version, addVersion)
-    }
-
-    private fun setVersionLogo(view: ImageView, @DrawableRes versionDrawable: Int) {
-        view.isVisible = versionDrawable != 0
-        view.setImageResource(versionDrawable)
-        val logo = view.drawable ?: return
-
-        val maxHeight = resources.getDimensionPixelSize(R.dimen.song_detail_version_logo_max_height)
-        val maxWidth = resources.getDimensionPixelSize(R.dimen.song_detail_version_logo_max_width)
-        view.updateLayoutParams {
-            height = if (logo.intrinsicWidth > 0 && logo.intrinsicHeight > 0) {
-                val heightAtMaxWidth = maxWidth.toFloat() * logo.intrinsicHeight / logo.intrinsicWidth
-                heightAtMaxWidth.toInt().coerceIn(1, maxHeight)
-            } else {
-                maxHeight
-            }
-        }
+        ttsReadingPopupText = null
+        ttsState = TtsPlaybackState.IDLE
     }
 }

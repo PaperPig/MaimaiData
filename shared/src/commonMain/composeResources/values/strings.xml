@@ -77,4 +77,125 @@
     <string name="break_great_2000">GREAT 80%</string>
     <string name="break_great_1500">GREAT 60%</string>
     <string name="break_great_1250">GREAT 50%</string>
+
+    <!-- Settings & About -->
+    <string name="common_cancel">取消</string>
+    <string name="app_name">Maimai Data</string>
+    <string name="settings">设置</string>
+    <string name="settings_enable_show_alias">启用别名显示</string>
+    <string name="settings_enable_alias_search">启用别名搜索</string>
+    <string name="settings_enable_charter_search">启用谱师搜索</string>
+    <string name="settings_use_diving_fish_nickname">使用水鱼账号昵称</string>
+    <string name="settings_nickname">全局用户昵称</string>
+    <string name="settings_nickname_not_set">未设置</string>
+    <string name="settings_nickname_dialog_title">请输入昵称（Best导出时强制显示该昵称）</string>
+    <string name="settings_check_app_update">检查更新</string>
+    <string name="settings_checking_update">正在检查更新…</string>
+    <string name="about">关于</string>
+    <string name="local_data_version">本地数据版本</string>
+    <string name="fit_diff_update_date">拟合定数更新日期</string>
+    <string name="project_url">项目地址</string>
+    <string name="feedback">建议和反馈</string>
+    <string name="maimai_data_update_title">新版本：%1$s</string>
+    <string name="maimai_data_update_default_content">BUG修复</string>
+    <string name="maimai_data_update_download">下载</string>
+    <string name="maimai_data_update_ignore">此版本不再提醒</string>
+
+    <!-- Song Data Update -->
+    <string name="maimai_data_data_update_title">数据更新</string>
+    <string name="maimai_data_data_update_info">本地曲库版本为 %1$s，新版本为 %2$s。现在在后台更新吗？</string>
+    <string name="maimai_data_update_downloading">正在下载曲库</string>
+    <string name="maimai_data_update_percent">%1$d%</string>
+    <string name="maimai_data_update_applying">正在更新本地曲库</string>
+    <string name="maimai_data_update_file_size">%1$s / %2$s</string>
+    <string name="maimai_data_update_downloaded_size">已下载 %1$s</string>
+
+    <!-- Song List -->
+    <string name="song_list_artist_label">ARTIST</string>
+    <string name="song_list_new_badge">NEW</string>
+
+    <!-- Song Search Panel -->
+    <string name="search">搜索</string>
+    <string name="search_reset">重置选项</string>
+    <string name="search_history">搜索历史</string>
+    <string name="search_panel_clear_history">清除搜索历史</string>
+    <string name="search_hint">输入关键字进行搜索</string>
+    <string name="search_clear_input">清除搜索关键词</string>
+    <string name="level_ds_select">定数筛选</string>
+    <string name="search_sort_label">排序</string>
+    <string name="search_sort_song_id">曲目 ID</string>
+    <string name="search_sort_expert">EXPERT 定数</string>
+    <string name="search_sort_master">MASTER 定数</string>
+    <string name="search_sort_remaster">Re:MASTER 定数</string>
+    <string name="search_sort_bpm">BPM</string>
+    <string name="search_sort_total">最大总物量</string>
+    <string name="search_sort_tap">最大 TAP</string>
+    <string name="search_sort_hold">最大 HOLD</string>
+    <string name="search_sort_slide">最大 SLIDE</string>
+    <string name="search_sort_touch">最大 TOUCH</string>
+    <string name="search_sort_break">最大 BREAK</string>
+    <string name="search_sort_ascending">升序</string>
+    <string name="search_sort_descending">降序</string>
+    <string name="favor">收藏的歌曲</string>
+
+    <!-- Checklist -->
+    <string name="level_query">等级进度</string>
+    <string name="level_check_progress">谱面进度</string>
+    <string name="level_check_previous">上一等级</string>
+    <string name="level_check_next">下一等级</string>
+    <string name="search_level_string">LEVEL %1$s</string>
+    <string name="version_query">版本进度</string>
+    <string name="version_check_plates">版本牌</string>
+    <string name="version_check_master_scope">MASTER 谱面</string>
+    <string name="version_check_target_sss">SSS</string>
+    <string name="version_check_target_fc">FC</string>
+    <string name="version_check_target_fdx">FDX</string>
+    <string name="version_check_no_sss_plate">无对应将牌</string>
+    <string name="version_song_mark_current">切换显示 · %1$s</string>
+    <string name="version_song_mark_rank">评级</string>
+    <string name="version_song_mark_combo">连击</string>
+    <string name="version_song_mark_sync">同步</string>
+    <string name="name_plate_achieved">%1$d/%2$d</string>
+
+    <!-- Image Viewer -->
+    <string name="save_cover">保存图片</string>
+    <string name="share_cover">分享图片</string>
+
+    <!-- Song Detail -->
+    <string name="song_detail_title">歌曲详情</string>
+    <string name="song_detail_expand_title">展开</string>
+    <string name="song_detail_collapse_title">收起</string>
+    <string name="song_detail_open_cover">查看曲绘大图</string>
+    <string name="song_detail_favorite_add">收藏歌曲</string>
+    <string name="song_detail_favorite_remove">取消收藏</string>
+    <string name="song_detail_share">分享歌曲详情</string>
+    <string name="song_detail_dx_chart">DX 谱面</string>
+    <string name="song_detail_standard_chart">标准谱面</string>
+    <string name="song_detail_constant">谱面定数</string>
+    <string name="song_detail_achievement">达成率</string>
+    <string name="song_detail_buddy_achievement">双人合计达成率</string>
+    <string name="song_detail_note_distribution">键型分布</string>
+    <string name="song_detail_note_scope_all">全部</string>
+    <string name="song_detail_note_scope_same_level">Lv.%1$s</string>
+    <string name="song_detail_jp_version">日版收录版本</string>
+    <string name="song_detail_cn_version">国服 %1$s</string>
+    <string name="song_detail_dx_score">DX 分数</string>
+    <string name="song_detail_buddy_dx_score">双人合计 DX 分数</string>
+    <string name="song_detail_dx_score_with_max">%1$s / %2$s</string>
+    <string name="song_detail_dx_stars">DX 星级 %1$d 星</string>
+    <string name="bpm">BPM</string>
+    <string name="genre">歌曲分类</string>
+    <string name="song_id">歌曲ID</string>
+    <string name="add_version">添加版本</string>
+    <string name="song_alias">歌曲别名</string>
+    <string name="fit_diff">拟合定数</string>
+    <string name="design">谱面作者</string>
+    <string name="no_record">暂无成绩</string>
+    <string name="finale_full_achievement">FiNALE理论值</string>
+    <string name="song_friend_ranking">好友排名</string>
+    <string name="song_friend_ranking_rank">%1$d.</string>
+    <string name="play_title">播放曲名</string>
+    <string name="tts_loading">正在加载，点击取消</string>
+    <string name="tts_stop">停止播放曲名</string>
+    <string name="tts_reading_content">播放曲名：%1$s</string>
 </resources>

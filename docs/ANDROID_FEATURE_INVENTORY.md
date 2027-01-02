@@ -1,5 +1,5 @@
 # MaimaiData Android 功能清单（A0）
-
+f
 基线：`master` `abd72f3`（Android v2.8.1，`com.paperpig.maimaidata`）。
 
 本清单按原版用户入口整理全部页面、弹窗、后台组件、系统能力依赖和建议迁移批次。每项均可独立交付和验收。迁移主计划见 [KMP_MIGRATION_PLAN.md](KMP_MIGRATION_PLAN.md)。
@@ -8,10 +8,10 @@
 
 | 功能 | 原版入口 | 关联组件 | 主要依赖与系统能力 | 批次 |
 | --- | --- | --- | --- | --- |
-| 曲库列表与筛选 | 启动默认首页（Tab 1） | `MainActivity`, `SongListFragment`, `SongListAdapter`, `SongListItemAnimator`, `SearchLayout` | Room（`SongDao`/`ChartDao`/`AliasDao`）、SharedPreferences（收藏/搜索历史）、Glide、协程/RxJava | A4 |
-| 搜索历史与排序 | 曲库页搜索栏 | `SearchLayout`, `SongListFragment` | SharedPreferences、Room | A4 |
-| 后台曲库更新胶囊 | 曲库更新进行中（首页底部） | `MainActivity`, `SongDataRepository.updateProgress` | Retrofit/OkHttp、文件下载、Room 事务写入 | A4 |
-| 应用/曲库更新弹窗 | 启动自动检查、设置页手动检查 | `AppUpdateDialog`, `MainActivity.showDataUpdateDialog` | Retrofit/RxJava、浏览器外链、SharedPreferences（忽略版本） | A4 |
+| 曲库列表与筛选 | 启动默认首页（Tab 1） | `MainActivity`, `SongListFragment`, `SongListScreen`, `SongListCards`, `SongListFastScrollbar`, `SongSearchPanel`, `SongSearchState`, `SongSearchRules` | Room（`SongDao`/`ChartDao`/`AliasDao`）、SharedPreferences（收藏/搜索历史）、Glide、协程/RxJava | A4 |
+| 搜索历史与排序 | 曲库页搜索栏 | `SongSearchPanel`, `SongSearchState`, `SongSearchRules`, `SongListFragment` | SharedPreferences、Room | A4 |
+| 后台曲库更新胶囊 | 曲库更新进行中（首页底部） | `MainActivity`, `MainUpdateOverlay`, `SongDataUpdateCapsule`, `SongDataRepository.updateProgress` | Retrofit/OkHttp、文件下载、Room 事务写入 | A4 |
+| 应用/曲库更新弹窗 | 启动自动检查、设置页手动检查 | `MainUpdateOverlay`, `AppUpdateConfirmDialog`, `SongDataUpdateConfirmDialog`, `AppUpdateChecker.resolveStartupPrompt` | Retrofit/RxJava、浏览器外链、SharedPreferences（忽略版本） | A4 |
 | 歌曲详情与谱面切换 | 曲库/完成表/查分列表点击歌曲 | `SongDetailActivity`, `SongLevelFragment` | Room、Glide、自定义 View（`ChartBarView`）、好友成绩查询、SharedPreferences（收藏） | A4 |
 | 键型分布图与判定扣分表 | 歌曲详情页 | `SongLevelFragment`, `ChartBarView`, `JudgmentLossUi` | 自定义绘图、计算逻辑 | A3（规则）/ A4（页面） |
 | 歌曲详情好友达成率排名 | 歌曲详情页 | `SongDetailActivity`, `FriendStore`, `FriendScoreStorage` | 本地加密存储、好友成绩快照查询 | A5 |

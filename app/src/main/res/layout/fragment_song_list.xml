@@ -2,7 +2,10 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:descendantFocusability="beforeDescendants"
+    android:focusable="true"
+    android:focusableInTouchMode="true">
 
     <com.paperpig.maimaidata.widgets.MaimaiDxBackgroundView
         android:id="@+id/maimai_bg_view"
@@ -10,18 +13,9 @@
         android:layout_height="match_parent"
         app:showCorners="true" />
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/song_list_recycler_view"
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/song_list_compose"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:paddingBottom="56dp" />
-
-    <com.paperpig.maimaidata.widgets.SearchLayout
-        android:id="@+id/search_layout"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone" />
+        android:layout_height="match_parent" />
 
 </FrameLayout>

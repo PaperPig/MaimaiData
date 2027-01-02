@@ -6,7 +6,12 @@ import com.paperpig.maimaidata.db.dao.SongWithChartsDao
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.model.SongData
 import com.paperpig.maimaidata.model.SongListEntry
-import com.paperpig.maimaidata.model.SongSortField
+import com.paperpig.maimaidata.shared.songlist.SongSearchRules
+import com.paperpig.maimaidata.shared.songlist.SongSortCandidate
+import com.paperpig.maimaidata.shared.songlist.SongSortChart
+import com.paperpig.maimaidata.shared.songlist.SongSortOption
+import com.paperpig.maimaidata.ui.songlist.toDifficultyType
+import com.paperpig.maimaidata.ui.songlist.toSongSearchDifficulty
 import com.paperpig.maimaidata.utils.JsonConvertToDb
 import com.paperpig.maimaidata.utils.SpUtil
 import kotlinx.coroutines.Dispatchers
@@ -68,7 +73,7 @@ class SongWithChartRepository private constructor(private val songChartDao: Song
         genreList: List<String>,
         versionList: List<String>,
         selectLevel: String?,
-        sortField: SongSortField,
+        sortOption: SongSortOption,
         ascending: Boolean,
         ds: Double?,
         isFavor: Boolean,
@@ -83,7 +88,7 @@ class SongWithChartRepository private constructor(private val songChartDao: Song
             isVersionListEmpty = versionList.isEmpty(),
             versionList = expandFromList(versionList),
             selectLevel = selectLevel,
-            sortDifficulty = sortField.difficulty,
+            sortDifficulty = sortOption.difficulty?.toDifficultyType(),
             ds = ds,
             isSearchFavor = isFavor,
             favIdList = SpUtil.getFavIds(),
@@ -91,27 +96,43 @@ class SongWithChartRepository private constructor(private val songChartDao: Song
             isMatchCharter = isMatchCharter,
             isMatchSongId = isMatchSongId
         )
-        return initialResult.map { sortField.sort(it, ascending, selectLevel, ds) }
-    }
-
-
-    private fun expandFromList(versionList: List<String>): List<String> {
-        val result = mutableListOf<String>()
-        for (item in versionList) {
-
-            if (item == "maimai") {
-                result.add(item)
-                result.add("$item PLUS")
-            } else if (item == "FiNALE") {
-                result.add("maimai $item")
-            } else if (!item.startsWith("舞萌") && !item.contains("FiNALE")) {
-                result.add("maimai $item PLUS")
-                result.add("maimai $item")
-            } else {
-                result.add(item)
+        return initialResult.map { results ->
+            val candidates = results.map { result ->
+                SongSortCandidate(
+                    payload = result.song,
+                    songId = result.song.songData.id,
+                    bpm = result.song.songData.bpm,
+                    charts = result.song.charts.map { chart ->
+                        SongSortChart(
+                            id = chart.id,
+                            level = chart.level,
+                            ds = chart.ds,
+                            difficulty = chart.difficultyType.toSongSearchDifficulty(),
+                            notesTotal = chart.notesTotal,
+                            notesTap = chart.notesTap,
+                            notesHold = chart.notesHold,
+                            notesSlide = chart.notesSlide,
+                            notesTouch = chart.notesTouch,
+                            notesBreak = chart.notesBreak
+                        )
+                    },
+                    charterChartIds = result.charterChartIds
+                )
+            }
+            SongSearchRules.sortMatches(
+                candidates = candidates,
+                sortOption = sortOption,
+                ascending = ascending,
+                selectLevel = selectLevel,
+                ds = ds
+            ).map { match ->
+                SongListEntry(match.payload, match.matchedChartIndex)
             }
         }
-        return result
     }
+
+
+    private fun expandFromList(versionList: List<String>): List<String> =
+        SongSearchRules.expandVersions(versionList)
 }
 

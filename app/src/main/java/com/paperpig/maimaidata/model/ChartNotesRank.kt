@@ -1,10 +1,5 @@
 package com.paperpig.maimaidata.model
 
-enum class NoteRankScope {
-    ALL,
-    SAME_LEVEL
-}
-
 data class ChartNotesRank(
     val totalRank: Int,
     val tapRank: Int,

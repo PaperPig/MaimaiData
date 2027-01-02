@@ -1,6 +1,6 @@
 # MaimaiData 跨平台迁移计划
 
-**状态：实施中（A0 / A1 / A2 / A3 已通过，待进入 A4）。**
+**状态：实施中（A0 / A1 / A2 / A3 / A4 全部已通过，准备进入 A5）。**
 
 目标是用同一份 Kotlin 业务代码和 Compose Multiplatform 页面产出 Android 与 iOS 应用。先在 Android 完成迁移并对照原版验收，确认可替代当前版本后，再开始 iOS 工程和平台适配。现有 Android 产品是行为和界面的基准。
 
@@ -98,17 +98,17 @@ A1 的工具链选择需参考 [KMP 兼容表](https://kotlinlang.org/docs/multi
 
 | 功能 | 入口 | 状态 | 反馈与处理 |
 | --- | --- | --- | --- |
-| 曲库列表与筛选 | 首页 Tab 1 | 待迁移 | A4 |
-| 搜索历史与排序 | 曲库页搜索栏 | 待迁移 | A4 |
-| 后台曲库更新与更新弹窗 | 首页 / 设置页 | 待迁移 | A4 |
-| 歌曲详情与谱面切换 | 曲库/完成表/查分点击歌曲 | 待迁移 | A4 |
-| 曲绘大图查看、保存与分享 | 歌曲详情页点击曲绘 | 待迁移 | A4（查看）/ A5（保存与分享） |
+| 曲库列表与筛选 | 首页 Tab 1 | 已通过 | A4-6 列表与 A4-7 筛选面板均已验收通过，已清理旧 SongListAdapter、SongListItemAnimator、SearchLayout、ClearEditText、相关 XML/drawable/style/string（`flexbox` 仍供 A5 `item_owner_share_account.xml` 使用） |
+| 搜索历史与排序 | 曲库页搜索栏 | 已通过 | A4-7 已验收通过，排序与历史规则统一走 `:shared`，已清理旧 `SongSortField` 与历史列表 XML |
+| 后台曲库更新与更新弹窗 | 首页 / 设置页 | 已通过 | 验收通过，已清理旧 AppUpdateDialog、view_song_data_update_status.xml 及未引用的字符串与颜色 |
+| 歌曲详情与谱面切换 | 曲库/完成表/查分点击歌曲 | 已通过 | 验收通过，已清理旧 SongLevelFragment、ChartBarView、JudgmentLossUi 及相关 XML/样式/资源 |
+| 曲绘大图查看、保存与分享 | 歌曲详情页点击曲绘 | 已通过 | A4 查看页及歌曲详情曲绘联动过渡动画（SharedCoverViewerOverlay）均已验收通过，已清理旧 PinchImageView/XML；保存与分享待 A5 |
 | FiNALE 转 DX | Rating 页 → DX分数转换 | 已通过 | 验收通过，已清理旧 XML 布局与样式 |
 | 单曲与目标 Rating 计算 | Rating 页 → Rating 计算器 | 已通过 | 验收通过，已清理旧 XML 布局、样式、适配器与模型 |
 | 判定扣分规则与展示 | 歌曲详情页 / BREAK 分布弹窗 | 已通过 | 验收通过，`shared` 规则与 `JudgmentLossTable` 由歌曲详情与 BREAK 分布共用 |
 | BREAK 绝赞分布 | Rating 页 → BREAK 分布 | 已通过 | 验收通过，已清理旧 XML 布局、副本算法与未引用字符串 |
-| 等级完成表 | Rating 页 → 等级进度 | 待迁移 | A4 |
-| 版本/牌子完成表 | Rating 页 → 版本进度 | 待迁移 | A4 |
+| 等级完成表 | Rating 页 → 等级进度 | 已通过 | 验收通过，已清理旧 XML 布局、适配器与模型 |
+| 版本/牌子完成表 | Rating 页 → 版本进度 | 已通过 | 验收通过，已清理旧 XML 布局、适配器与模型 |
 | 水鱼账号登录/切换/删除 | Rating 页 → 水鱼登录/切换 | 待迁移 | A5 |
 | 落雪账号绑定与玩家名片 | Rating 页 → 落雪绑定/名片 | 待迁移 | A5 |
 | 个人成绩与 B50 导出分享 | Rating 页 → 查询成绩 | 待迁移 | A5 |
@@ -116,7 +116,7 @@ A1 的工具链选择需参考 [KMP 兼容表](https://kotlinlang.org/docs/multi
 | 歌曲详情好友达成率排名 | 歌曲详情页 | 待迁移 | A5 |
 | 微信传分代理 | Rating 页 → 更新成绩 | 待迁移 | A5（保留 Android 原生能力） |
 | TTS 朗读 | 歌曲详情页 | 待迁移 | A5 |
-| 设置与关于 | 首页顶栏菜单 → 设置 | 待迁移 | A4 |
+| 设置与关于 | 首页顶栏菜单 → 设置 | 已通过 | 验收通过，已清理旧 SettingsFragment / AboutFragment 与 XML 资源 |
 
 ## 7. 避免返工的技术边界
 

@@ -1,6 +1,7 @@
 package com.paperpig.maimaidata.model
 
 import com.google.gson.annotations.SerializedName
+import com.paperpig.maimaidata.shared.update.AppUpdateChecker
 
 /**
  * @author BBS
@@ -76,21 +77,6 @@ data class AppUpdateModel(
 
 ) {
     /** 按数字比较版本段，确保 2.10.0 能正确识别为比 2.9.0 更新。 */
-    fun hasAppUpdate(installedVersion: String): Boolean {
-        if (url.isNullOrBlank()) return false
-        val latest = version?.let(::versionParts) ?: return false
-        val installed = versionParts(installedVersion) ?: return false
-        for (index in 0 until maxOf(latest.size, installed.size)) {
-            val latestPart = latest.getOrElse(index) { 0 }
-            val installedPart = installed.getOrElse(index) { 0 }
-            if (latestPart != installedPart) return latestPart > installedPart
-        }
-        return false
-    }
-
-    /** 忽略发布标签常见的 v 前缀，并拒绝无法比较的版本号。 */
-    private fun versionParts(value: String): List<Int>? =
-        value.trim().removePrefix("v").split('.').map { part ->
-            part.toIntOrNull()?.takeIf { it >= 0 } ?: return null
-        }
+    fun hasAppUpdate(installedVersion: String): Boolean =
+        AppUpdateChecker.hasAppUpdate(version, url, installedVersion)
 }

@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.paperpig.maimaidata.shared.songlist.SongSearchRules
 
 object SpUtil {
     private lateinit var application: Application
@@ -229,12 +230,8 @@ object SpUtil {
     // ================= SEARCH HISTORY =================
 
     fun saveSearchHistory(query: String) {
-        val history = getSearchHistory().toMutableList()
-        if (history.contains(query)) {
-            history.remove(query) // 如果已存在，先移除
-        }
-        history.add(0, query) // 新记录添加到最前面
-        if (history.size > 30) history.removeAt(history.lastIndex) // 限制最多存储 30 条记录
+        if (query.isEmpty()) return
+        val history = SongSearchRules.addSearchHistory(getSearchHistory(), query)
         searchHistoryPrefs.edit { putString(KEY_SEARCH_HISTORY, Gson().toJson(history)) }
     }
 

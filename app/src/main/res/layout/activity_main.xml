@@ -44,9 +44,13 @@
                 app:menu="@menu/nav_menu" />
         </LinearLayout>
 
-        <include
-            android:id="@+id/song_data_update_status"
-            layout="@layout/view_song_data_update_status" />
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/song_data_update_overlay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="8dp" />
     </FrameLayout>
 </LinearLayout>
 

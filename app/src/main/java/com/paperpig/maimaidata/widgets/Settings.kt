@@ -58,17 +58,37 @@ object Settings {
     fun getEnableAliasSearch() =
         settingsPre.getBoolean(KEY_ALIAS_SEARCH, DEFAULT_ALIAS_SEARCH)
 
+    fun setEnableAliasSearch(enabled: Boolean) {
+        settingsPre.edit { putBoolean(KEY_ALIAS_SEARCH, enabled) }
+    }
+
     fun getEnableCharterSearch() =
         settingsPre.getBoolean(KEY_CHARTER_SEARCH, DEFAULT_CHARTER_SEARCH)
+
+    fun setEnableCharterSearch(enabled: Boolean) {
+        settingsPre.edit { putBoolean(KEY_CHARTER_SEARCH, enabled) }
+    }
 
     fun getEnableShowAlias() =
         settingsPre.getBoolean(KEY_SHOW_ALIAS, DEFAULT_SHOW_ALIAS)
 
+    fun setEnableShowAlias(enabled: Boolean) {
+        settingsPre.edit { putBoolean(KEY_SHOW_ALIAS, enabled) }
+    }
+
     fun getEnableDivingFishNickname() =
         settingsPre.getBoolean(KEY_USE_DIVING_FISH_NICKNAME, DEFAULT_USE_DIVING_FISH_NICKNAME)
 
+    fun setEnableDivingFishNickname(enabled: Boolean) {
+        settingsPre.edit { putBoolean(KEY_USE_DIVING_FISH_NICKNAME, enabled) }
+    }
+
     fun getNickname(): String =
         settingsPre.getString(KEY_NICKNAME, DEFAULT_NICKNAME) ?: DEFAULT_NICKNAME
+
+    fun setNickname(nickname: String) {
+        settingsPre.edit { putString(KEY_NICKNAME, nickname) }
+    }
 
     fun getUpdateDifficulty(): Set<Int> {
         val selectedSet =

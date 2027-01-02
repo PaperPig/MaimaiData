@@ -10,49 +10,12 @@
     <string name="dx_song_list">曲目列表</string>
 
     <string name="search">搜索</string>
-    <string name="search_history">搜索历史</string>
-    <string name="search_hint">输入关键字进行搜索</string>
-    <string name="level_ds_select">定数筛选</string>
-    <string name="search_level_ds">LEVEL %.1f</string>
-    <string name="search_level_string">LEVEL %s</string>
-    <string name="song_title">歌曲名</string>
     <string name="level">等级</string>
     <string name="fit_diff">拟合定数</string>
-    <string name="sequencing">难度排序</string>
     <string name="version">版本</string>
     <string name="sort">分类</string>
-    <string name="favor">收藏的歌曲</string>
-    <string name="search_reset">重置选项</string>
-
-
-    <!--    sort-->
-    <string name="pop">流行&amp;动漫</string>
-    <string name="niconico">niconico &amp; VOCALOID</string>
-    <string name="touhou">东方Project</string>
-    <string name="game_variety">其他游戏</string>
-    <string name="sort_maimai">舞萌</string>
-    <string name="ongeki_chuni">音击&amp;中二节奏</string>
-    <string name="utage">宴会場</string>
-
-    <!--    version-->
-    <string name="maimai">maimai</string>
-    <string name="green">GreeN</string>
-    <string name="orange">ORANGE</string>
-    <string name="pink">PiNK</string>
-    <string name="murasaki">MURASAKi</string>
-    <string name="milk">MiLK</string>
-    <string name="finale">FiNALE</string>
-    <string name="dx">舞萌DX</string>
-    <string name="dx2021">舞萌DX 2021</string>
-    <string name="dx2022">舞萌DX 2022</string>
-    <string name="dx2023">舞萌DX 2023</string>
-    <string name="dx2024">舞萌DX 2024</string>
-    <string name="dx2025">舞萌DX 2025</string>
-    <string name="dx2026">舞萌DX 2026</string>
-    <string name="dx2027">舞萌DX 2027</string>
 
     <string name="song_alias">歌曲别名</string>
-    <string name="artist">ARTIST</string>
     <string name="bpm">BPM</string>
     <string name="genre">歌曲分类</string>
     <string name="add_version">添加版本</string>
@@ -145,37 +108,10 @@
     <string name="storage_permission_denied">保存失败，没有获取储存权限</string>
     <string name="file_saved_to_path">文件已保存至%1$s目录</string>
     <string name="version_query">版本进度</string>
-    <string name="version_check_plates">版本牌</string>
-    <string name="version_check_master_scope">MASTER 谱面</string>
-    <string name="version_check_target_sss">SSS</string>
-    <string name="version_check_target_fc">FC</string>
-    <string name="version_check_target_ap">AP</string>
-    <string name="version_check_target_fdx">FDX</string>
-    <string name="version_check_no_sss_plate">无对应将牌</string>
-    <string name="version_song_mark_current">切换显示 · %1$s</string>
-    <string name="version_song_mark_rank">评级</string>
-    <string name="version_song_mark_combo">连击</string>
-    <string name="version_song_mark_sync">同步</string>
     <string name="level_query">等级进度</string>
-    <string name="level_check_progress">谱面进度</string>
-    <string name="level_check_previous">上一等级</string>
-    <string name="level_check_next">下一等级</string>
-    <string name="switch_display">切换显示</string>
-    <string name="name_plate_achieved">%1$d/%2$d</string>
     <string name="mismatching_data_title">当前数据库不匹配查分数据</string>
     <string name="mismatching_data_content">当前数据库未包含新曲数据，显示的数据可能不准确，请等待数据库更新后再进行查分</string>
 
-    <string name="maimai_data_update_title">新版本：%s</string>
-    <string name="maimai_data_update_default_content">BUG修复</string>
-    <string name="maimai_data_update_download">下载</string>
-    <string name="maimai_data_update_ignore">此版本不再提醒</string>
-    <string name="maimai_data_data_update_title">数据更新</string>
-    <string name="maimai_data_data_update_info">本地曲库版本为 %1$s，新版本为 %2$s。现在在后台更新吗？</string>
-    <string name="maimai_data_update_downloading">正在下载曲库</string>
-    <string name="maimai_data_update_percent">%1$d%%</string>
-    <string name="maimai_data_update_applying">正在更新本地曲库</string>
-    <string name="maimai_data_update_file_size">%1$s / %2$s</string>
-    <string name="maimai_data_update_downloaded_size">已下载 %1$s</string>
     <string name="maimai_data_data_update_success">曲库已更新</string>
     <string name="maimai_data_download_error">曲库更新失败，请稍后重试</string>
     <string name="select_account_hint">请选择账号</string>
@@ -185,24 +121,12 @@
     <string name="stop_proxy">关闭代理</string>
 
     <string name="about">关于</string>
-    <string name="local_data_version">本地数据版本</string>
-    <string name="fit_diff_update_date">拟合定数更新日期</string>
-    <string name="project_url">项目地址</string>
-    <string name="feedback">建议和反馈</string>
 
     <string name="settings">设置</string>
-    <string name="settings_check_app_update">检查更新</string>
-    <string name="settings_checking_update">正在检查更新…</string>
     <string name="settings_app_is_latest">当前已是最新版本</string>
     <string name="settings_check_update_failed">检查更新失败，请稍后重试</string>
-    <string name="settings_enable_show_alias">启用别名显示</string>
-    <string name="settings_enable_alias_search">启用别名搜索</string>
-    <string name="settings_enable_charter_search">启用谱师搜索</string>
 
     <string name="song_id">歌曲ID</string>
-    <string name="settings_nickname">全局用户昵称</string>
-    <string name="settings_nickname_dialog_title">请输入昵称（Best导出时强制显示该昵称）</string>
-    <string name="settings_use_diving_fish_nickname">使用水鱼账号昵称</string>
     <string name="settings_update_difficulty">选择上传查分器难度</string>
     <string name="settings_difficulty_pick">选择难度</string>
 
@@ -234,7 +158,6 @@
     <string name="prioritize_new_songs">优先显示新歌</string>
     <string name="prioritize_new_songs_on">优先显示新歌（已开启）</string>
     <string name="prioritize_new_songs_off">优先显示新歌（已关闭）</string>
-    <string name="new_song_badge" translatable="false">NEW</string>
 
     <string name="lxns_prober">落雪查分器</string>
     <string name="diving_fish_prober">水鱼查分器</string>

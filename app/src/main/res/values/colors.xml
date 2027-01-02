@@ -12,8 +12,6 @@
     <color name="expert">#FF818D</color>
     <color name="master">#9F51DC</color>
     <color name="remaster">#CB5EEA</color>
-    <color name="level_utage">#B12876</color>
-    <color name="comment_bg">#053264</color>
     <color name="divider">#E0E0E0</color>
     <color name="card_stroke">#E6E8EC</color>
     <color name="status_box_bg">#F7F8FA</color>
@@ -61,6 +59,4 @@
     <color name="nav_bar_inactive">#757575</color>
     <color name="nav_bar_indicator">#1FFA3582</color>
     <color name="nav_bar_ripple">#22FA3582</color>
-    <color name="song_data_update_bg">#FFF2F7</color>
-    <color name="song_data_update_stroke">#FFD4E5</color>
 </resources>
