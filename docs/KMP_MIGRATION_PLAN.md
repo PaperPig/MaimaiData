@@ -1,6 +1,6 @@
 # MaimaiData 跨平台迁移计划
 
-**状态：实施中（A0 / A1 / A2 / A3 / A4 / A5 全部已通过，待进入 A6 整体回归）。**
+**状态：Android 迁移（A0–A6）全部已通过，准备进入 iOS 阶段（I1）。**
 
 目标是用同一份 Kotlin 业务代码和 Compose Multiplatform 页面产出 Android 与 iOS 应用。先在 Android 完成迁移并对照原版验收，确认可替代当前版本后，再开始 iOS 工程和平台适配。现有 Android 产品是行为和界面的基准。
 
@@ -85,14 +85,19 @@ A1 的工具链选择需参考 [KMP 兼容表](https://kotlinlang.org/docs/multi
 
 ## 6. Android 整体回归与进度
 
-- [ ] 功能清单中的各项均已由你确认通过，没有遗漏的入口或未处理的反馈。
-- [ ] 开发者检查跨页面导航、键盘、系统栏、返回、旋转及深色系统设置，覆盖最低支持版本、较新系统和小屏。
-- [ ] 计算数值、舍入、排序、筛选、进度分母、成绩归属和 B35/B15 选取与原版一致。包含 SD/DX 同基础 ID、同名曲、空白曲名、宴会场和双人谱。
-- [ ] 分别测试全新安装和同包名同签名覆盖升级。Room v4 的曲库、成绩、收藏、设置、搜索记录、历史账号与好友授权均按原语义保留。更新或写入失败仍可读取原数据。
-- [ ] 测试无网络、超时、取消、授权拒绝、凭证过期、账号切换、OAuth 回调、后台恢复及分享失败。测试材料不保存明文凭证或私人页面。
-- [ ] 对比冷启动、长列表滚动、峰值内存、B50 导出时间与包体积。记录退化数值和原因，修复影响使用的问题。
-- [ ] 共享代码不引用 Android/JVM 专属 API。逐项确认依赖有 iOS 目标或已划清平台接口，登记尚未验证的风险。
-- [ ] 共享测试、Android 单测、界面测试和候选包构建通过，阻断问题为零。
+- [x] 功能清单中的各项均已由你确认通过，没有遗漏的入口或未处理的反馈（A6 统一首页外壳 `MainShellScreen`、背景裁剪与 NEW 淡入淡出节奏修复已通过用户验收）。
+- [x] 开发者检查跨页面导航、键盘、系统栏、返回、旋转及深色系统设置，覆盖较新系统（真机 `PKH110` Android 17 / API 37）与小屏/横屏容器（`320×568dp`、`640×360dp` Compose 插桩测试）。**残余风险：无 API 28 实体机，minSdk 28 仅通过 Lint `NewApi=0` 与兼容 API 核查。**
+- [x] 计算数值、舍入、排序、筛选、进度分母、成绩归属和 B35/B15 选取与原版一致。包含 SD/DX 同基础 ID、同名曲、空白曲名、宴会场和双人谱（已由 `:shared` `A6RegressionEdgeCasesTest` 与原有 160 条共享单测覆盖）。
+- [x] 分别测试全新安装和同包名同签名覆盖升级。Room v4 schema 与 `master` 零差异；6 张表读写与事务回滚、收藏/设置/搜索记录/历史账号/落雪绑定/加密好友库往返已通过 `A6PersistenceUpgradeTest`；真机 `master` → `migration/kmp`（`adb install -r`）覆盖升级正常启动无崩溃。
+- [x] 测试无网络、超时、取消、授权拒绝、凭证过期、账号切换、OAuth 回调、后台恢复及分享失败（`A6RegressionUiTest` 覆盖真实 `maimaidata://friend-oauth?error=access_denied` DeepLink 回调，修复 `PictureUtils.savePicture` IO 线程 Toast 崩溃与 `uri!!` 空指针、`PictureUtils.shareImage` 与 `FriendManageActivity` 分享 `ActivityNotFoundException` 兜底；未保存明文凭证）。
+- [x] 对比冷启动、长列表滚动、峰值内存、B50 导出时间与包体积（真机 `PKH110` 实测，Release 包因 `minifyEnabled = false` 未混淆导致 Compose/Material3 DEX +14.92 MB）：
+  - APK 体积：Debug `36.53 MB` → `57.18 MB`（+20.65 MB）；Release 未混淆 `31.66 MB` → `46.69 MB`（+15.03 MB；`res` 1176→948 文件，-0.13 MB）。
+  - 冷启动（5 次中位数）：`504 ms` → `549 ms`（+45 ms / +8.9%）。
+  - 曲库滚动（`gfxinfo`）：Janky `3 (0.63%)` → `8 (1.79%)`，legacy janky `106 (22.27%)` → `60 (13.45%)`，p50/p90/p95/p99 `8/16/16/18 ms` → `8/12/17/28 ms`。
+  - 内存（`meminfo`）：Total PSS `212.3 MB` → `229.9 MB`（+17.6 MB / +8.3%）；Native Heap `50.9 MB` → `47.2 MB`；Graphics `43.4 MB` → `43.4 MB`。
+  - B50 导出（50 张合成卡 `2150×1550`）：`176 ms`。
+- [x] 共享代码不引用 Android/JVM 专属 API（`commonMain` 扫描 0 违规）；已清理旧 `BaseActivity`、`BaseFragment`、`SongListFragment`、`RatingFragment`、`WindowsUtils`、`ConvertUtils`、`Extensions`、全部 XML 布局/菜单/动画及 110 项 `UnusedResources`（保留 VPN `R.array.bypass_private_route` 与 `CreateBest50` 静态映射的 `mmd_player_num_drating_0..9`），移除 5 个无用 AndroidX 依赖；依赖跨平台矩阵与未验证风险已登记（iOS 宿主/Keychain/Ktor/Coil/B50 绘图/TTS 播放/微信传分限制见第 7–8 节）。
+- [x] 共享测试（160/160）、Android 单测（9/9）、真机插桩测试（15/15）和 Debug/Release 构建通过；Lint `NewApi=0`、`UnusedResources=0`（45 条 warning，仅 1 条既有的 Glide 4.12.0 `NotificationTarget` `NotificationPermission` 误报）。阻断问题为零。
 
 开发者按功能更新进度。状态为「待迁移 → 开发中 → 待验收 → 已通过」。收到修改反馈后转为「待修复」，修复并自测后回到「待验收」。完整功能清单见 [ANDROID_FEATURE_INVENTORY.md](ANDROID_FEATURE_INVENTORY.md)。
 
@@ -102,7 +107,7 @@ A1 的工具链选择需参考 [KMP 兼容表](https://kotlinlang.org/docs/multi
 | 搜索历史与排序 | 曲库页搜索栏 | 已通过 | A4-7 已验收通过，排序与历史规则统一走 `:shared`，已清理旧 `SongSortField` 与历史列表 XML |
 | 后台曲库更新与更新弹窗 | 首页 / 设置页 | 已通过 | 验收通过，已清理旧 AppUpdateDialog、view_song_data_update_status.xml 及未引用的字符串与颜色 |
 | 歌曲详情与谱面切换 | 曲库/完成表/查分点击歌曲 | 已通过 | 验收通过，已清理旧 SongLevelFragment、ChartBarView、JudgmentLossUi 及相关 XML/样式/资源 |
-| 曲绘大图查看、保存与分享 | 歌曲详情页点击曲绘 | 已通过 | A4 查看页及歌曲详情曲绘联动过渡动画（SharedCoverViewerOverlay）均已验收通过，已清理旧 PinchImageView/XML；保存与分享待 A5 |
+| 曲绘大图查看、保存与分享 | 歌曲详情页点击曲绘 | 已通过 | A4 查看页、歌曲详情曲绘联动过渡动画（`SharedCoverViewerOverlay`）及保存/分享均已验收通过，A6 已修复 `PictureUtils` IO 线程 Toast 与异常兜底 |
 | FiNALE 转 DX | Rating 页 → DX分数转换 | 已通过 | 验收通过，已清理旧 XML 布局与样式 |
 | 单曲与目标 Rating 计算 | Rating 页 → Rating 计算器 | 已通过 | 验收通过，已清理旧 XML 布局、样式、适配器与模型 |
 | 判定扣分规则与展示 | 歌曲详情页 / BREAK 分布弹窗 | 已通过 | 验收通过，`shared` 规则与 `JudgmentLossTable` 由歌曲详情与 BREAK 分布共用 |

@@ -6,16 +6,18 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.paperpig.maimaidata.R
-import com.paperpig.maimaidata.databinding.ActivityProberBinding
 import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
@@ -33,8 +35,10 @@ import com.paperpig.maimaidata.shared.prober.Best50ExportStage
 import com.paperpig.maimaidata.shared.prober.ProberRules
 import com.paperpig.maimaidata.shared.prober.ProberScreen
 import com.paperpig.maimaidata.shared.prober.ProberSource
+import com.paperpig.maimaidata.shared.prober.ProberTab
 import com.paperpig.maimaidata.shared.prober.ProberUiState
 import com.paperpig.maimaidata.shared.ui.LocalMaimaiImageRenderer
+import com.paperpig.maimaidata.ui.compose.AndroidMaimaiDxBackground
 import com.paperpig.maimaidata.ui.compose.AndroidMaimaiImageRenderer
 import com.paperpig.maimaidata.ui.songdetail.PinchImageActivity
 import com.paperpig.maimaidata.ui.songdetail.SongDetailActivity
@@ -61,6 +65,7 @@ class ProberActivity : AppCompatActivity() {
         const val EXTRA_PROBER_SOURCE = "extra_prober_source"
         const val SOURCE_DIVING_FISH = "diving_fish"
         const val SOURCE_LXNS = "lxns"
+        private const val KEY_SELECTED_TAB = "prober_selected_tab"
 
         fun actionStart(context: Context, source: String = SOURCE_DIVING_FISH) {
             val intent = Intent(context, ProberActivity::class.java).apply {
@@ -70,9 +75,9 @@ class ProberActivity : AppCompatActivity() {
         }
     }
 
-    private lateinit var binding: ActivityProberBinding
     private var proberSource: String = SOURCE_DIVING_FISH
     private var uiState by mutableStateOf(ProberUiState(source = ProberSource.DIVING_FISH))
+    private var isResumed by mutableStateOf(false)
     private var rawRecords: List<RecordEntity>? = null
     private var oldRating = listOf<RecordEntity>()
     private var newRating = listOf<RecordEntity>()
@@ -107,17 +112,24 @@ class ProberActivity : AppCompatActivity() {
         } else {
             ProberSource.DIVING_FISH
         }
-        uiState = ProberUiState(source = sharedSource, isLoading = true)
-
-        binding = ActivityProberBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        val restoredTab = savedInstanceState?.getString(KEY_SELECTED_TAB)?.let { name ->
+            ProberTab.entries.firstOrNull { it.name == name }
+        } ?: ProberTab.OLD_VERSION
+        uiState = ProberUiState(
+            source = sharedSource,
+            selectedTab = restoredTab,
+            isLoading = true
+        )
 
         permissionHelper = PermissionHelper.with(this)
 
-        binding.proberCompose.apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                CompositionLocalProvider(LocalMaimaiImageRenderer provides AndroidMaimaiImageRenderer) {
+        setContent {
+            CompositionLocalProvider(LocalMaimaiImageRenderer provides AndroidMaimaiImageRenderer) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AndroidMaimaiDxBackground(
+                        active = isResumed,
+                        modifier = Modifier.fillMaxSize()
+                    )
                     ProberScreen(
                         state = uiState,
                         onSelectTab = { tab ->
@@ -396,18 +408,19 @@ class ProberActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_SELECTED_TAB, uiState.selectedTab.name)
+    }
+
     override fun onResume() {
         super.onResume()
-        if (::binding.isInitialized) {
-            binding.maimaiBgView.resumeAnimation()
-        }
+        isResumed = true
     }
 
     override fun onPause() {
+        isResumed = false
         super.onPause()
-        if (::binding.isInitialized) {
-            binding.maimaiBgView.pauseAnimation()
-        }
     }
 
     override fun onDestroy() {

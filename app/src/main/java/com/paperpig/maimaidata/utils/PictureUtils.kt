@@ -1,5 +1,6 @@
 package com.paperpig.maimaidata.utils
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ContentValues
 import android.content.Context
@@ -65,26 +66,36 @@ object PictureUtils {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                     put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
                 }
-                val uri = context.contentResolver.insert(
-                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values
-                )
+                val uri = context.contentResolver.insert(imageCollection, values)
+                if (uri == null) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            context, R.string.image_generation_error, Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    return@withContext
+                }
 
-                context.contentResolver.openOutputStream(uri!!).use {
-                    try {
-                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, it!!)
-                        it.apply {
-                            flush()
-                            close()
-                            withContext(Dispatchers.Main) {
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.file_saved_to_path, filePath),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
+                try {
+                    val outputStream = context.contentResolver.openOutputStream(uri)
+                        ?: throw IOException("Could not open MediaStore output stream")
+                    outputStream.use { out ->
+                        if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                            throw IOException("Could not encode PNG")
                         }
-                    } catch (e: Exception) {
-                        e.printStackTrace()
+                        out.flush()
+                    }
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.file_saved_to_path, filePath),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    runCatching { context.contentResolver.delete(uri, null, null) }
+                    withContext(Dispatchers.Main) {
                         Toast.makeText(
                             context, R.string.image_generation_error, Toast.LENGTH_SHORT
                         ).show()
@@ -99,27 +110,29 @@ object PictureUtils {
                 )
                 if (!outputDir.exists()) outputDir.mkdirs()
                 try {
-                    FileOutputStream(imageFile).use {
-                        bitmap.compress(Bitmap.CompressFormat.PNG, 90, it)
-                        it.flush()
-                        it.close()
-                        MediaScannerConnection.scanFile(
-                            context, arrayOf(imageFile.path), null, null
-                        )
-                        withContext(Dispatchers.Main) {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.file_saved_to_path, filePath),
-                                Toast.LENGTH_SHORT
-                            ).show()
+                    FileOutputStream(imageFile).use { out ->
+                        if (!bitmap.compress(Bitmap.CompressFormat.PNG, 90, out)) {
+                            throw IOException("Could not encode PNG")
                         }
+                        out.flush()
                     }
-
+                    MediaScannerConnection.scanFile(
+                        context, arrayOf(imageFile.path), null, null
+                    )
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.file_saved_to_path, filePath),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 } catch (e: Exception) {
                     e.printStackTrace()
-                    Toast.makeText(
-                        context, R.string.image_generation_error, Toast.LENGTH_SHORT
-                    ).show()
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            context, R.string.image_generation_error, Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
 
             }
@@ -138,7 +151,11 @@ object PictureUtils {
             clipData = ClipData.newRawUri(null, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.share_cover)))
+        try {
+            context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.share_cover)))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.image_generation_error, Toast.LENGTH_SHORT).show()
+        }
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.paperpig.maimaidata.shared.rating
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,8 +24,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -129,10 +132,10 @@ fun RatingTabScreen(
     onProxyDismissHelpDialog: () -> Unit,
     onVpnOpenSettings: () -> Unit,
     onVpnDismissAuthFailedDialog: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState()
 ) {
     MaimaiTheme {
-        val scrollState = rememberScrollState()
         val density = LocalDensity.current
         val bottomPaddingDp = with(density) { bottomPaddingPx.toDp() }
         val currentOnContentScrolled by rememberUpdatedState(onContentScrolled)
@@ -155,8 +158,10 @@ fun RatingTabScreen(
             }
         }
 
+        var handledScrollTick by remember { mutableIntStateOf(scrollToTopTick) }
         LaunchedEffect(scrollToTopTick) {
-            if (scrollToTopTick > 0) {
+            if (scrollToTopTick > handledScrollTick) {
+                handledScrollTick = scrollToTopTick
                 scrollState.animateScrollTo(0)
             }
         }

@@ -150,7 +150,11 @@ class FriendManageActivity : AppCompatActivity() {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_TEXT, getString(R.string.friends_invite_share_text, effect.code))
                 }
-                startActivity(Intent.createChooser(shareIntent, getString(R.string.friends_invite_share)))
+                try {
+                    startActivity(Intent.createChooser(shareIntent, getString(R.string.friends_invite_share)))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(this, R.string.open_browser_failed, Toast.LENGTH_SHORT).show()
+                }
             }
 
             is FriendManageEffect.ShowMessage -> showMessage(effect.message)

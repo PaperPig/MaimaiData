@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LocalTextStyle
@@ -114,10 +115,10 @@ fun SongListScreen(
     onSongLongClick: (SongListItem) -> Unit,
     onContentScrolled: (dy: Int, canScrollUp: Boolean) -> Unit,
     onScrolledToTopIdle: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState()
 ) {
     MaimaiTheme {
-        val listState = rememberLazyListState()
         val density = LocalDensity.current
         val appearDistancePx = with(density) { AppearSlideDistance.toPx() }
         val disappearDistancePx = with(density) { DisappearSlideDistance.toPx() }
@@ -153,18 +154,29 @@ fun SongListScreen(
                 .collect { currentOnScrolledToTopIdle() }
         }
 
+        var handledJumpTick by remember { mutableIntStateOf(state.jumpToTopTick) }
         LaunchedEffect(state.jumpToTopTick) {
-            if (state.jumpToTopTick > 0 && state.items.isNotEmpty()) listState.scrollToItem(0)
-        }
-        LaunchedEffect(state.smoothScrollToTopTick) {
-            if (state.smoothScrollToTopTick == 0) return@LaunchedEffect
-            SongListRules.scrollToTopJumpIndex(listState.firstVisibleItemIndex)?.let {
-                listState.scrollToItem(it)
+            if (state.jumpToTopTick > handledJumpTick) {
+                handledJumpTick = state.jumpToTopTick
+                if (state.items.isNotEmpty()) listState.scrollToItem(0)
             }
-            listState.animateScrollToItem(0)
         }
+        var handledSmoothTick by remember { mutableIntStateOf(state.smoothScrollToTopTick) }
+        LaunchedEffect(state.smoothScrollToTopTick) {
+            if (state.smoothScrollToTopTick > handledSmoothTick) {
+                handledSmoothTick = state.smoothScrollToTopTick
+                SongListRules.scrollToTopJumpIndex(listState.firstVisibleItemIndex)?.let {
+                    listState.scrollToItem(it)
+                }
+                listState.animateScrollToItem(0)
+            }
+        }
+        var handledInterruptTick by remember { mutableIntStateOf(state.interruptScrollTick) }
         LaunchedEffect(state.interruptScrollTick) {
-            if (state.interruptScrollTick > 0) listState.scrollBy(0f)
+            if (state.interruptScrollTick > handledInterruptTick) {
+                handledInterruptTick = state.interruptScrollTick
+                listState.scrollBy(0f)
+            }
         }
 
         // 单时钟对齐原版 SongListItemAnimator：错峰 22ms（上限 160ms）、300ms、+60dp 浮现 / +70dp 退场、对称交叉淡入淡出。

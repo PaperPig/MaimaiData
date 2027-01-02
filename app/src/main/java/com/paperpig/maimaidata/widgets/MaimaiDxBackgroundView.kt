@@ -166,34 +166,40 @@ class MaimaiDxBackgroundView @JvmOverloads constructor(
         val cx = w / 2f
         val cy = h / 2f
 
-        // 1. Draw borderless radial gradient background covering entire view (0, 0, w, h)
-        canvas.drawRect(0f, 0f, w, h, backgroundPaint)
+        val saveCount = canvas.save()
+        canvas.clipRect(0f, 0f, w, h)
+        try {
+            // 1. Draw borderless radial gradient background covering entire view (0, 0, w, h)
+            canvas.drawRect(0f, 0f, w, h, backgroundPaint)
 
-        // 2. Draw rotating background geometric pattern (rotate 500s linear infinite)
-        patternBmp?.let { bmp ->
-            val patternSize = max(w, h) * 1.15f
-            val scale = patternSize / bmp.width
-            val angle = ((timeSec / 500.0 * 360.0) % 360.0).toFloat()
-            drawMatrix.reset()
-            drawMatrix.postTranslate(-bmp.width / 2f, -bmp.height / 2f)
-            drawMatrix.postScale(scale, scale)
-            drawMatrix.postRotate(angle)
-            drawMatrix.postTranslate(cx, cy)
-            canvas.drawBitmap(bmp, drawMatrix, patternPaint)
-        }
+            // 2. Draw rotating background geometric pattern (rotate 500s linear infinite)
+            patternBmp?.let { bmp ->
+                val patternSize = max(w, h) * 1.15f
+                val scale = patternSize / bmp.width
+                val angle = ((timeSec / 500.0 * 360.0) % 360.0).toFloat()
+                drawMatrix.reset()
+                drawMatrix.postTranslate(-bmp.width / 2f, -bmp.height / 2f)
+                drawMatrix.postScale(scale, scale)
+                drawMatrix.postRotate(angle)
+                drawMatrix.postTranslate(cx, cy)
+                canvas.drawBitmap(bmp, drawMatrix, patternPaint)
+            }
 
-        // 3. Draw floating tiles & stars (riseAndFade animation, full width coverage)
-        drawFloatingElements(canvas, w, cy, timeSec)
+            // 3. Draw floating tiles & stars (riseAndFade animation, full width coverage)
+            drawFloatingElements(canvas, w, cy, timeSec)
 
-        // 4. Draw center concentric circles
-        drawCenterCircles(canvas, w, cx, cy, timeSec)
+            // 4. Draw center concentric circles
+            drawCenterCircles(canvas, w, cx, cy, timeSec)
 
-        // 5. Draw 3D Orbiting Items (group rotate 70s linear infinite)
-        drawOrbitingItems(canvas, w, cx, cy, timeSec)
+            // 5. Draw 3D Orbiting Items (group rotate 70s linear infinite)
+            drawOrbitingItems(canvas, w, cx, cy, timeSec)
 
-        // 6. Draw the 4 fixed screen corners (only if explicitly enabled)
-        if (showCorners) {
-            drawCorners(canvas, w, h)
+            // 6. Draw the 4 fixed screen corners (only if explicitly enabled)
+            if (showCorners) {
+                drawCorners(canvas, w, h)
+            }
+        } finally {
+            canvas.restoreToCount(saveCount)
         }
     }
 

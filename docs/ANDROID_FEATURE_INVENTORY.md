@@ -1,5 +1,5 @@
 # MaimaiData Android 功能清单（A0）
-f
+
 基线：`master` `abd72f3`（Android v2.8.1，`com.paperpig.maimaidata`）。
 
 本清单按原版用户入口整理全部页面、弹窗、后台组件、系统能力依赖和建议迁移批次。每项均可独立交付和验收。迁移主计划见 [KMP_MIGRATION_PLAN.md](KMP_MIGRATION_PLAN.md)。
@@ -56,7 +56,7 @@ f
 
 | 模块 | 当前实现 | Android 阶段策略 |
 | --- | --- | --- |
-| 主框架与导航 | `MainActivity`, `BaseActivity`, `BaseFragment`, `EdgeToEdgeHelper` | A1–A5 过渡期保留原 Activity/Fragment 入口承载 CMP 页面；A6 统一导航与整体回归 |
+| 主框架与导航 | `MainActivity`, `MainShellScreen`, `MainShellModels`, `AndroidMaimaiDxBackground`, `EdgeToEdgeHelper` | A6 已完成统一 Compose 首页外壳与导航重构，清理旧 `BaseActivity`、`BaseFragment`、`SongListFragment`、`RatingFragment` 与全部 XML 布局/菜单/动画 |
 | 数据库与持久化 | `AppDataBase`（Room 2.7.0，schema v1–v4）、DAO、迁移链 | Android 阶段保留 Room v4 与全部迁移语义，逐步抽取仓库接口 |
 | 共享规则层 | `:shared`（KMP + Compose Multiplatform，仅 `androidTarget`） | A1 落地工具链与 `AchievementRatingCalculator`，A2 落地 FiNALE 转 DX 规则、状态与 CMP 页面 |
 | 凭证与偏好 | `SpUtil`, `Settings`, `TokenCipher` | 普通偏好与敏感凭证分开，禁止复制密码/Cookie/Token 到共享明文配置 |

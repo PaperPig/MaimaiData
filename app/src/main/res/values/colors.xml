@@ -6,16 +6,7 @@
 
     <color name="white">#ffffff</color>
     <color name="black">#000000</color>
-    <color name="gray">#8B8B8B</color>
-    <color name="basic">#6FD43D</color>
-    <color name="advanced">#F8B709</color>
-    <color name="expert">#FF818D</color>
-    <color name="master">#9F51DC</color>
-    <color name="remaster">#CB5EEA</color>
-    <color name="divider">#E0E0E0</color>
-    <color name="card_stroke">#E6E8EC</color>
     <color name="textColor">#333333</color>
-    <color name="remaster_border">#EDD2F1</color>
 
 
     <color name="pop">#FF9C24</color>
@@ -34,17 +25,6 @@
     <color name="utage_stroke">#B12876</color>
 
 
-    <color name="great">#F75EA3</color>
-    <color name="good">#2FCA4C</color>
-    <color name="miss">#868686</color>
-    <color name="notes_type_bg_color">#0B3871</color>
 
-    <color name="mmd_color_red">#FF4646</color>
-    <color name="mmd_color_green">#2FCA4C</color>
 
-    <color name="nav_bar_bg">#FFFFFF</color>
-    <color name="nav_bar_divider">#EBEBEB</color>
-    <color name="nav_bar_inactive">#757575</color>
-    <color name="nav_bar_indicator">#1FFA3582</color>
-    <color name="nav_bar_ripple">#22FA3582</color>
 </resources>

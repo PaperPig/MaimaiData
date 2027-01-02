@@ -1,9 +1,13 @@
 package com.paperpig.maimaidata.ui.maimaidxprober
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -14,7 +18,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.Espresso.pressBack
+import androidx.test.espresso.Espresso.pressBackUnconditionally
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.paperpig.maimaidata.utils.SpUtil
 import org.junit.After
@@ -54,7 +58,7 @@ class DivingFishAccountTest {
     fun signedOutDivingFishQueryOpensLogin() {
         ActivityScenario.launch(ProberActivity::class.java).use {
             composeRule.onNodeWithTag(TAG_USERNAME_INPUT).assertIsDisplayed()
-            pressBack()
+            pressBackUnconditionally()
         }
     }
 
@@ -76,7 +80,7 @@ class DivingFishAccountTest {
         seedAccounts()
         ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
             composeRule.onNodeWithTag(TAG_ACCOUNT_LIST_BUTTON).performClick()
-            composeRule.onNodeWithTag(TAG_CURRENT_BADGE)
+            composeRule.onNodeWithTag(TAG_CURRENT_BADGE, useUnmergedTree = true)
                 .assertIsDisplayed()
                 .assertTextEquals("当前登录")
             clickDelete("fake-active")
@@ -95,7 +99,7 @@ class DivingFishAccountTest {
         ActivityScenario.launch(ProberActivity::class.java).use {
             composeRule.onNodeWithTag(TAG_USERNAME_INPUT).assertIsDisplayed()
             assertEmptyLoginFields()
-            pressBack()
+            pressBackUnconditionally()
         }
     }
 
@@ -105,9 +109,9 @@ class DivingFishAccountTest {
         ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
             deleteSavedAccount("fake-other")
             assertActiveSession()
-            composeRule.onNodeWithTag(TAG_USERNAME_INPUT).assertTextEquals("fake-active")
+            assertUsernameEquals("fake-active")
             scenario.recreate()
-            composeRule.onNodeWithTag(TAG_USERNAME_INPUT).assertTextEquals("fake-active")
+            assertUsernameEquals("fake-active")
         }
         assertActiveSession()
         assertEquals(listOf("fake-active"), SpUtil.getAccountHistory().map { it.first })
@@ -119,8 +123,8 @@ class DivingFishAccountTest {
         seedAccounts()
         ActivityScenario.launch(LoginActivity::class.java).use {
             composeRule.onNodeWithTag(TAG_ACCOUNT_LIST_BUTTON).performClick()
-            composeRule.onNode(hasText("fake-other")).performClick()
-            composeRule.onNodeWithTag(TAG_USERNAME_INPUT).assertTextEquals("fake-other")
+            composeRule.onNode(hasText("fake-other") and hasSetTextAction().not()).performClick()
+            assertUsernameEquals("fake-other")
             deleteSavedAccount("fake-other")
             assertEmptyLoginFields()
         }
@@ -136,7 +140,7 @@ class DivingFishAccountTest {
             composeRule.onNodeWithTag(TAG_ACCOUNT_LIST_BUTTON).performClick()
             clickDelete("fake-active")
             composeRule.onNodeWithTag(TAG_CANCEL_DELETE_BUTTON).performClick()
-            composeRule.onNode(hasText("fake-active")).assertIsDisplayed()
+            composeRule.onNode(hasText("fake-active") and hasSetTextAction().not()).assertIsDisplayed()
         }
         assertActiveSession()
         assertEquals(listOf("fake-active", "fake-other"), SpUtil.getAccountHistory().map { it.first })
@@ -156,7 +160,7 @@ class DivingFishAccountTest {
 
         ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
             composeRule.onNodeWithTag(TAG_ACCOUNT_LIST_BUTTON).performClick()
-            composeRule.onNode(hasText("fake-active")).assertIsDisplayed()
+            composeRule.onNode(hasText("fake-active") and hasSetTextAction().not()).assertIsDisplayed()
             clickDelete("fake-active")
             composeRule.onNodeWithText(deleteMessage("fake-active", isCurrent = true))
                 .assertIsDisplayed()
@@ -197,9 +201,23 @@ class DivingFishAccountTest {
         "从本机移除「$username」的登录记录？不会影响当前登录的账号。"
     }
 
+    private fun assertUsernameEquals(expected: String) {
+        composeRule.onNodeWithTag(TAG_USERNAME_INPUT).assert(
+            SemanticsMatcher.expectValue(
+                SemanticsProperties.EditableText,
+                androidx.compose.ui.text.AnnotatedString(expected)
+            )
+        )
+    }
+
     private fun assertEmptyLoginFields() {
-        composeRule.onNodeWithTag(TAG_USERNAME_INPUT).assertTextEquals("")
-        composeRule.onNodeWithTag(TAG_PASSWORD_INPUT).assertTextEquals("")
+        assertUsernameEquals("")
+        composeRule.onNodeWithTag(TAG_PASSWORD_INPUT).assert(
+            SemanticsMatcher.expectValue(
+                SemanticsProperties.EditableText,
+                androidx.compose.ui.text.AnnotatedString("")
+            )
+        )
     }
 
     private fun assertSignedOut() {

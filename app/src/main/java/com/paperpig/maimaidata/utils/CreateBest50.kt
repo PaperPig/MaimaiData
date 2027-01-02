@@ -188,9 +188,19 @@ object CreateBest50 {
             namePaint
         )
         for ((index, digit) in rating.coerceAtLeast(0).toString().reversed().withIndex()) {
-            val digitResource = context.resources.getIdentifier(
-                "mmd_player_num_drating_$digit", "drawable", context.packageName
-            )
+            val digitResource = when (digit) {
+                '0' -> R.drawable.mmd_player_num_drating_0
+                '1' -> R.drawable.mmd_player_num_drating_1
+                '2' -> R.drawable.mmd_player_num_drating_2
+                '3' -> R.drawable.mmd_player_num_drating_3
+                '4' -> R.drawable.mmd_player_num_drating_4
+                '5' -> R.drawable.mmd_player_num_drating_5
+                '6' -> R.drawable.mmd_player_num_drating_6
+                '7' -> R.drawable.mmd_player_num_drating_7
+                '8' -> R.drawable.mmd_player_num_drating_8
+                '9' -> R.drawable.mmd_player_num_drating_9
+                else -> continue
+            }
             canvas.drawBitmap(
                 drawableToBitmap(context, digitResource, 28, 34), 598 - 21f * index, 58f, imagePaint
             )

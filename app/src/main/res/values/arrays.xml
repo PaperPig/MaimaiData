@@ -113,59 +113,5 @@
         <item>208.0.0.0/4</item>
     </string-array>
 
-    <string-array name="bypass_package_name">
-        <item>com.eg.android.AlipayGphone</item>
-        <item>com.netease.cloudmusic</item>
-        <item>com.tencent.mm</item>
-        <item>com.tencent.qqlite</item>
-        <item>com.tencent.mobileqqi</item>
-        <item>com.tencent.mobileqq</item>
-        <item>com.taobao.taobao</item>
-        <item>com.sds.android.ttpod</item>
-        <item>com.sina.weibo</item>
-        <item>tv.danmaku.bili</item>
-        <item>com.baidu.netdisk</item>
-        <item>com.baidu.searchbox</item>
-        <item>com.baidu.BaiduMap</item>
-        <item>com.baidu.navi</item>
-        <item>com.jingdong.app.mall</item>
-    </string-array>
-
-    <string-array name="difficulty_options">
-        <item>BASIC</item>
-        <item>ADVANCED</item>
-        <item>EXPERT</item>
-        <item>MASTER</item>
-        <item>RE:MASTER</item>
-        <item>宴会场 (U·TA·GE)</item>
-    </string-array>
-
-    <string-array name="difficulty_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
-        <item>4</item>
-        <item>10</item>
-    </string-array>
-
-    <string-array name="difficulty_default">
-        <item>2</item>
-        <item>3</item>
-        <item>4</item>
-    </string-array>
-
-    <string-array name="prober_upload_target_options">
-        <item>仅更新水鱼查分器</item>
-        <item>仅更新落雪查分器</item>
-        <item>同时更新水鱼与落雪</item>
-    </string-array>
-
-    <string-array name="prober_upload_target_values">
-        <item>diving_fish</item>
-        <item>lxns</item>
-        <item>both</item>
-    </string-array>
-
 
 </resources>

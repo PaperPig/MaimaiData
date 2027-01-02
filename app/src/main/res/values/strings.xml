@@ -1,98 +1,40 @@
 <resources>
     <string name="app_name">Maimai Data</string>
 
-    <string name="common_confirm">确定</string>
-    <string name="common_cancel">取消</string>
 
-    <string name="dx_score_transform">DX分数转换</string>
-    <string name="rating_calculator">Rating 计算</string>
-    <string name="dx_rating_correlation">Rating相关</string>
-    <string name="dx_song_list">曲目列表</string>
 
-    <string name="search">搜索</string>
-    <string name="level">等级</string>
-    <string name="fit_diff">拟合定数</string>
-    <string name="version">版本</string>
-    <string name="sort">分类</string>
 
-    <string name="song_alias">歌曲别名</string>
-    <string name="bpm">BPM</string>
-    <string name="genre">歌曲分类</string>
-    <string name="add_version">添加版本</string>
     <string name="tts_play_failed">语音播放失败，请稍后重试</string>
 
 
-    <string name="maimai_achievement_format">%.2f%%</string>
-    <string name="maimaidx_scope_achievement_desc">%.4f%%-—%.4f%%</string>
     <string name="maimaidx_achievement_desc">%.4f%%</string>
-    <string name="design">谱面作者</string>
-    <string name="status">达成状态</string>
-    <string name="no_record">暂无成绩</string>
     <string name="no_record_tips">尚未游玩过当前难度的谱面，或者你需要登陆本应用中的查分器来更新你的分数信息</string>
-    <string name="inner_level_up">%.1f↑</string>
-    <string name="inner_level_down">%.1f↓</string>
-    <string name="inner_level_old">(%.1f)</string>
     <string name="download_cover_error">下载图片失败</string>
     <string name="share_cover">分享图片</string>
-    <string name="song_detail_share">分享歌曲详情</string>
 
 
-    <string name="total">TOTAL</string>
-    <string name="tap">TAP</string>
-    <string name="hold">HOLD</string>
-    <string name="slide">SLIDE</string>
-    <string name="_break">BREAK</string>
-    <string name="touch">TOUCH</string>
-    <string name="break_score">break score(在绝赞全黄时填写)</string>
-    <string name="dx_achievement">DX Achievement</string>
 
-    <string name="finale_full_achievement">FiNALE理论值</string>
     <string name="copy_song_name_success">复制歌曲名成功</string>
 
 
-    <string name="perfect">PERFECT</string>
-    <string name="great">GREAT</string>
-    <string name="good">GOOD</string>
-    <string name="miss">MISS</string>
-    <string name="down50">50落</string>
-    <string name="down100">100落</string>
 
 
-    <string name="rating_sheet">RANK 系数表</string>
-    <string name="login">登录</string>
-    <string name="current_user">当前用户</string>
-    <string name="rank">RANK</string>
-    <string name="achievement">达成率</string>
-    <string name="coefficient">系数</string>
-    <string name="rate">倍率（达成率 × 系数）</string>
 
-    <string name="song_level">歌曲定数</string>
-    <string name="target_rating">目标 Rating</string>
-    <string name="single_rating">单曲 Rating</string>
-    <string name="total_rating">合计 Rating</string>
-    <string name="calculate">计算</string>
     <string name="best50_preview_load_error">无法打开 B50 图片</string>
     <string name="best50_export_no_records">尚未取得歌曲信息，请稍后重试</string>
     <string name="image_generation_error">图片生成失败</string>
     <string name="storage_permission_denied">保存失败，没有获取储存权限</string>
     <string name="file_saved_to_path">文件已保存至%1$s目录</string>
-    <string name="version_query">版本进度</string>
-    <string name="level_query">等级进度</string>
 
     <string name="maimai_data_data_update_success">曲库已更新</string>
     <string name="maimai_data_download_error">曲库更新失败，请稍后重试</string>
     <string name="type_in_account_pwd_hint">请输入用户名或密码</string>
     <string name="diving_fish_login_failed">登录失败，请检查网络或账号信息后重试</string>
 
-    <string name="about">关于</string>
 
-    <string name="settings">设置</string>
     <string name="settings_app_is_latest">当前已是最新版本</string>
     <string name="settings_check_update_failed">检查更新失败，请稍后重试</string>
 
-    <string name="song_id">歌曲ID</string>
-    <string name="settings_update_difficulty">选择上传查分器难度</string>
-    <string name="settings_difficulty_pick">选择难度</string>
 
     <string name="vpn_connected_status">connected</string>
     <string name="vpn_disconnected_status">disconnected</string>
@@ -101,25 +43,14 @@
     <string name="saved_account_removed">已删除保存记录：%1$s</string>
     <string name="saved_account_removed_and_signed_out">已删除账号并退出水鱼：%1$s</string>
 
-    <string name="switch_layout">切换布局</string>
-    <string name="switch_to_compact_layout">切换为精简布局</string>
-    <string name="switch_to_normal_layout">切换为常规布局</string>
-    <string name="switched_to_compact_layout">已切换至精简布局</string>
-    <string name="switched_to_normal_layout">已切换至常规布局</string>
-    <string name="prioritize_new_songs">优先显示新歌</string>
     <string name="prioritize_new_songs_on">优先显示新歌（已开启）</string>
     <string name="prioritize_new_songs_off">优先显示新歌（已关闭）</string>
 
-    <string name="lxns_prober">落雪查分器</string>
-    <string name="diving_fish_prober">水鱼查分器</string>
     <string name="lxns_unbind_success">已解除落雪账号绑定</string>
     <string name="lxns_bind_success">落雪绑定成功：%1$s（Rating %2$d）</string>
     <string name="lxns_bind_pending_success">密钥已保存，该账号尚未同步过玩家数据，请开启代理传分以完成建档</string>
-    <string name="prober_upload_target_title">传分目标</string>
-    <string name="settings_prober_upload_target">默认更新查分器目标</string>
     <string name="vpn_please_bind_lxns">请先配置落雪查分器个人 API 密钥</string>
     <string name="vpn_please_login_both">请先登录水鱼账号并配置落雪个人 API 密钥</string>
-    <string name="lxns_no_difficulty_selected">未选择任何难度，将仅同步玩家信息与最近游玩记录</string>
 
     <string name="friends_share_auth_success">已完成%1$s授权</string>
     <string name="friends_share_auth_failed">授权失败：%1$s</string>

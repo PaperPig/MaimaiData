@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -33,13 +31,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,43 +76,32 @@ import com.paperpig.maimaidata.shared.resources.finale_optional_break_score
 import com.paperpig.maimaidata.shared.resources.good
 import com.paperpig.maimaidata.shared.resources.great
 import com.paperpig.maimaidata.shared.resources.hold
-import com.paperpig.maimaidata.shared.resources.ic_arrow_back
 import com.paperpig.maimaidata.shared.resources.miss
-import com.paperpig.maimaidata.shared.resources.navigate_back
 import com.paperpig.maimaidata.shared.resources.note_break
 import com.paperpig.maimaidata.shared.resources.perfect
 import com.paperpig.maimaidata.shared.resources.slide
 import com.paperpig.maimaidata.shared.resources.song_detail_empty_value
 import com.paperpig.maimaidata.shared.resources.song_detail_note_type
 import com.paperpig.maimaidata.shared.resources.tap
-import org.jetbrains.compose.resources.painterResource
+import com.paperpig.maimaidata.shared.ui.MaimaiColors
+import com.paperpig.maimaidata.shared.ui.MaimaiTheme
+import com.paperpig.maimaidata.shared.ui.MaimaiTopBar
 import org.jetbrains.compose.resources.stringResource
 
-private val BrandPrimary = Color(0xFFFA3582)
-private val CanvasBackground = Color(0xFFF4F6FA)
-private val CardSurface = Color(0xFFFFFFFF)
-private val PrimaryText = Color(0xFF1D2839)
-private val SecondaryText = Color(0xFF516075)
-private val CardStroke = Color(0xFFE6E8EC)
-private val MutedSurface = Color(0xFFEEF2F7)
-private val InputUnfocusedSurface = Color(0xFFF7F8FA)
+private val BrandPrimary = MaimaiColors.BrandPrimary
+private val CanvasBackground = MaimaiColors.CanvasBackground
+private val CardSurface = MaimaiColors.CardSurface
+private val PrimaryText = MaimaiColors.PrimaryText
+private val SecondaryText = MaimaiColors.SecondaryText
+private val CardStroke = MaimaiColors.CardStroke
+private val MutedSurface = MaimaiColors.MutedSurface
+private val InputUnfocusedSurface = MaimaiColors.StatusBoxSurface
 private val PerfectSurface = Color(0xFFFFF3D9)
 private val PerfectText = Color(0xFF74510E)
-private val GreatSurface = Color(0xFFFBEAF2)
-private val GreatText = Color(0xFF9D3264)
-private val GoodSurface = Color(0xFFE9F6EF)
-private val GoodText = Color(0xFF20683F)
-
-private val MaimaiLightColorScheme = lightColorScheme(
-    primary = BrandPrimary,
-    onPrimary = Color.White,
-    background = CanvasBackground,
-    onBackground = PrimaryText,
-    surface = CardSurface,
-    onSurface = PrimaryText,
-    onSurfaceVariant = SecondaryText,
-    outline = CardStroke
-)
+private val GreatSurface = MaimaiColors.GreatSurface
+private val GreatText = MaimaiColors.GreatText
+private val GoodSurface = MaimaiColors.GoodSurface
+private val GoodText = MaimaiColors.GoodText
 
 private val FinaleToDxUiStateSaver = listSaver<FinaleToDxUiState, String>(
     save = { state ->
@@ -220,7 +204,7 @@ fun FinaleToDxScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    MaterialTheme(colorScheme = MaimaiLightColorScheme) {
+    MaimaiTheme {
         var uiState by rememberSaveable(stateSaver = FinaleToDxUiStateSaver) {
             mutableStateOf(FinaleToDxUiState())
         }
@@ -267,7 +251,10 @@ fun FinaleToDxScreen(
                 .fillMaxSize()
                 .background(CanvasBackground)
         ) {
-            FinaleTopBar(onNavigateBack = onNavigateBack)
+            MaimaiTopBar(
+                title = stringResource(Res.string.dx_score_transform),
+                onNavigateBack = onNavigateBack
+            )
 
             Column(
                 modifier = Modifier
@@ -493,47 +480,6 @@ fun FinaleToDxScreen(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun FinaleTopBar(onNavigateBack: () -> Unit) {
-    Surface(
-        color = BrandPrimary,
-        shadowElevation = 6.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(
-                    WindowInsets.statusBars.union(
-                        WindowInsets.displayCutout.only(
-                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-                        )
-                    )
-                )
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onNavigateBack) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_arrow_back),
-                    contentDescription = stringResource(Res.string.navigate_back),
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(Res.string.dx_score_transform),
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1
-            )
         }
     }
 }
