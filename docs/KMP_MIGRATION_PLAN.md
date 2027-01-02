@@ -1,6 +1,8 @@
 # MaimaiData 跨平台迁移计划
 
-**状态：Android 迁移（A0–A6）全部已通过，准备进入 iOS 阶段（I1）。**
+**状态：Android 迁移（A0–A6）全部已通过，iOS 宿主接入（I1）进行中。**
+
+**iOS 开发入口**：[iOS 接入与验收计划](IOS_MIGRATION_PLAN.md) 是 I1–I3 的执行文档。每次接续开发先看文首进度与当前阶段，按第 3 节提醒构建，按第 5 节逐步交付 Debug 开发者菜单。多个功能可以共用一个体验包，仍然逐项验收。
 
 目标是用同一份 Kotlin 业务代码和 Compose Multiplatform 页面产出 Android 与 iOS 应用。先在 Android 完成迁移并对照原版验收，确认可替代当前版本后，再开始 iOS 工程和平台适配。现有 Android 产品是行为和界面的基准。
 
@@ -135,8 +137,8 @@ A1 的工具链选择需参考 [KMP 兼容表](https://kotlinlang.org/docs/multi
 
 ## 8. Android 验收后的 iOS 与发布
 
-1. **I1 先验证宿主。** 在 macOS 和 Xcode 上加入 iOS 目标、原生入口和共享资源，先运行已验收的 FiNALE 页面，复用第 5 节测试。Windows 无法构建 [Apple 最终二进制](https://kotlinlang.org/docs/native-target-support.html)。
+1. **I1 先验证宿主。** 在 Windows 上维护 iOS 目标、原生入口和共享资源，由 GitHub Actions 托管的 macOS runner 使用 Xcode 构建 [Apple 最终二进制](https://kotlinlang.org/docs/native-target-support.html)，在云端模拟器运行 FiNALE 页面，复用第 5 节测试。
 2. **I2 按功能接平台实现。** 按离线工具、曲库、账号、好友、导出与系统能力的顺序接入。共享层只修复跨平台问题，避免另写一份业务规则。验证安全区、键盘、返回手势、无障碍、性能与后台行为。
 3. **I3 双端发布演练。** 让同一提交分别构建 Android 和 iOS，执行相同数据用例，保留两端产物与测试报告。签名资料独立管理，iOS 真机与分发单独验收。确认平台差异、发布范围和回滚点后再合回主线。
 
-**计划获确认后的第一步**是 A0，梳理 Android 功能清单和迁移顺序。
+**当前阶段为 I1**，按 [iOS 接入与验收计划](IOS_MIGRATION_PLAN.md) 验证 Windows 本地开发、GitHub Actions 按需构建和 FiNALE 首个可操作页面。
