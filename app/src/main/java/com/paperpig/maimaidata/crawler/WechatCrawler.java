@@ -278,6 +278,7 @@ public class WechatCrawler {
     ) throws IOException {
         this.buildHttpClient(false);
         String friendHtml = fetchAndSaveLocalPlayerProfile();
+        String recordHtml = fetchAndSaveRecentPlayRecords();
         if (uploadDivingFish) {
             Set<Integer> divingFishDiffs = LxnsHtmlUploader.filterSupportedDifficulties(difficulties);
             if (divingFishDiffs.isEmpty()) {
@@ -287,7 +288,7 @@ public class WechatCrawler {
             }
         }
         if (uploadLxns) {
-            new LxnsHtmlUploader().uploadAll(client, lxnsUserToken, difficulties, friendHtml);
+            new LxnsHtmlUploader().uploadAll(client, lxnsUserToken, difficulties, friendHtml, recordHtml);
         }
     }
 
@@ -305,6 +306,31 @@ public class WechatCrawler {
             return html;
         } catch (Exception e) {
             Log.w(TAG, "获取本地玩家名片失败", e);
+            return null;
+        }
+    }
+
+    private String fetchAndSaveRecentPlayRecords() {
+        Request request = new Request.Builder()
+                .url(WahlapRecordPageParser.RECORD_URL)
+                .get()
+                .build();
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful() || response.body() == null) {
+                return null;
+            }
+            String finalPath = response.request().url().encodedPath();
+            if (finalPath != null && finalPath.toLowerCase(java.util.Locale.ROOT).contains("/error")) {
+                return null;
+            }
+            String html = response.body().string();
+            if (html.trim().isEmpty()) {
+                return null;
+            }
+            WahlapRecordPageParser.saveFromRecordHtml(client, html);
+            return html;
+        } catch (Exception e) {
+            Log.w(TAG, "获取最近游玩记录失败", e);
             return null;
         }
     }

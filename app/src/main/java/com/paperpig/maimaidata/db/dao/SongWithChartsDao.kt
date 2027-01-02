@@ -1,5 +1,6 @@
 package com.paperpig.maimaidata.db.dao
 
+import androidx.annotation.WorkerThread
 import androidx.lifecycle.LiveData
 import androidx.room.Dao
 import androidx.room.Query
@@ -221,5 +222,13 @@ interface SongWithChartsDao : ChartDao, SongDao, AliasDao {
         isMatchSongId: Boolean
     ): LiveData<List<SongSearchMatch>>
 
+    @WorkerThread
+    @Transaction
+    @Query("SELECT * FROM song_data WHERE title = :title")
+    fun findSongsWithChartsByTitleSync(title: String): List<SongWithChartsEntity>
 
+    @WorkerThread
+    @Transaction
+    @Query("SELECT * FROM song_data")
+    fun getAllSongsWithChartsSync(): List<SongWithChartsEntity>
 }

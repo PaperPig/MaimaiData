@@ -12,6 +12,10 @@
     <uses-permission
         android:name="android.permission.READ_MEDIA_IMAGES"/>
 
+    <queries>
+        <package android:name="com.tencent.mm" />
+    </queries>
+
     <application
         android:name=".MaimaiDataApplication"
         android:allowBackup="true"
@@ -57,7 +61,44 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <activity
+            android:name=".quickupload.QuickUploadActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.paperpig.maimaidata.ACTION_START_UPLOAD" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".quickupload.ScoreUploadTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_quick_upload"
+            android:label="@string/qs_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".quickupload.ScoreWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_score_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/score_widget_info" />
+        </receiver>
 
         <service
             android:name=".network.vpn.core.LocalVpnService"

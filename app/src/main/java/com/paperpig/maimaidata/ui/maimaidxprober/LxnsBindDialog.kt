@@ -8,6 +8,8 @@ import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.DialogLxnsBindBinding
 import com.paperpig.maimaidata.network.lxns.LxnsApiException
 import com.paperpig.maimaidata.network.lxns.LxnsClient
+import com.paperpig.maimaidata.quickupload.RecentScoreStore
+import com.paperpig.maimaidata.quickupload.ScoreWidgetProvider
 import com.paperpig.maimaidata.utils.SpUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +40,8 @@ class LxnsBindDialog(
 
         binding.lxnsUnbindBtn.setOnClickListener {
             SpUtil.clearLxnsAccount()
+            RecentScoreStore.clearLxnsScores(context)
+            ScoreWidgetProvider.refreshAll(context)
             Toast.makeText(context, R.string.lxns_unbind_success, Toast.LENGTH_SHORT).show()
             onBindingUpdated()
             dismiss()
@@ -71,6 +75,7 @@ class LxnsBindDialog(
                     LxnsClient.instance.fetchUserPlayer(userToken)
                 }
                 SpUtil.saveLxnsAccount(userToken, player.friendCode, player.name, player.rating)
+                ScoreWidgetProvider.refreshAll(context)
                 Toast.makeText(
                     context,
                     context.getString(R.string.lxns_bind_success, player.name, player.rating),
@@ -87,6 +92,7 @@ class LxnsBindDialog(
                         context.getString(R.string.lxns_pending_sync_name),
                         0
                     )
+                    ScoreWidgetProvider.refreshAll(context)
                     Toast.makeText(
                         context,
                         R.string.lxns_bind_pending_success,
