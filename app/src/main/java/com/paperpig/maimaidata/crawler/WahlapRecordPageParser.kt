@@ -57,6 +57,15 @@ object WahlapRecordPageParser {
     private val TITLE_BLOCK_REGEX = Regex(
         """<div[^>]*class="[^"]*\bbasic_block\b[^"]*"[^>]*>([\s\S]*?)</div>"""
     )
+    private val LEVEL_ICON_DIV_REGEX = Regex(
+        """<div[^>]*class="[^"]*\bplaylog_level_icon\b[^"]*"[^>]*>([\s\S]*?)</div>""",
+        RegexOption.IGNORE_CASE
+    )
+    private val EFFECT_ICON_DIV_REGEX = Regex(
+        """<div[^>]*class="[^"]*\bplaylog_music_effect_icon\b[^"]*"[^>]*>[\s\S]*?</div>""",
+        RegexOption.IGNORE_CASE
+    )
+    private val LEVEL_LINE_PREFIX_REGEX = Regex("""^\d{1,2}\+?\??$""")
     private val SPAN_TAG_REGEX = Regex("""<span[^>]*>[\s\S]*?</span>""")
     private val ACHIEVEMENT_REGEX = Regex(
         """class="[^"]*\bplaylog_achievement_txt\b[^"]*"[^>]*>([\s\S]*?)</div>"""
@@ -81,6 +90,7 @@ object WahlapRecordPageParser {
     data class ParsedPlayRecord(
         val title: String,
         val levelIndex: Int,
+        val level: String = "",
         val chartType: String,
         val achievements: Double,
         val dxStar: Int,
@@ -115,11 +125,24 @@ object WahlapRecordPageParser {
             val rawTitleHtml = TITLE_BEFORE_BODY_REGEX.find(block)?.groupValues?.get(1)
                 ?: TITLE_BLOCK_REGEX.find(block)?.groupValues?.get(1)
                 ?: continue
-            // 仅去除内嵌 span（如宴会场标识/等级标记）与 HTML 标签，保留嵌套 div 中的曲名文本
-            val cleanedTitle = unescapeHtml(
-                rawTitleHtml.replace(SPAN_TAG_REGEX, "")
+            val parsedLevel = LEVEL_ICON_DIV_REGEX.find(rawTitleHtml)?.groupValues?.get(1)
+                ?.replace(HTML_TAG_REGEX, "")
+                ?.trim()
+                .orEmpty()
+            // 先移除等级图标 div（如 <div class="playlog_level_icon">12+</div>）与宴会场标记，再保留曲名
+            val strippedTitle = unescapeHtml(
+                rawTitleHtml
+                    .replace(LEVEL_ICON_DIV_REGEX, "")
+                    .replace(EFFECT_ICON_DIV_REGEX, "")
+                    .replace(SPAN_TAG_REGEX, "")
                     .replace(HTML_TAG_REGEX, "")
-            ).trim()
+            )
+            val titleLines = strippedTitle.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val cleanedTitle = when {
+                titleLines.size >= 2 && LEVEL_LINE_PREFIX_REGEX.matches(titleLines.first()) ->
+                    titleLines.drop(1).joinToString(" ")
+                else -> titleLines.joinToString(" ")
+            }
             if (cleanedTitle.isBlank()) continue
 
             val rawAchievement = ACHIEVEMENT_REGEX.find(block)?.groupValues?.get(1)
@@ -187,6 +210,7 @@ object WahlapRecordPageParser {
                 ParsedPlayRecord(
                     title = cleanedTitle,
                     levelIndex = levelIndex,
+                    level = parsedLevel,
                     chartType = chartType,
                     achievements = achievements,
                     dxStar = dxStar,
@@ -250,10 +274,15 @@ object WahlapRecordPageParser {
         }.getOrDefault(emptyList())
         val songsByExactTitle = allSongs.groupBy { it.songData.title }
         val songsByLowerTitle = allSongs.groupBy { it.songData.title.trim().lowercase(Locale.ROOT) }
+        val songsByImageName = allSongs
+            .filter { it.songData.imageUrl.isNotBlank() }
+            .groupBy { it.songData.imageUrl.substringAfterLast('/').lowercase(Locale.ROOT) }
 
         val itemsWithCoverUrls = parsedList.map { rec ->
+            val coverFileName = rec.coverUrl.substringAfterLast('/').substringBefore('?').lowercase(Locale.ROOT)
             val candidates = songsByExactTitle[rec.title]
                 ?: songsByLowerTitle[rec.title.trim().lowercase(Locale.ROOT)]
+                ?: songsByImageName[coverFileName]
                 ?: emptyList()
             val matchedSong = matchSong(candidates, rec)
             val matchedChart = matchedSong?.charts?.firstOrNull {
@@ -279,7 +308,7 @@ object WahlapRecordPageParser {
                 levelIndex = rec.levelIndex,
                 chartType = rec.chartType,
                 ds = matchedChart?.ds ?: 0.0,
-                level = matchedChart?.level.orEmpty(),
+                level = matchedChart?.level?.takeIf { it.isNotBlank() } ?: rec.level,
                 achievements = rec.achievements,
                 dxStar = rec.dxStar,
                 fc = rec.fc,

@@ -161,4 +161,33 @@ class WahlapRecordPageParserTest {
         assertEquals("", parsed[1].fc)
         assertEquals(5, parsed[1].dxStar)
     }
+
+    @Test
+    fun parseRecentRecords_stripsPlaylogLevelIconDivBeforeTitle() {
+        val sampleHtml = """
+            <div class="p_10 t_l f_0 v_b">
+              <div class="playlog_top_container p_r">
+                <img src="https://maimai.wahlap.com/maimai-mobile/img/diff_expert.png" class="playlog_diff v_b"/>
+                <div class="sub_title t_c f_r f_11"><span class="v_b">2027/01/02 18:18</span></div>
+              </div>
+              <div class="playlog_expert_container">
+                <div class="basic_block m_5 p_5 p_l_10 f_13 break">
+                  <div class="playlog_level_icon f_l t_c">12+</div>
+                  BLACK SWAN
+                </div>
+                <div class="p_r f_0">
+                  <img src="https://maimai.wahlap.com/maimai-mobile/img/Music/58d3f2aeccf6a09d.png" class="music_img"/>
+                  <img src="https://maimai.wahlap.com/maimai-mobile/img/music_dx.png"/>
+                  <div class="playlog_achievement_txt">100<span class="f_20">.4926%</span></div>
+                </div>
+              </div>
+            </div>
+        """.trimIndent()
+
+        val parsed = WahlapRecordPageParser.parse(sampleHtml)
+        assertEquals(1, parsed.size)
+        assertEquals("BLACK SWAN", parsed[0].title)
+        assertEquals("12+", parsed[0].level)
+        assertEquals(2, parsed[0].levelIndex)
+    }
 }
