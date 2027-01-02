@@ -1,6 +1,12 @@
 package com.paperpig.maimaidata.model
 
-import kotlin.math.roundToInt
+import com.paperpig.maimaidata.shared.friend.FriendRankingRules
+import com.paperpig.maimaidata.shared.friend.SharedFriendCatalogChart
+import com.paperpig.maimaidata.shared.friend.SharedFriendCatalogMatcher
+import com.paperpig.maimaidata.shared.friend.SharedFriendChartKey
+import com.paperpig.maimaidata.shared.friend.SharedFriendDifficulty
+import com.paperpig.maimaidata.shared.friend.SharedFriendRawScore
+import com.paperpig.maimaidata.ui.maimaidxprober.toSharedModel
 
 /** Provider response before matching against MaimaiData's actual local catalogue. */
 data class FriendRawScore(val songId: Int, val type: String, val levelIndex: Int, val achievements: Double)
@@ -9,17 +15,8 @@ data class FriendRawScore(val songId: Int, val type: String, val levelIndex: Int
 data class FriendChartKey(val songId: Int, val levelIndex: Int) {
     companion object {
         fun fromCatalog(songId: Int, difficulty: DifficultyType): FriendChartKey? =
-            difficultyIndex(difficulty)?.let { FriendChartKey(songId, it) }
-
-        private fun difficultyIndex(difficulty: DifficultyType): Int? = when (difficulty) {
-            DifficultyType.BASIC -> 0
-            DifficultyType.ADVANCED -> 1
-            DifficultyType.EXPERT -> 2
-            DifficultyType.MASTER -> 3
-            DifficultyType.REMASTER -> 4
-            DifficultyType.UTAGE, DifficultyType.UTAGE_PLAYER2 -> 0 // buddy uses the same total score
-            else -> null
-        }
+            SharedFriendChartKey.fromCatalog(songId, difficulty.toSharedFriendDifficulty())
+                ?.let { FriendChartKey(it.songId, it.levelIndex) }
     }
 }
 
@@ -42,54 +39,53 @@ data class FriendRanking(val friend: FriendAccount, val achievement: Int, val ra
 
 /** Match only existing local chart IDs and types/difficulties; no title guesses or fabricated IDs. */
 class FriendCatalogMatcher(catalog: List<FriendCatalogChart>) {
-    private val ordinary = catalog.filter {
-        it.difficultyType !in setOf(DifficultyType.UTAGE, DifficultyType.UTAGE_PLAYER2, DifficultyType.UNKNOWN)
-    }
-    private val exact = ordinary.groupBy { Triple(it.chartType, it.songId, FriendChartKey.fromCatalog(it.songId, it.difficultyType)?.levelIndex) }
-    private val byBase = ordinary.groupBy { Triple(it.chartType, baseId(it.songId), FriendChartKey.fromCatalog(it.songId, it.difficultyType)?.levelIndex) }
-    private val utageIds = catalog.filter { it.difficultyType == DifficultyType.UTAGE }.map { it.songId }.toSet()
+    private val delegate = SharedFriendCatalogMatcher(
+        catalog.map { chart ->
+            SharedFriendCatalogChart(
+                songId = chart.songId,
+                chartType = chart.chartType,
+                difficulty = chart.difficultyType.toSharedFriendDifficulty()
+            )
+        }
+    )
 
     fun map(records: List<FriendRawScore>): List<FriendChartScore> {
-        val scores = mutableMapOf<FriendChartKey, FriendChartScore>()
-        records.forEach { raw ->
-            val key = match(raw) ?: return@forEach
-            val achievement = (raw.achievements * 10000).roundToInt()
-            val score = FriendChartScore(key, achievement)
-            if (achievement > (scores[key]?.achievement ?: -1)) scores[key] = score
+        val sharedScores = delegate.map(
+            records.map { raw ->
+                SharedFriendRawScore(
+                    songId = raw.songId,
+                    type = raw.type,
+                    levelIndex = raw.levelIndex,
+                    achievements = raw.achievements
+                )
+            }
+        )
+        return sharedScores.map { score ->
+            FriendChartScore(
+                key = FriendChartKey(score.key.songId, score.key.levelIndex),
+                achievement = score.achievement
+            )
         }
-        return scores.values.toList()
     }
-
-    private fun match(raw: FriendRawScore): FriendChartKey? {
-        val type = raw.type.trim().lowercase()
-        if (type == "utage" || raw.songId >= 100000) {
-            return if (raw.songId in utageIds) FriendChartKey(raw.songId, 0) else null
-        }
-        val localType = when (type) {
-            "sd", "standard" -> "SD"
-            "dx" -> "DX"
-            else -> return null
-        }
-        if (raw.levelIndex !in 0..4) return null
-        val direct = exact[Triple(localType, raw.songId, raw.levelIndex)].orEmpty()
-        if (direct.size == 1) return FriendChartKey(direct.single().songId, raw.levelIndex)
-        if (direct.size > 1) return null
-        val candidates = byBase[Triple(localType, baseId(raw.songId), raw.levelIndex)].orEmpty()
-        val candidate = candidates.singleOrNull() ?: return null
-        return FriendChartKey(candidate.songId, raw.levelIndex)
-    }
-
-    private fun baseId(id: Int): Int = if (id in 10000 until 20000) id - 10000 else id
 }
 
 fun rankFriendScores(scores: List<Pair<FriendAccount, Int>>): List<FriendRanking> {
-    var prior: Int? = null
-    var rank = 0
-    return scores.sortedWith(compareByDescending<Pair<FriendAccount, Int>> { it.second }
-        .thenBy { it.first.effectiveDisplayName }.thenBy { it.first.id })
-        .mapIndexed { index, (friend, achievement) ->
-            if (achievement != prior) rank = index + 1
-            prior = achievement
-            FriendRanking(friend, achievement, rank)
+    val friendById = scores.associate { (friend, _) -> friend.id to friend }
+    return FriendRankingRules
+        .rankFriendScores(scores.map { (friend, achievement) -> friend.toSharedModel() to achievement })
+        .mapNotNull { entry ->
+            val friend = friendById[entry.friend.id] ?: return@mapNotNull null
+            FriendRanking(friend = friend, achievement = entry.achievement, rank = entry.rank)
         }
+}
+
+internal fun DifficultyType.toSharedFriendDifficulty(): SharedFriendDifficulty = when (this) {
+    DifficultyType.BASIC -> SharedFriendDifficulty.BASIC
+    DifficultyType.ADVANCED -> SharedFriendDifficulty.ADVANCED
+    DifficultyType.EXPERT -> SharedFriendDifficulty.EXPERT
+    DifficultyType.MASTER -> SharedFriendDifficulty.MASTER
+    DifficultyType.REMASTER -> SharedFriendDifficulty.REMASTER
+    DifficultyType.UTAGE -> SharedFriendDifficulty.UTAGE
+    DifficultyType.UTAGE_PLAYER2 -> SharedFriendDifficulty.UTAGE_PLAYER2
+    DifficultyType.UNKNOWN -> SharedFriendDifficulty.UNKNOWN
 }

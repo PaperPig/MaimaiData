@@ -6,6 +6,9 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.paperpig.maimaidata.shared.account.DivingFishAccountRules
+import com.paperpig.maimaidata.shared.account.DivingFishCredentials
+import com.paperpig.maimaidata.shared.account.RemoveDivingFishAccountResult
 import com.paperpig.maimaidata.shared.songlist.SongSearchRules
 
 object SpUtil {
@@ -93,40 +96,49 @@ object SpUtil {
     }
 
     fun saveAccountToHistory(username: String, password: String) {
-        val history = getAccountHistory().toMutableList()
-        if (history.none { it.first == username }) {
-            history.add(Pair(username, password))
-            userInfoPrefs.edit { putString(KEY_ACCOUNT_HISTORY, Gson().toJson(history)) }
-        }
+        val updated = DivingFishAccountRules.addAccountToHistory(
+            history = getAccountHistory().map { DivingFishCredentials(it.first, it.second) },
+            username = username,
+            password = password
+        )
+        val serialized = updated.map { Pair(it.username, it.password) }
+        userInfoPrefs.edit { putString(KEY_ACCOUNT_HISTORY, Gson().toJson(serialized)) }
     }
 
     fun getAccountHistory(): List<Pair<String, String>> {
         val json = userInfoPrefs.getString(KEY_ACCOUNT_HISTORY, "[]") ?: "[]"
         val type = object : TypeToken<List<Pair<String, String>>>() {}.type
-        return Gson().fromJson(json, type)
+        return Gson().fromJson<List<Pair<String, String>>>(json, type).orEmpty()
     }
 
     /** Include the current account even if an older app deleted its saved history. */
     fun getManagedDivingFishUsernames(): List<String> {
-        return (listOf(getUserName()) + getAccountHistory().map { it.first })
-            .filter { it.isNotBlank() }
-            .distinct()
+        return DivingFishAccountRules.buildManagedAccounts(
+            currentUsername = getUserName(),
+            savedAccounts = getAccountHistory().map { DivingFishCredentials(it.first, it.second) }
+        ).map { it.username }
+    }
+
+    /** Removes the local account and reports whether it was deleted and/or signed out. */
+    fun removeDivingFishAccount(username: String): RemoveDivingFishAccountResult {
+        val (updatedHistory, result) = DivingFishAccountRules.removeAccount(
+            currentUsername = getUserName(),
+            history = getAccountHistory().map { DivingFishCredentials(it.first, it.second) },
+            targetUsername = username
+        )
+        if (!result.removed) return result
+
+        val serialized = updatedHistory.map { Pair(it.username, it.password) }
+        userInfoPrefs.edit {
+            putString(KEY_ACCOUNT_HISTORY, Gson().toJson(serialized))
+            if (result.signedOut) removeDivingFishSession()
+        }
+        return result
     }
 
     /** Removes the local account and returns whether its current session was cleared. */
-    fun removeAccount(username: String): Boolean {
-        if (username.isBlank()) return false
-        val wasCurrentAccount = username == getUserName()
-        val history = getAccountHistory().toMutableList()
-        val removedFromHistory = history.removeAll { it.first == username }
-        if (!wasCurrentAccount && !removedFromHistory) return false
-
-        userInfoPrefs.edit {
-            putString(KEY_ACCOUNT_HISTORY, Gson().toJson(history))
-            if (wasCurrentAccount) removeDivingFishSession()
-        }
-        return wasCurrentAccount
-    }
+    fun removeAccount(username: String): Boolean =
+        removeDivingFishAccount(username).signedOut
 
     fun saveLastQueryLevel(level: Float) {
         userInfoPrefs.edit { putFloat(KEY_LAST_QUERY_LEVEL, level) }

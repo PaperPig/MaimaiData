@@ -2,6 +2,7 @@ package com.paperpig.maimaidata.utils
 
 import android.util.Log
 import com.paperpig.maimaidata.MaimaiDataApplication
+import com.paperpig.maimaidata.shared.tts.TtsRules
 import io.github.whitemagic2014.tts.EdgeGec
 import io.github.whitemagic2014.tts.TTSVoice
 import io.github.whitemagic2014.tts.bean.Voice
@@ -52,10 +53,6 @@ object TtsManager {
             "?trustedclienttoken=6A5AA1D4EAFF4E9FB37E23D68491D6F4"
 
     private const val EPOCH_1601_MS = -11644473600000L
-    private const val OUTPUT_FORMAT = "audio-24khz-48kbitrate-mono-mp3"
-    private const val MAX_ATTEMPTS = 3
-    private const val ATTEMPT_TIMEOUT_MS = 10_000L
-    private val RETRY_DELAYS_MS = longArrayOf(300L, 700L)
     private val AUDIO_HEADER_MARKER = "Path:audio\r\n".encodeUtf8()
 
     private val voice: Voice by lazy {
@@ -92,21 +89,21 @@ object TtsManager {
         check(fileDir.isDirectory || fileDir.mkdirs()) { "Cannot create TTS cache directory" }
 
         val fileName = MessageDigest.getInstance("SHA-256")
-            .digest("${Constants.VOICE_NAME}\n$content".toByteArray(Charsets.UTF_8))
+            .digest(TtsRules.buildCacheKeyMaterial(Constants.VOICE_NAME, content).toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
         val cacheFile = File(fileDir, "$fileName.mp3")
         if (cacheFile.isFile && cacheFile.length() > 0) {
             return@withContext cacheFile.path
         }
 
-        val escapedContent = escapeSsmlContent(content)
+        val escapedContent = TtsRules.escapeSsmlContent(content)
         syncClockIfNeeded(force = false)
 
         var lastError: Throwable? = null
-        for (attempt in 1..MAX_ATTEMPTS) {
+        for (attempt in 1..TtsRules.MAX_ATTEMPTS) {
             val tempFile = File.createTempFile("tts-", ".mp3", fileDir)
             try {
-                withTimeout(ATTEMPT_TIMEOUT_MS) {
+                withTimeout(TtsRules.ATTEMPT_TIMEOUT_MS) {
                     synthesizeOnce(escapedContent, tempFile)
                 }
                 check(tempFile.length() > 0) { "TTS returned empty audio" }
@@ -119,13 +116,13 @@ object TtsManager {
                 throw e
             } catch (e: Exception) {
                 lastError = e
-                Log.w(TAG, "TTS attempt $attempt/$MAX_ATTEMPTS failed", e)
-                if (attempt < MAX_ATTEMPTS) {
+                Log.w(TAG, "TTS attempt $attempt/${TtsRules.MAX_ATTEMPTS} failed", e)
+                if (attempt < TtsRules.MAX_ATTEMPTS) {
                     // 403 或时间偏差导致鉴权失败时强制重校准服务器时间后再重试。
-                    if (e is TtsHttpException && e.code == 403) {
+                    if (e is TtsHttpException && TtsRules.shouldForceClockSync(e.code)) {
                         syncClockIfNeeded(force = true)
                     }
-                    delay(RETRY_DELAYS_MS[(attempt - 1).coerceAtMost(RETRY_DELAYS_MS.lastIndex)])
+                    delay(TtsRules.retryDelayMs(attempt))
                 }
             } finally {
                 tempFile.delete()
@@ -276,39 +273,15 @@ object TtsManager {
         "X-Timestamp:$dateStr\r\n" +
             "Content-Type:application/json; charset=utf-8\r\n" +
             "Path:speech.config\r\n\r\n" +
-            "{\"context\":{\"synthesis\":{\"audio\":{\"metadataoptions\":" +
-            "{\"sentenceBoundaryEnabled\":\"false\",\"wordBoundaryEnabled\":\"true\"}," +
-            "\"outputFormat\":\"$OUTPUT_FORMAT\"}}}}\n"
+            TtsRules.buildAudioConfigPayload(TtsRules.DEFAULT_OUTPUT_FORMAT)
 
     private fun buildSsmlMessage(dateStr: String, escapedContent: String): String {
         val requestId = UUID.randomUUID().toString().replace("-", "")
-        val ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${voice.locale}'>" +
-            "<voice name='${voice.name}'><prosody pitch='+0Hz' rate='+0%' volume='+0%'>" +
-            "$escapedContent</prosody></voice></speak>"
+        val ssml = TtsRules.buildSsml(voice.locale, voice.name, escapedContent)
         return "X-RequestId:$requestId\r\n" +
             "Content-Type:application/ssml+xml\r\n" +
             "X-Timestamp:${dateStr}Z\r\n" +
             "Path:ssml\r\n\r\n$ssml"
-    }
-
-    private fun escapeSsmlContent(input: String): String {
-        val out = StringBuilder(input.length)
-        for (ch in input) {
-            val code = ch.code
-            val isControl = code <= 8 || code in 11..12 || code in 14..31
-            when {
-                isControl -> out.append(' ')
-                ch == '<' -> out.append("&lt;")
-                ch == '>' -> out.append("&gt;")
-                ch == '&' -> out.append("&amp;")
-                ch == '"' -> out.append("&quot;")
-                ch == '\'' -> out.append("&apos;")
-                else -> out.append(ch)
-            }
-        }
-        val escaped = out.toString()
-        require(escaped.isNotBlank()) { "TTS content contains only blank/control characters" }
-        return escaped
     }
 
     private class TtsHttpException(

@@ -14,8 +14,8 @@ f
 | 应用/曲库更新弹窗 | 启动自动检查、设置页手动检查 | `MainUpdateOverlay`, `AppUpdateConfirmDialog`, `SongDataUpdateConfirmDialog`, `AppUpdateChecker.resolveStartupPrompt` | Retrofit/RxJava、浏览器外链、SharedPreferences（忽略版本） | A4 |
 | 歌曲详情与谱面切换 | 曲库/完成表/查分列表点击歌曲 | `SongDetailActivity`, `SongLevelFragment` | Room、Glide、自定义 View（`ChartBarView`）、好友成绩查询、SharedPreferences（收藏） | A4 |
 | 键型分布图与判定扣分表 | 歌曲详情页 | `SongLevelFragment`, `ChartBarView`, `JudgmentLossUi` | 自定义绘图、计算逻辑 | A3（规则）/ A4（页面） |
-| 歌曲详情好友达成率排名 | 歌曲详情页 | `SongDetailActivity`, `FriendStore`, `FriendScoreStorage` | 本地加密存储、好友成绩快照查询 | A5 |
-| 谱面/曲名 TTS 朗读 | 歌曲详情页 | `SongDetailActivity`, `TtsManager` | `tts-edge-java`、音频播放 | A5 |
+| 歌曲详情好友达成率排名 | 歌曲详情页 | `SongDetailActivity`, `SongDetailFriendRankingLoader`, `FriendRankingRules`, `SharedFriendCatalogMatcher`, `FriendStore`, `FriendScoreStorage` | 本地加密存储、好友成绩快照查询 | A5 |
+| 谱面/曲名 TTS 朗读 | 歌曲详情页 | `SongDetailActivity`, `TtsPlaybackCoordinator`, `TtsRules`, `SongTitleTtsPlayer`, `AndroidSongTitleTtsPlayer`, `TtsManager` | `tts-edge-java`、音频播放 | A5 |
 | 曲绘大图查看、保存与分享 | 歌曲详情页点击曲绘 | `PinchImageActivity`, `PinchImageView` | 手势缩放、Glide、`PictureUtils`、`PermissionHelper`、`FileProvider` | A4（查看）/ A5（保存与分享） |
 
 ## 2. 底栏 Tab 2：查分与工具（`RatingFragment`）
@@ -39,11 +39,11 @@ f
 
 | 功能 | 原版入口 | 关联组件 | 主要依赖与系统能力 | 批次 |
 | --- | --- | --- | --- | --- |
-| 水鱼账号登录/切换/删除 | Rating 页 → 水鱼登录/切换 | `LoginActivity`, `AccountListBottomSheet`, `AccountAdapter` | Retrofit/OkHttp、Cookie/Token 存储、SharedPreferences | A5 |
-| 落雪账号绑定与玩家名片 | Rating 页 → 落雪绑定/名片卡片 | `LxnsBindDialog`, `PlayerProfileRepository`, `PlayerProfileDao`, `RatingFragment` | Retrofit/OkHttp、Room、Glide、Token 存储 | A5 |
-| 个人成绩与 B50 导出分享 | Rating 页 → 查询成绩（水鱼/落雪） | `ProberActivity`, `RecordAdapter`, `ProberVersionAdapter`, `DialogBest50ExportBinding`, `CreateBest50` | Room、Retrofit、`CreateBest50` 绘图、`PictureUtils`、`PermissionHelper` | A5 |
-| 好友管理与 OAuth 中继 | Rating 页 → 好友管理；DeepLink `maimaidata://friend-oauth` | `FriendManageActivity`, `FriendAdapter`, `DialogFriendOauthNoticeBinding`, `FriendStore`, `FriendScoreStorage`, `TokenCipher` | OAuth 浏览器跳转、DeepLink 回调、剪贴板、系统分享、加密凭证存储、Cloudflare Worker 中继 | A5 |
-| 微信传分代理 | Rating 页 → 更新成绩（代理） | `LocalVpnService`, `HttpServerService`, `ProberUpdateDialog`, `CrawlerCaller`, `WechatCrawler`, `LxnsHtmlUploader` | Android `VpnService`、NanoHTTPD 本地服务、剪贴板、拉起微信、VPN 授权与帮助弹窗 | A5（保留 Android 原生能力，按能力开关展示） |
+| 水鱼账号登录/切换/删除 | Rating 页 → 水鱼登录/切换 | `LoginActivity`, `DivingFishLoginScreen`, `DivingFishAccountSheet`, `DivingFishLoginCoordinator`, `DivingFishAccountRules` | Retrofit/OkHttp、Cookie/Token 存储、SharedPreferences | A5 |
+| 落雪账号绑定与玩家名片 | Rating 页 → 落雪绑定/名片卡片 | `RatingFragment`, `LxnsBindSheet`, `LxnsBindCoordinator`, `LxnsAccountRules`, `PlayerProfileCard`, `PlayerProfileRules`, `PlayerProfileRepository`, `PlayerProfileDao` | Retrofit/OkHttp、Room、Glide、Token 存储 | A5 |
+| 个人成绩与 B50 导出分享 | Rating 页 → 查询成绩（水鱼/落雪） | `ProberActivity`, `ProberScreen`, `ProberRecordCard`, `ProberRules`, `LxnsRecordMapper`, `CreateBest50` | Room、Retrofit、`CreateBest50` 绘图、`PictureUtils`、`PermissionHelper` | A5 |
+| 好友管理与 OAuth 中继 | Rating 页 → 好友管理；DeepLink `maimaidata://friend-oauth` | `FriendManageActivity`, `FriendManageScreen`, `FriendManageDialogs`, `FriendManageCoordinator`, `FriendManageRules`, `FriendStore`, `FriendScoreStorage`, `TokenCipher` | OAuth 浏览器跳转、DeepLink 回调、剪贴板、系统分享、加密凭证存储、Cloudflare Worker 中继 | A5 |
+| 微信传分代理 | Rating 页 → 更新成绩（代理） | `LocalVpnService`, `HttpServerService`, `RatingTabScreen`, `WechatProxyCard`, `WechatProxyLogSheet`, `WechatProxyCoordinator`, `WechatProxyRules`, `CrawlerCaller`, `WechatCrawler`, `LxnsHtmlUploader` | Android `VpnService`、NanoHTTPD 本地服务、剪贴板、拉起微信、VPN 授权与帮助弹窗 | A5（保留 Android 原生能力，按能力开关展示） |
 
 ## 3. 设置与关于
 

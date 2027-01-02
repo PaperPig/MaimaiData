@@ -22,6 +22,7 @@ import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.glide.GlideApp
 import com.paperpig.maimaidata.network.MaimaiDataClient
+import com.paperpig.maimaidata.shared.prober.ProberRules
 import com.paperpig.maimaidata.widgets.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -56,10 +57,12 @@ object CreateBest50 {
         // 取消导出时中断等待中的曲绘请求，让绘制流程及时退出。
         val exportContext = currentCoroutineContext()
         return runInterruptible(Dispatchers.IO) {
-            val nickname = Settings.getNickname().takeIf(String::isNotEmpty)
-                ?: preferredNickname?.takeIf(String::isNotBlank)
-                ?: SpUtil.getDivingFishNickname().takeIf(String::isNotEmpty)
-                ?: SpUtil.getUserName()
+            val nickname = ProberRules.resolveExportNickname(
+                globalNickname = Settings.getNickname(),
+                preferredSourceNickname = preferredNickname,
+                divingFishNickname = SpUtil.getDivingFishNickname(),
+                divingFishUsername = SpUtil.getUserName()
+            )
             renderBest50(context, dataList, old, new, nickname) { rendered ->
                 exportContext.ensureActive()
                 onCardRendered(rendered)

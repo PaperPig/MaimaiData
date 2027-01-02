@@ -24,6 +24,14 @@ sealed interface MaimaiImageSource {
     data object TipsIcon : MaimaiImageSource
     data object CoverSaveIcon : MaimaiImageSource
     data object CoverShareIcon : MaimaiImageSource
+    data class ProberDifficultyBanner(val levelIndex: Int) : MaimaiImageSource
+    data object ProberLevelBox : MaimaiImageSource
+    data object ProberRatingIcon : MaimaiImageSource
+    data object ProberDxTypeIcon : MaimaiImageSource
+    data object ProberStandardTypeIcon : MaimaiImageSource
+    data object ProberTabIndicator : MaimaiImageSource
+    data object ProberDividerLeft : MaimaiImageSource
+    data object ProberDividerRight : MaimaiImageSource
 }
 
 interface MaimaiImageRenderer {

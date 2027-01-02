@@ -15,6 +15,9 @@ import com.paperpig.maimaidata.model.FriendScoreSnapshot
 import com.paperpig.maimaidata.model.rankFriendScores
 import com.paperpig.maimaidata.model.FriendSource
 import com.paperpig.maimaidata.model.OwnerShareGrant
+import com.paperpig.maimaidata.shared.friend.FriendManageRules
+import com.paperpig.maimaidata.shared.friend.FriendRankingRules
+import com.paperpig.maimaidata.ui.maimaidxprober.toSharedModel
 
 interface FriendStorageBackend {
     fun readFriendsJson(): String
@@ -216,7 +219,8 @@ class FriendStore(
 
     @Synchronized
     fun getChartRankings(key: FriendChartKey): List<FriendRanking> {
-        val friends = getAll().filter { it.viewToken.isNotBlank() && !it.scoreAccessRevoked && it.scoreSyncedAtEpochMs > 0L }
+        val friends = getAll()
+            .filter { FriendRankingRules.isEligibleForRanking(it.toSharedModel()) }
             .associateBy { it.id }
         val storage = scoreStorage ?: return emptyList()
         return rankFriendScores(storage.query(key).mapNotNull { cached ->
@@ -338,18 +342,10 @@ class FriendStore(
 
     companion object {
         private const val PREF_NAME = "maimai_friends"
-        const val DEFAULT_RELAY_BASE_URL = "https://maimai-oauth.pppg.site"
+        const val DEFAULT_RELAY_BASE_URL = FriendManageRules.DEFAULT_RELAY_BASE_URL
 
-        fun normalizeRelayBaseUrl(raw: String): String {
-            val trimmed = raw.trim().trimEnd('/')
-            if (trimmed.isEmpty()) return ""
-            val lower = trimmed.lowercase()
-            return if (lower.startsWith("https://") || lower.startsWith("http://")) {
-                trimmed
-            } else {
-                ""
-            }
-        }
+        fun normalizeRelayBaseUrl(raw: String): String =
+            FriendManageRules.normalizeRelayBaseUrl(raw)
 
         @Volatile
         private var instance: FriendStore? = null

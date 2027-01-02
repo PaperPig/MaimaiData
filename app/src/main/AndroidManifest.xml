@@ -25,7 +25,9 @@
         <activity
             android:name=".ui.about.SettingsActivity"
             android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ui.maimaidxprober.LoginActivity" />
+        <activity
+            android:name=".ui.maimaidxprober.LoginActivity"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.maimaidxprober.ProberActivity" />
         <activity
             android:name=".ui.maimaidxprober.FriendManageActivity"

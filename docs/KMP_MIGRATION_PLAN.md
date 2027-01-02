@@ -1,6 +1,6 @@
 # MaimaiData 跨平台迁移计划
 
-**状态：实施中（A0 / A1 / A2 / A3 / A4 全部已通过，准备进入 A5）。**
+**状态：实施中（A0 / A1 / A2 / A3 / A4 / A5 全部已通过，待进入 A6 整体回归）。**
 
 目标是用同一份 Kotlin 业务代码和 Compose Multiplatform 页面产出 Android 与 iOS 应用。先在 Android 完成迁移并对照原版验收，确认可替代当前版本后，再开始 iOS 工程和平台适配。现有 Android 产品是行为和界面的基准。
 
@@ -109,13 +109,13 @@ A1 的工具链选择需参考 [KMP 兼容表](https://kotlinlang.org/docs/multi
 | BREAK 绝赞分布 | Rating 页 → BREAK 分布 | 已通过 | 验收通过，已清理旧 XML 布局、副本算法与未引用字符串 |
 | 等级完成表 | Rating 页 → 等级进度 | 已通过 | 验收通过，已清理旧 XML 布局、适配器与模型 |
 | 版本/牌子完成表 | Rating 页 → 版本进度 | 已通过 | 验收通过，已清理旧 XML 布局、适配器与模型 |
-| 水鱼账号登录/切换/删除 | Rating 页 → 水鱼登录/切换 | 待迁移 | A5 |
-| 落雪账号绑定与玩家名片 | Rating 页 → 落雪绑定/名片 | 待迁移 | A5 |
-| 个人成绩与 B50 导出分享 | Rating 页 → 查询成绩 | 待迁移 | A5 |
-| 好友管理与 OAuth 中继 | Rating 页 → 好友管理 / DeepLink | 待迁移 | A5 |
-| 歌曲详情好友达成率排名 | 歌曲详情页 | 待迁移 | A5 |
-| 微信传分代理 | Rating 页 → 更新成绩 | 待迁移 | A5（保留 Android 原生能力） |
-| TTS 朗读 | 歌曲详情页 | 待迁移 | A5 |
+| 水鱼账号登录/切换/删除 | Rating 页 → 水鱼登录/切换 | 已通过 | A5-1 已验收通过，已清理旧 `AccountListBottomSheet`、`AccountAdapter`、相关 XML/图标/未引用字符串，并已将 `DivingFishAccountTest` 迁至 Compose UI 测试 |
+| 落雪账号绑定与玩家名片 | Rating 页 → 落雪绑定/名片 | 已通过 | A5-2 已验收通过，已清理旧 `LxnsBindDialog`、`dialog_lxns_bind.xml`、`bg_profile_avatar_placeholder.xml`、`ic_player_star.xml` 及未引用字符串 |
+| 个人成绩与 B50 导出分享 | Rating 页 → 查询成绩 | 已通过 | A5-3 已验收通过，已清理旧 `RecordAdapter`、`ProberVersionAdapter`、相关布局/菜单/shape 资源与未引用颜色及字符串 |
+| 好友管理与 OAuth 中继 | Rating 页 → 好友管理 / DeepLink | 已通过 | A5-4 已验收通过，统一了卡片主次按钮高度（`40.dp`），已清理旧 `FriendAdapter`、5 个 XML 布局、按钮样式、`ic_trash_outline.xml`、未引用字符串及 `flexbox` 依赖 |
+| 歌曲详情好友达成率排名 | 歌曲详情页 | 已通过 | A5-5 已验收通过，已将好友谱面键解析、曲库匹配、资格过滤、并列排名与详情加载器迁至 `:shared`，并清理 3 条未引用 `song_friend_ranking*` 字符串 |
+| 微信传分代理 | Rating 页 → 更新成绩 | 已通过 | A5-6 已验收通过，已修复状态日志框行高与居中，已清理旧 `ProberUpdateDialog`、`dialog_prober_update.xml`、`selector_filter_btn_*.xml`、`bg_collapsible_header.xml`、`ic_expand_more.xml`、`ButtonStyle`、`status_box_bg` 及 31 条未引用字符串 |
+| TTS 朗读 | 歌曲详情页 | 已通过 | A5-7 已验收通过，已将朗读文本校验、缓存键原文、SSML 构造/转义、重试策略、`SongTitleTtsPlayer` 接口与 `TtsPlaybackCoordinator` 状态机迁至 `:shared` 并清理 4 条未引用 TTS 字符串 |
 | 设置与关于 | 首页顶栏菜单 → 设置 | 已通过 | 验收通过，已清理旧 SettingsFragment / AboutFragment 与 XML 资源 |
 
 ## 7. 避免返工的技术边界

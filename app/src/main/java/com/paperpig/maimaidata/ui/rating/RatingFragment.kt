@@ -1,6 +1,5 @@
 package com.paperpig.maimaidata.ui.rating
 
-import android.annotation.SuppressLint
 import android.app.Activity.RESULT_OK
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -8,9 +7,6 @@ import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.provider.Settings as AndroidSettings
 import android.view.Menu
@@ -18,46 +14,54 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.MenuProvider
-import androidx.core.view.updatePadding
-import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.crawler.CrawlerCaller
-import com.paperpig.maimaidata.crawler.LxnsHtmlUploader
 import com.paperpig.maimaidata.crawler.WechatCrawlerListener
 import com.paperpig.maimaidata.databinding.FragmentRatingBinding
-import com.paperpig.maimaidata.glide.GlideApp
-import com.paperpig.maimaidata.model.PlayerProfile
-import com.paperpig.maimaidata.model.PlayerProfileFormatter
-import com.paperpig.maimaidata.network.lxns.LxnsClient
+import com.paperpig.maimaidata.model.toSharedModel
 import com.paperpig.maimaidata.network.server.HttpServerService
 import com.paperpig.maimaidata.network.vpn.core.LocalVpnService
 import com.paperpig.maimaidata.repository.PlayerProfileRepository
+import com.paperpig.maimaidata.shared.account.LxnsAccountMessage
+import com.paperpig.maimaidata.shared.account.LxnsAccountRules
+import com.paperpig.maimaidata.shared.account.LxnsBindCoordinator
+import com.paperpig.maimaidata.shared.account.LxnsBindSavedState
+import com.paperpig.maimaidata.shared.profile.PlayerProfile as SharedPlayerProfile
+import com.paperpig.maimaidata.shared.proxy.ProxyStartValidation
+import com.paperpig.maimaidata.shared.proxy.SharedProberUploadTarget
+import com.paperpig.maimaidata.shared.proxy.WechatProxyCoordinator
+import com.paperpig.maimaidata.shared.proxy.WechatProxyPreferencesStore
+import com.paperpig.maimaidata.shared.proxy.WechatProxyRules
+import com.paperpig.maimaidata.shared.rating.RatingAccountsSummary
+import com.paperpig.maimaidata.shared.rating.RatingTabScreen
+import com.paperpig.maimaidata.shared.ui.LocalMaimaiImageRenderer
 import com.paperpig.maimaidata.ui.BaseFragment
 import com.paperpig.maimaidata.ui.MainActivity
 import com.paperpig.maimaidata.ui.about.SettingsActivity
 import com.paperpig.maimaidata.ui.checklist.LevelCheckActivity
 import com.paperpig.maimaidata.ui.checklist.VersionCheckActivity
+import com.paperpig.maimaidata.ui.compose.AndroidMaimaiImageRenderer
 import com.paperpig.maimaidata.ui.finaletodx.FinaleToDxActivity
+import com.paperpig.maimaidata.ui.maimaidxprober.AndroidLxnsAccountClient
+import com.paperpig.maimaidata.ui.maimaidxprober.AndroidLxnsAccountStore
 import com.paperpig.maimaidata.ui.maimaidxprober.FriendManageActivity
 import com.paperpig.maimaidata.ui.maimaidxprober.LoginActivity
-import com.paperpig.maimaidata.ui.maimaidxprober.LxnsBindDialog
 import com.paperpig.maimaidata.ui.maimaidxprober.ProberActivity
 import com.paperpig.maimaidata.utils.FriendStore
 import com.paperpig.maimaidata.utils.SpUtil
-import com.paperpig.maimaidata.utils.toDp
 import com.paperpig.maimaidata.widgets.ProberUploadTarget
 import com.paperpig.maimaidata.widgets.Settings
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.random.Random
@@ -67,12 +71,12 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
 
     private lateinit var binding: FragmentRatingBinding
 
-    private val proberUpdateDialog by lazy { ProberUpdateDialog(requireContext()) }
-    private val lxnsBindDialog by lazy {
-        LxnsBindDialog(requireContext()) {
-            refreshAccountStates()
-        }
-    }
+    private lateinit var lxnsBindCoordinator: LxnsBindCoordinator
+    private lateinit var wechatProxyCoordinator: WechatProxyCoordinator
+    private var currentPlayerProfile by mutableStateOf<SharedPlayerProfile?>(null)
+    private var accountsSummary by mutableStateOf(RatingAccountsSummary())
+    private var bottomPaddingPx by mutableIntStateOf(0)
+    private var scrollToTopTick by mutableIntStateOf(0)
     private val profileRepository by lazy { PlayerProfileRepository.getInstance() }
 
     private val httpServiceIntent by lazy {
@@ -86,17 +90,58 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
             startProxyServices()
         } else {
             // 系统可能直接关闭授权页，主动提示用户检查 VPN 设置。
-            showVpnAuthorizationFailedDialog()
+            wechatProxyCoordinator.showVpnAuthFailedDialog()
         }
     }
 
     companion object {
         @JvmStatic
-        fun newInstance() =
-            RatingFragment()
+        fun newInstance() = RatingFragment()
 
         const val TAG = "RatingFragment"
+        private const val KEY_LXNS_BIND_VISIBLE = "lxns_bind_visible"
+        private const val KEY_LXNS_BIND_TOKEN = "lxns_bind_token"
+        private const val KEY_LXNS_BIND_TOKEN_VISIBLE = "lxns_bind_token_visible"
+        private const val KEY_LXNS_BIND_ERROR_TYPE = "lxns_bind_error_type"
+        private const val KEY_LXNS_BIND_ERROR_MESSAGE = "lxns_bind_error_message"
+    }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val savedLxnsState = savedInstanceState?.let { bundle ->
+            if (bundle.containsKey(KEY_LXNS_BIND_VISIBLE)) {
+                LxnsBindSavedState(
+                    isVisible = bundle.getBoolean(KEY_LXNS_BIND_VISIBLE, false),
+                    tokenInput = bundle.getString(KEY_LXNS_BIND_TOKEN, ""),
+                    isTokenVisible = bundle.getBoolean(KEY_LXNS_BIND_TOKEN_VISIBLE, false),
+                    errorType = bundle.getString(KEY_LXNS_BIND_ERROR_TYPE),
+                    errorMessage = bundle.getString(KEY_LXNS_BIND_ERROR_MESSAGE)
+                )
+            } else {
+                null
+            }
+        }
+        lxnsBindCoordinator = LxnsBindCoordinator(
+            store = AndroidLxnsAccountStore(),
+            client = AndroidLxnsAccountClient(),
+            initialSavedState = savedLxnsState
+        )
+        wechatProxyCoordinator = WechatProxyCoordinator(
+            preferencesStore = AndroidWechatProxyPreferencesStore(),
+            isSupported = true
+        )
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (::lxnsBindCoordinator.isInitialized) {
+            val saved = lxnsBindCoordinator.exportSavedState()
+            outState.putBoolean(KEY_LXNS_BIND_VISIBLE, saved.isVisible)
+            outState.putString(KEY_LXNS_BIND_TOKEN, saved.tokenInput)
+            outState.putBoolean(KEY_LXNS_BIND_TOKEN_VISIBLE, saved.isTokenVisible)
+            outState.putString(KEY_LXNS_BIND_ERROR_TYPE, saved.errorType)
+            outState.putString(KEY_LXNS_BIND_ERROR_MESSAGE, saved.errorMessage)
+        }
     }
 
     override fun getViewBinding(container: ViewGroup?): FragmentRatingBinding {
@@ -107,220 +152,130 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
     override fun onResume() {
         super.onResume()
         refreshAccountStates()
+        wechatProxyCoordinator.refreshPreferences()
+        wechatProxyCoordinator.onProxyStatusChanged(LocalVpnService.IsRunning)
     }
-
-    private var isUpdatingDifficultyButtons = false
-    private var isDifficultyExpanded = false
-
-    private val difficultyButtons: List<Pair<MaterialButton, Int>>
-        get() = listOf(
-            binding.btnDiffBasic to 0,
-            binding.btnDiffAdvanced to 1,
-            binding.btnDiffExpert to 2,
-            binding.btnDiffMaster to 3,
-            binding.btnDiffRemaster to 4,
-            binding.btnDiffUtage to LxnsHtmlUploader.UTAGE_DIFFICULTY
-        )
 
     private fun refreshAccountStates() {
-        if (SpUtil.getUserName().isEmpty()) {
-            binding.accountText.setText(R.string.no_logged_in)
-            applyAccountTextStyle(binding.accountText, bound = false)
-            binding.proberQueryBtn.visibility = View.GONE
-            binding.proberLoginBtn.setText(R.string.login)
-        } else {
-            binding.accountText.text = SpUtil.getUserName()
-            applyAccountTextStyle(binding.accountText, bound = true)
-            binding.proberQueryBtn.visibility = View.VISIBLE
-            binding.proberLoginBtn.setText(R.string.change_account)
-        }
-
-        if (SpUtil.hasLxnsBound()) {
-            binding.lxnsAccountText.text = getString(
-                R.string.lxns_bound_summary,
-                SpUtil.getLxnsPlayerName().ifBlank { SpUtil.getLxnsFriendCode().toString() },
-                SpUtil.getLxnsRating()
-            )
-            applyAccountTextStyle(binding.lxnsAccountText, bound = true)
-            binding.lxnsQueryBtn.visibility = View.VISIBLE
-            binding.lxnsBindBtn.setText(R.string.lxns_rebind)
-        } else {
-            binding.lxnsAccountText.setText(R.string.lxns_not_bound)
-            applyAccountTextStyle(binding.lxnsAccountText, bound = false)
-            binding.lxnsQueryBtn.visibility = View.GONE
-            binding.lxnsBindBtn.setText(R.string.lxns_bind)
-        }
-
-        val friendCount = FriendStore.getInstance().count()
-        binding.friendsSummaryTv.text = if (friendCount > 0) {
-            getString(R.string.friends_summary_with_count, friendCount)
-        } else {
-            getString(R.string.friends_summary_empty)
-        }
-        applyAccountTextStyle(binding.friendsSummaryTv, bound = friendCount > 0)
-        binding.friendsManageBtn.setText(R.string.friends_manage_entry)
-
-        val targetButtonId = when (Settings.getProberUploadTarget()) {
-            ProberUploadTarget.DIVING_FISH -> R.id.target_diving_fish_btn
-            ProberUploadTarget.LXNS -> R.id.target_lxns_btn
-            ProberUploadTarget.BOTH -> R.id.target_both_btn
-        }
-        if (binding.proberUploadTargetGroup.checkedButtonId != targetButtonId) {
-            binding.proberUploadTargetGroup.check(targetButtonId)
-        }
-
-        val selectedDiffs = Settings.getUpdateDifficulty()
-        isUpdatingDifficultyButtons = true
-        difficultyButtons.forEach { (button, diff) ->
-            button.isChecked = selectedDiffs.contains(diff)
-        }
-        isUpdatingDifficultyButtons = false
-        updateDifficultySummary(selectedDiffs)
+        val lxnsBound = SpUtil.hasLxnsBound()
+        accountsSummary = RatingAccountsSummary(
+            divingFishUserName = SpUtil.getUserName(),
+            lxnsDisplayName = if (lxnsBound) {
+                LxnsAccountRules.displayNameForBoundAccount(
+                    SpUtil.getLxnsPlayerName(),
+                    SpUtil.getLxnsFriendCode()
+                )
+            } else {
+                null
+            },
+            lxnsRating = if (lxnsBound) SpUtil.getLxnsRating() else 0,
+            friendCount = FriendStore.getInstance().count()
+        )
     }
-
-    private fun updateDifficultySummary(selectedDiffs: Set<Int>) {
-        val selectedButtons = difficultyButtons.filter { selectedDiffs.contains(it.second) }
-        binding.proberDiffSummary.text = when {
-            selectedButtons.isEmpty() -> getString(R.string.prober_upload_difficulty_none)
-            selectedButtons.size == difficultyButtons.size ->
-                getString(R.string.prober_upload_difficulty_all, difficultyButtons.size)
-            else -> selectedButtons.joinToString(" · ") { it.first.text }
-        }
-    }
-
-    private fun applyDifficultyExpandedState(expanded: Boolean, animate: Boolean) {
-        binding.proberDifficultyGrid.visibility = if (expanded) View.VISIBLE else View.GONE
-        val targetRotation = if (expanded) 180f else 0f
-        if (animate) {
-            binding.proberDiffArrow.animate()
-                .rotation(targetRotation)
-                .setDuration(150L)
-                .start()
-        } else {
-            binding.proberDiffArrow.rotation = targetRotation
-        }
-    }
-
-    private fun applyAccountTextStyle(textView: TextView, bound: Boolean) {
-        val colorRes = if (bound) R.color.textColor else R.color.gray
-        textView.setTextColor(ContextCompat.getColor(requireContext(), colorRes))
-        textView.setTypeface(null, if (bound) Typeface.BOLD else Typeface.NORMAL)
-    }
-
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         (activity as? MainActivity)?.let {
             updateBottomPadding(it.getBottomContentPaddingPx())
         }
-        binding.root.setOnScrollChangeListener(
-            NestedScrollView.OnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-                if (isHidden) return@OnScrollChangeListener
-                val dy = scrollY - oldScrollY
-                (activity as? MainActivity)?.onContentScrolled(
-                    dy = dy,
-                    canScrollUp = scrollY > 0
-                )
+        wechatProxyCoordinator.onProxyStatusChanged(LocalVpnService.IsRunning)
+
+        binding.ratingCompose.apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                val bindState by lxnsBindCoordinator.uiState.collectAsState()
+                val proxyState by wechatProxyCoordinator.uiState.collectAsState()
+                CompositionLocalProvider(LocalMaimaiImageRenderer provides AndroidMaimaiImageRenderer) {
+                    RatingTabScreen(
+                        playerProfile = currentPlayerProfile,
+                        accountsSummary = accountsSummary,
+                        lxnsBindState = bindState,
+                        proxyState = proxyState,
+                        bottomPaddingPx = bottomPaddingPx,
+                        scrollToTopTick = scrollToTopTick,
+                        onContentScrolled = { dy, canScrollUp ->
+                            if (!isHidden) {
+                                (activity as? MainActivity)?.onContentScrolled(
+                                    dy = dy,
+                                    canScrollUp = canScrollUp
+                                )
+                            }
+                        },
+                        onDivingFishLoginClick = {
+                            startActivity(Intent(context, LoginActivity::class.java))
+                        },
+                        onDivingFishQueryClick = {
+                            startActivity(Intent(context, ProberActivity::class.java))
+                        },
+                        onLxnsBindClick = {
+                            lxnsBindCoordinator.open()
+                        },
+                        onLxnsQueryClick = {
+                            ProberActivity.actionStart(requireContext(), ProberActivity.SOURCE_LXNS)
+                        },
+                        onFriendsManageClick = {
+                            startActivity(Intent(context, FriendManageActivity::class.java))
+                        },
+                        onVersionCheckClick = {
+                            startActivity(Intent(context, VersionCheckActivity::class.java))
+                        },
+                        onLevelCheckClick = {
+                            startActivity(Intent(context, LevelCheckActivity::class.java))
+                        },
+                        onFinaleToDxClick = {
+                            startActivity(Intent(context, FinaleToDxActivity::class.java))
+                        },
+                        onRatingCalcClick = {
+                            startActivity(Intent(context, RatingCalculatorActivity::class.java))
+                        },
+                        onBreakDistributionClick = {
+                            startActivity(Intent(context, BreakDistributionActivity::class.java))
+                        },
+                        onLxnsTokenInputChange = lxnsBindCoordinator::onTokenInputChange,
+                        onLxnsToggleTokenVisibility = lxnsBindCoordinator::toggleTokenVisibility,
+                        onLxnsSubmitBind = {
+                            lxnsBindCoordinator.submitBind(
+                                scope = viewLifecycleOwner.lifecycleScope,
+                                onBound = {
+                                    if (isAdded) {
+                                        refreshAccountStates()
+                                    }
+                                },
+                                onMessage = ::showLxnsMessage
+                            )
+                        },
+                        onLxnsUnbind = {
+                            lxnsBindCoordinator.unbind(
+                                onUnbound = {
+                                    if (isAdded) {
+                                        refreshAccountStates()
+                                    }
+                                },
+                                onMessage = ::showLxnsMessage
+                            )
+                        },
+                        onLxnsDismiss = lxnsBindCoordinator::dismiss,
+                        onProxySelectTarget = wechatProxyCoordinator::selectUploadTarget,
+                        onProxyToggleDifficultyExpanded = wechatProxyCoordinator::toggleDifficultyExpanded,
+                        onProxyToggleDifficulty = wechatProxyCoordinator::toggleDifficulty,
+                        onProxyToggleClick = ::onProxyToggleClicked,
+                        onProxyOpenLogSheet = wechatProxyCoordinator::openLogSheet,
+                        onProxyDismissLogSheet = wechatProxyCoordinator::dismissLogSheet,
+                        onProxyOpenHelpDialog = wechatProxyCoordinator::openHelpDialog,
+                        onProxyDismissHelpDialog = wechatProxyCoordinator::dismissHelpDialog,
+                        onVpnOpenSettings = ::openVpnSettings,
+                        onVpnDismissAuthFailedDialog = wechatProxyCoordinator::dismissVpnAuthFailedDialog
+                    )
+                }
             }
-        )
-
-        binding.proberLoginBtn.setOnClickListener {
-            startActivity(Intent(context, LoginActivity::class.java))
-        }
-
-        binding.proberQueryBtn.setOnClickListener {
-            startActivity(Intent(context, ProberActivity::class.java))
-        }
-
-        binding.friendsManageBtn.setOnClickListener {
-            startActivity(Intent(context, FriendManageActivity::class.java))
-        }
-
-        binding.proberLevelCheckBtn.setOnClickListener {
-            startActivity(Intent(context, LevelCheckActivity::class.java))
-        }
-
-        binding.proberVersionCheckBtn.setOnClickListener {
-            startActivity(Intent(context, VersionCheckActivity::class.java))
-        }
-
-        binding.proberFinaleToDxBtn.setOnClickListener {
-            startActivity(Intent(context, FinaleToDxActivity::class.java))
-        }
-
-        binding.proberRatingCalcBtn.setOnClickListener {
-            startActivity(Intent(context, RatingCalculatorActivity::class.java))
-        }
-
-        binding.proberBreakDistributionBtn.setOnClickListener {
-            startActivity(Intent(context, BreakDistributionActivity::class.java))
-        }
-
-        binding.lxnsBindBtn.setOnClickListener {
-            lxnsBindDialog.refreshState()
-            lxnsBindDialog.show()
-        }
-
-        binding.lxnsQueryBtn.setOnClickListener {
-            ProberActivity.actionStart(requireContext(), ProberActivity.SOURCE_LXNS)
         }
 
         profileRepository.getProfileLiveData().observe(viewLifecycleOwner) { profile ->
-            renderPlayerProfileCard(profile)
-        }
-
-        binding.proberUploadTargetGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val target = when (checkedId) {
-                R.id.target_lxns_btn -> ProberUploadTarget.LXNS
-                R.id.target_both_btn -> ProberUploadTarget.BOTH
-                else -> ProberUploadTarget.DIVING_FISH
-            }
-            Settings.setProberUploadTarget(target)
-        }
-
-        applyDifficultyExpandedState(isDifficultyExpanded, animate = false)
-        binding.proberDiffToggleRow.setOnClickListener {
-            isDifficultyExpanded = !isDifficultyExpanded
-            applyDifficultyExpandedState(isDifficultyExpanded, animate = true)
-        }
-
-        difficultyButtons.forEach { (button, _) ->
-            button.addOnCheckedChangeListener { _, _ ->
-                if (isUpdatingDifficultyButtons) return@addOnCheckedChangeListener
-                val selected = difficultyButtons
-                    .filter { it.first.isChecked }
-                    .map { it.second }
-                    .toSet()
-                Settings.setUpdateDifficulty(selected)
-                updateDifficultySummary(selected)
-            }
+            currentPlayerProfile = profile?.toSharedModel()
         }
 
         CrawlerCaller.setOnWechatCrawlerListener(this)
         LocalVpnService.addOnStatusChangedListener(this)
-
-        binding.proberProxySimpleText.setOnClickListener {
-            proberUpdateDialog.show()
-        }
-
-        binding.proberProxyUpdateBtn.setOnClickListener {
-            if (!LocalVpnService.IsRunning) {
-                val intent: Intent? = LocalVpnService.prepare(context)
-                if (intent == null) {
-                    startProxyServices()
-                } else {
-                    vpnActivityResultLauncher.launch(intent)
-                }
-            } else {
-                LocalVpnService.IsRunning = false
-                stopHttpService()
-            }
-        }
-
-        binding.proberProxyUpdateHelpIv.setOnClickListener {
-            showHelpDialog()
-        }
 
         requireActivity().addMenuProvider(object : MenuProvider {
             override fun onPrepareMenu(menu: Menu) {
@@ -340,34 +295,47 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
                 }
                 return false
             }
-
         })
     }
 
-    /** 在 VPN 授权未通过时提供提示和系统设置入口。 */
-    private fun showVpnAuthorizationFailedDialog() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.vpn_authorization_failed_title)
-            .setMessage(R.string.vpn_authorization_failed_message)
-            .setNegativeButton(R.string.common_cancel, null)
-            .setPositiveButton(R.string.vpn_open_settings) { _, _ ->
-                try {
-                    startActivity(Intent(AndroidSettings.ACTION_VPN_SETTINGS))
-                } catch (_: ActivityNotFoundException) {
-                    // 部分设备没有独立的 VPN 设置入口，提示用户手动打开。
-                    Toast.makeText(requireContext(), R.string.vpn_open_settings_manually, Toast.LENGTH_SHORT).show()
-                }
+    private fun onProxyToggleClicked() {
+        if (!LocalVpnService.IsRunning) {
+            val intent: Intent? = LocalVpnService.prepare(context)
+            if (intent == null) {
+                startProxyServices()
+            } else {
+                vpnActivityResultLauncher.launch(intent)
             }
-            .show()
+        } else {
+            LocalVpnService.IsRunning = false
+            stopHttpService()
+        }
+    }
+
+    private fun openVpnSettings() {
+        wechatProxyCoordinator.dismissVpnAuthFailedDialog()
+        try {
+            startActivity(Intent(AndroidSettings.ACTION_VPN_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            // 部分设备没有独立的 VPN 设置入口，提示用户手动打开。
+            Toast.makeText(
+                requireContext(),
+                R.string.vpn_open_settings_manually,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     private fun startProxyServices() {
-        val target = Settings.getProberUploadTarget()
-        val missingDivingFish = target.includesDivingFish() && SpUtil.getUserName().isEmpty()
-        val missingLxns = target.includesLxns() && !SpUtil.hasLxnsBound()
-
-        when {
-            missingDivingFish && missingLxns -> {
+        val target = SharedProberUploadTarget.fromPrefValue(Settings.getProberUploadTarget().prefValue)
+        when (
+            WechatProxyRules.validateBeforeStart(
+                target = target,
+                hasDivingFishAccount = SpUtil.getUserName().isNotEmpty(),
+                hasLxnsBound = SpUtil.hasLxnsBound()
+            )
+        ) {
+            ProxyStartValidation.MISSING_BOTH -> {
                 Toast.makeText(
                     requireContext(),
                     getString(R.string.vpn_please_login_both),
@@ -376,7 +344,7 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
                 return
             }
 
-            missingDivingFish -> {
+            ProxyStartValidation.MISSING_DIVING_FISH -> {
                 Toast.makeText(
                     requireContext(),
                     getString(R.string.vpn_please_login),
@@ -385,16 +353,17 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
                 return
             }
 
-            missingLxns -> {
+            ProxyStartValidation.MISSING_LXNS -> {
                 Toast.makeText(
                     requireContext(),
                     getString(R.string.vpn_please_bind_lxns),
                     Toast.LENGTH_SHORT
                 ).show()
-                lxnsBindDialog.refreshState()
-                lxnsBindDialog.show()
+                lxnsBindCoordinator.open()
                 return
             }
+
+            ProxyStartValidation.READY -> Unit
         }
         startVPNService()
         startHttpService()
@@ -402,14 +371,8 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
         getWechatApi()
     }
 
-
     private fun createLinkUrl() {
-        val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
-        val randomChar = (1..10)
-            .map { chars[Random.nextInt(chars.length)] }
-            .joinToString("")
-
-        val link = "http://127.0.0.2:8284/$randomChar"
+        val link = WechatProxyRules.generateProxyLink(Random::nextInt)
 
         val mClipData = ClipData.newPlainText("copyText", link)
         (requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(
@@ -449,247 +412,82 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
         requireContext().stopService(httpServiceIntent)
     }
 
+    private fun currentTimestamp(): String {
+        return SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+            .format(System.currentTimeMillis())
+    }
+
     override fun onStatusChanged(status: String, isRunning: Boolean) {
-        binding.proberProxyUpdateBtn.setText(if (isRunning) R.string.stop_proxy else R.string.start_proxy)
+        val runnable = {
+            if (::wechatProxyCoordinator.isInitialized) {
+                wechatProxyCoordinator.onProxyStatusChanged(isRunning)
+            }
+        }
+        val host = activity
+        if (host != null) {
+            host.runOnUiThread(runnable)
+        } else {
+            runnable()
+        }
     }
 
-    @SuppressLint("SetTextI18n")
     override fun onLogReceived(logString: String) {
-        val timestamp = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-            .format(System.currentTimeMillis())
-        proberUpdateDialog.appendText("[$timestamp] $logString\n")
+        wechatProxyCoordinator.onLogReceived(currentTimestamp(), logString)
     }
 
-    @SuppressLint("SetTextI18n")
     override fun onMessageReceived(logString: String) {
-        val timestamp = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-            .format(System.currentTimeMillis())
-        proberUpdateDialog.appendText("[$timestamp] $logString\n")
-        binding.proberProxySimpleText.text = "[$timestamp] $logString"
+        wechatProxyCoordinator.onMessageReceived(currentTimestamp(), logString)
     }
 
     override fun onStartAuth() {
-        binding.proberProxySimpleText.text = ""
-        binding.proberProxyIndicator.isIndeterminate = true
-        binding.proberProxyStatusGroup.visibility = View.VISIBLE
+        wechatProxyCoordinator.onStartAuth()
     }
 
     override fun onFinishUpdate() {
-        binding.proberProxyIndicator.visibility = View.INVISIBLE
+        wechatProxyCoordinator.onFinishUpdate()
         stopHttpService()
         refreshLxnsPlayerProfileIfNeeded()
     }
 
-    private fun renderPlayerProfileCard(profile: PlayerProfile?) {
-        binding.playerProfileCard.visibility = if (profile != null) View.VISIBLE else View.GONE
-        if (profile == null) return
+    private fun showLxnsMessage(message: LxnsAccountMessage) {
+        if (!isAdded) return
+        val ctx = requireContext()
+        val (text, duration) = when (message) {
+            is LxnsAccountMessage.BindSuccess ->
+                ctx.getString(R.string.lxns_bind_success, message.playerName, message.rating) to Toast.LENGTH_SHORT
 
-        val trophyName = profile.trophy?.name.orEmpty()
-        if (trophyName.isNotBlank()) {
-            binding.profileCardTrophyTv.visibility = View.VISIBLE
-            binding.profileCardTrophyTv.text = trophyName
-            applyTrophyStyle(binding.profileCardTrophyTv, profile.trophy?.color)
-        } else {
-            binding.profileCardTrophyTv.visibility = View.GONE
+            LxnsAccountMessage.BindPendingSync ->
+                ctx.getString(R.string.lxns_bind_pending_success) to Toast.LENGTH_LONG
+
+            LxnsAccountMessage.UnbindSuccess ->
+                ctx.getString(R.string.lxns_unbind_success) to Toast.LENGTH_SHORT
         }
-
-        binding.profileCardNameTv.text = profile.name.ifBlank { "-" }
-
-        binding.profileCardRatingTv.text = "DX ${profile.rating}"
-        applyRatingPillStyle(binding.profileCardRatingTv, profile.rating)
-
-        binding.profileCardCourseTv.text = PlayerProfileFormatter.formatCourseRank(profile.courseRank)
-        applyCourseBadgeStyle(binding.profileCardCourseTv, profile.courseRank)
-
-        binding.profileCardClassTv.text = PlayerProfileFormatter.formatClassRank(profile.classRank)
-        applyClassBadgeStyle(binding.profileCardClassTv, profile.classRank)
-
-        binding.profileCardStarTv.text = "×${profile.star}"
-
-        binding.profileCardIconIv.clipToOutline = true
-        val iconUrl = profile.iconUrl?.takeIf { it.isNotBlank() }
-        if (iconUrl != null) {
-            GlideApp.with(this)
-                .load(iconUrl)
-                .placeholder(R.drawable.bg_profile_avatar_placeholder)
-                .into(binding.profileCardIconIv)
-        } else {
-            binding.profileCardIconIv.setImageDrawable(null)
-        }
-    }
-
-    private fun applyRatingPillStyle(textView: TextView, rating: Int) {
-        val colors = when (rating) {
-            in 0..999 -> intArrayOf(Color.parseColor("#64748B"), Color.parseColor("#64748B"))
-            in 1000..1999 -> intArrayOf(Color.parseColor("#3B82F6"), Color.parseColor("#3B82F6"))
-            in 2000..3999 -> intArrayOf(Color.parseColor("#22C55E"), Color.parseColor("#22C55E"))
-            in 4000..6999 -> intArrayOf(Color.parseColor("#F97316"), Color.parseColor("#F97316"))
-            in 7000..9999 -> intArrayOf(Color.parseColor("#EF4444"), Color.parseColor("#EF4444"))
-            in 10000..11999 -> intArrayOf(Color.parseColor("#9F51DC"), Color.parseColor("#9F51DC"))
-            in 12000..12999 -> intArrayOf(Color.parseColor("#B87333"), Color.parseColor("#B87333"))
-            in 13000..13999 -> intArrayOf(Color.parseColor("#78909C"), Color.parseColor("#78909C"))
-            in 14000..14499 -> intArrayOf(Color.parseColor("#D99B00"), Color.parseColor("#D99B00"))
-            in 14500..14999 -> intArrayOf(Color.parseColor("#C79E28"), Color.parseColor("#E6BA3C"))
-            else -> intArrayOf(
-                Color.parseColor("#FA3582"),
-                Color.parseColor("#9F51DC"),
-                Color.parseColor("#3B82F6")
-            )
-        }
-        textView.background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, colors).apply {
-            cornerRadius = 8.toDp()
-        }
-    }
-
-    private fun applyTrophyStyle(textView: TextView, trophyColor: String?) {
-        if (trophyColor.equals("rainbow", ignoreCase = true)) {
-            applyGradientChipStyle(
-                textView = textView,
-                fillColorsHex = listOf("#FFF0F6", "#F5EEFF", "#EEF6FF"),
-                strokeColorHex = "#E6C4EE",
-                textColorHex = "#B82570"
-            )
-            return
-        }
-        val (fillHex, strokeHex, textHex) = when (trophyColor?.lowercase(Locale.ROOT)) {
-            "gold" -> Triple("#FFF8E1", "#F0D478", "#9A6B00")
-            "silver" -> Triple("#F3F5F8", "#D0D7E0", "#4A5568")
-            "bronze" -> Triple("#FDF2EA", "#E4BF9F", "#8C4B1F")
-            else -> Triple("#F7F8FA", "#E6E8EC", "#333333")
-        }
-        applyTintedChipStyle(textView, fillHex, strokeHex, textHex)
-    }
-
-    private fun applyCourseBadgeStyle(textView: TextView, courseRank: Int) {
-        when (courseRank) {
-            // 初学者：白底红框红字
-            0 -> applyTintedChipStyle(textView, "#FFF6F6", "#FF4D4F", "#E53935")
-            // 初段~五段：铜棕色
-            in 1..5 -> applyTintedChipStyle(textView, "#FBECE1", "#D9824C", "#9A481B")
-            // 六段~十段、真传：深赤铜底 + 深赤红字
-            in 6..11 -> applyTintedChipStyle(textView, "#FCE4DC", "#B93B22", "#9E1C13")
-            // 真初段~真五段：洋红粉紫渐变
-            in 12..16 -> applyGradientChipStyle(
-                textView = textView,
-                fillColorsHex = listOf("#FBE8FF", "#F0E2FF"),
-                strokeColorHex = "#C840E9",
-                textColorHex = "#6A1B9A"
-            )
-            // 真六段~真十段：浅虹彩底 + 粉紫框
-            in 17..21 -> applyGradientChipStyle(
-                textView = textView,
-                fillColorsHex = listOf("#FFEAF4", "#FFF8DC", "#E8FAFF"),
-                strokeColorHex = "#D65DB1",
-                textColorHex = "#4A25AA"
-            )
-            // 真皆传：樱粉虹金
-            22 -> applyGradientChipStyle(
-                textView = textView,
-                fillColorsHex = listOf("#FFE8F2", "#FFF3CC", "#E3F9FF"),
-                strokeColorHex = "#E28A2B",
-                textColorHex = "#8E1B74"
-            )
-            // 里皆传：金黄底 + 紫金框 + 深紫红字
-            23 -> applyGradientChipStyle(
-                textView = textView,
-                fillColorsHex = listOf("#FFF3B0", "#FFE082"),
-                strokeColorHex = "#9C27B0",
-                textColorHex = "#880E4F"
-            )
-            else -> applyTintedChipStyle(textView, "#F7F8FA", "#E6E8EC", "#4A5568")
-        }
-    }
-
-    private fun applyClassBadgeStyle(textView: TextView, classRank: Int) {
-        when (classRank) {
-            // B5~B1：绿色
-            in 0..4 -> applyTintedChipStyle(textView, "#E8F8EC", "#28A745", "#167930")
-            // A5~A1：绯红色
-            in 5..9 -> applyTintedChipStyle(textView, "#FFECEE", "#E03E4E", "#B71C2C")
-            // S5~S1：橙铜金棕
-            in 10..14 -> applyTintedChipStyle(textView, "#FFF2E0", "#D4801F", "#8A4B08")
-            // SS5~SS1：银蓝藏青
-            in 15..19 -> applyGradientChipStyle(
-                textView = textView,
-                fillColorsHex = listOf("#EDF2FA", "#E1E9F5"),
-                strokeColorHex = "#2B4C8C",
-                textColorHex = "#1D3566"
-            )
-            // SSS5~SSS1：金红皇冠
-            in 20..24 -> applyGradientChipStyle(
-                textView = textView,
-                fillColorsHex = listOf("#FFF6D6", "#FFE9A3"),
-                strokeColorHex = "#C67C00",
-                textColorHex = "#8C2323"
-            )
-            // LEGEND：紫金虹彩
-            25 -> applyGradientChipStyle(
-                textView = textView,
-                fillColorsHex = listOf("#F6E8FF", "#FFF2CC", "#E3F5FF"),
-                strokeColorHex = "#8E24AA",
-                textColorHex = "#6A1B9A"
-            )
-            else -> applyTintedChipStyle(textView, "#F7F8FA", "#E6E8EC", "#4A5568")
-        }
-    }
-
-    private fun applyTintedChipStyle(
-        textView: TextView,
-        fillColorHex: String,
-        strokeColorHex: String,
-        textColorHex: String
-    ) {
-        textView.setTextColor(Color.parseColor(textColorHex))
-        textView.background = GradientDrawable().apply {
-            cornerRadius = 8.toDp()
-            setColor(Color.parseColor(fillColorHex))
-            setStroke(1.toDp().toInt().coerceAtLeast(1), Color.parseColor(strokeColorHex))
-        }
-    }
-
-    private fun applyGradientChipStyle(
-        textView: TextView,
-        fillColorsHex: List<String>,
-        strokeColorHex: String,
-        textColorHex: String
-    ) {
-        textView.setTextColor(Color.parseColor(textColorHex))
-        textView.background = GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            fillColorsHex.map { Color.parseColor(it) }.toIntArray()
-        ).apply {
-            cornerRadius = 8.toDp()
-            setStroke(1.toDp().toInt().coerceAtLeast(1), Color.parseColor(strokeColorHex))
-        }
+        Toast.makeText(ctx, text, duration).show()
     }
 
     private fun refreshLxnsPlayerProfileIfNeeded() {
         if (!isAdded || view == null) return
-        val token = SpUtil.getLxnsUserToken()
-        if (!Settings.getProberUploadTarget().includesLxns() || token.isBlank()) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            runCatching {
-                withContext(Dispatchers.IO) {
-                    LxnsClient.instance.fetchUserPlayer(token)
-                }
-            }.onSuccess { player ->
-                SpUtil.saveLxnsAccount(token, player.friendCode, player.name, player.rating)
+        lxnsBindCoordinator.refreshBoundPlayerSilently(
+            scope = viewLifecycleOwner.lifecycleScope,
+            includesLxnsTarget = Settings.getProberUploadTarget().includesLxns(),
+            onUpdated = {
                 if (isAdded) {
                     refreshAccountStates()
                 }
             }
-        }
+        )
     }
 
-    @SuppressLint("SetTextI18n")
+    override fun onDestroyView() {
+        if (::lxnsBindCoordinator.isInitialized) {
+            lxnsBindCoordinator.cancelActiveRequests()
+        }
+        super.onDestroyView()
+    }
+
     override fun onError(e: Exception) {
-        val timestamp = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-            .format(System.currentTimeMillis())
         val message = e.message?.takeIf { it.isNotBlank() } ?: e.toString()
-        proberUpdateDialog.appendText("[$timestamp] $message\n")
-        binding.proberProxySimpleText.text = "[$timestamp] $message"
-        binding.proberProxyStatusGroup.visibility = View.VISIBLE
-        binding.proberProxyIndicator.visibility = View.INVISIBLE
+        wechatProxyCoordinator.onError(currentTimestamp(), message)
         stopHttpService()
     }
 
@@ -701,7 +499,7 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
 
     fun updateBottomPadding(contentPaddingBottom: Int) {
         if (!isAdded) return
-        binding.root.updatePadding(bottom = contentPaddingBottom)
+        bottomPaddingPx = contentPaddingBottom
     }
 
     /**
@@ -709,21 +507,25 @@ class RatingFragment : BaseFragment<FragmentRatingBinding>(), WechatCrawlerListe
      */
     fun onTabReselected() {
         if (!isAdded) return
-        binding.root.smoothScrollTo(0, 0)
+        scrollToTopTick++
         (activity as? MainActivity)?.setBottomBarVisible(true)
     }
+}
 
-    private fun showHelpDialog() {
-        val steps = listOf(
-            R.string.prober_update_content_step1,
-            R.string.prober_update_content_step2,
-            R.string.prober_update_content_step3,
-            R.string.prober_update_content_step4
-        )
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.prober_update_help)
-            .setMessage(steps.joinToString("\n") { getString(it) })
-            .setPositiveButton(R.string.common_confirm, null)
-            .show()
+private class AndroidWechatProxyPreferencesStore : WechatProxyPreferencesStore {
+    override fun getUploadTarget(): SharedProberUploadTarget {
+        return SharedProberUploadTarget.fromPrefValue(Settings.getProberUploadTarget().prefValue)
+    }
+
+    override fun setUploadTarget(target: SharedProberUploadTarget) {
+        Settings.setProberUploadTarget(ProberUploadTarget.fromPrefValue(target.prefValue))
+    }
+
+    override fun getSelectedDifficulties(): Set<Int> {
+        return Settings.getUpdateDifficulty()
+    }
+
+    override fun setSelectedDifficulties(difficulties: Set<Int>) {
+        Settings.setUpdateDifficulty(difficulties)
     }
 }

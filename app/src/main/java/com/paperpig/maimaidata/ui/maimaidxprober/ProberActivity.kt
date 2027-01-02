@@ -5,48 +5,57 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
-import android.view.Menu
-import android.view.MenuItem
-import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.lifecycleScope
-import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.databinding.ActivityProberBinding
-import com.paperpig.maimaidata.databinding.DialogBest50ExportBinding
 import com.paperpig.maimaidata.db.AppDataBase
 import com.paperpig.maimaidata.db.entity.RecordEntity
 import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
+import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.network.MaimaiDataRequests
 import com.paperpig.maimaidata.network.lxns.LxnsClient
 import com.paperpig.maimaidata.network.lxns.LxnsRecordConverter
+import com.paperpig.maimaidata.network.lxns.toProberRecord
+import com.paperpig.maimaidata.network.lxns.toProberSongMeta
 import com.paperpig.maimaidata.repository.RecordRepository
 import com.paperpig.maimaidata.repository.SongWithChartRepository
-import com.paperpig.maimaidata.ui.BaseActivity
+import com.paperpig.maimaidata.shared.prober.Best50ExportMode
+import com.paperpig.maimaidata.shared.prober.Best50ExportProgressState
+import com.paperpig.maimaidata.shared.prober.Best50ExportStage
+import com.paperpig.maimaidata.shared.prober.ProberRules
+import com.paperpig.maimaidata.shared.prober.ProberScreen
+import com.paperpig.maimaidata.shared.prober.ProberSource
+import com.paperpig.maimaidata.shared.prober.ProberUiState
+import com.paperpig.maimaidata.shared.ui.LocalMaimaiImageRenderer
+import com.paperpig.maimaidata.ui.compose.AndroidMaimaiImageRenderer
 import com.paperpig.maimaidata.ui.songdetail.PinchImageActivity
-import com.paperpig.maimaidata.utils.Constants
-import com.paperpig.maimaidata.utils.ConvertUtils
+import com.paperpig.maimaidata.ui.songdetail.SongDetailActivity
 import com.paperpig.maimaidata.utils.CreateBest50
 import com.paperpig.maimaidata.utils.JsonConvertToDb
 import com.paperpig.maimaidata.utils.PermissionHelper
 import com.paperpig.maimaidata.utils.PictureUtils
 import com.paperpig.maimaidata.utils.SpUtil
+import com.paperpig.maimaidata.utils.enableAppEdgeToEdge
 import com.paperpig.maimaidata.widgets.Settings
 import io.reactivex.disposables.Disposable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-
-class ProberActivity : BaseActivity<ActivityProberBinding>() {
+class ProberActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_PROBER_SOURCE = "extra_prober_source"
@@ -61,12 +70,15 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
         }
     }
 
+    private lateinit var binding: ActivityProberBinding
     private var proberSource: String = SOURCE_DIVING_FISH
-    private lateinit var proberVersionAdapter: ProberVersionAdapter
-    private var recordList = listOf<RecordEntity>()
+    private var uiState by mutableStateOf(ProberUiState(source = ProberSource.DIVING_FISH))
+    private var rawRecords: List<RecordEntity>? = null
     private var oldRating = listOf<RecordEntity>()
     private var newRating = listOf<RecordEntity>()
     private var dataList = listOf<SongWithChartsEntity>()
+    private var songsById: Map<Int, SongWithChartsEntity> = emptyMap()
+    private var hasRequestedRecords = false
     private var imageExportJob: Job? = null
     private var divingFishRequest: Disposable? = null
 
@@ -77,12 +89,12 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
             permissionHelper.onRequestPermissionsResult(result)
         }
 
-    override fun inflateBinding() = ActivityProberBinding.inflate(layoutInflater)
-
-    override fun topInsetTargetView(): View = binding.toolbarLayout.toolbar
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableAppEdgeToEdge(
+            lightNavigationBar = true,
+            lightStatusBar = false
+        )
 
         proberSource = intent.getStringExtra(EXTRA_PROBER_SOURCE) ?: SOURCE_DIVING_FISH
         if (proberSource == SOURCE_DIVING_FISH && SpUtil.getCookie().isBlank()) {
@@ -90,73 +102,76 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
             return
         }
 
-        setSupportActionBar(binding.toolbarLayout.toolbar)
-        supportActionBar?.apply {
-            setDisplayHomeAsUpEnabled(true)
-            setDisplayShowHomeEnabled(true)
-        }
-        supportActionBar?.title = if (proberSource == SOURCE_LXNS) {
-            getString(R.string.lxns_prober)
+        val sharedSource = if (proberSource == SOURCE_LXNS) {
+            ProberSource.LXNS
         } else {
-            getString(R.string.diving_fish_prober)
+            ProberSource.DIVING_FISH
         }
-        binding.oldVersionRdoBtn.text = String.format(getString(R.string.old_version_35), 0)
-        binding.newVersionRdoBtn.text = String.format(getString(R.string.new_version_15), 0)
+        uiState = ProberUiState(source = sharedSource, isLoading = true)
+
+        binding = ActivityProberBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
         permissionHelper = PermissionHelper.with(this)
 
+        binding.proberCompose.apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                CompositionLocalProvider(LocalMaimaiImageRenderer provides AndroidMaimaiImageRenderer) {
+                    ProberScreen(
+                        state = uiState,
+                        onSelectTab = { tab ->
+                            if (uiState.selectedTab != tab) {
+                                uiState = uiState.copy(selectedTab = tab)
+                            }
+                        },
+                        onSongClick = { songId ->
+                            songsById[songId]?.let { data ->
+                                SongDetailActivity.actionStart(this@ProberActivity, data)
+                            }
+                        },
+                        onPreviewBest50 = { createImage(preview = true) },
+                        onSaveBest50 = {
+                            permissionHelper.registerLauncher(requestPermissionLauncher)
+                                .checkStoragePermission(object : PermissionHelper.PermissionCallback {
+                                    override fun onAllGranted() {
+                                        createImage(preview = false)
+                                    }
+
+                                    override fun onDenied(deniedPermissions: List<String>) {
+                                        Toast.makeText(
+                                            this@ProberActivity,
+                                            getString(R.string.storage_permission_denied),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                })
+                        },
+                        onDismissMismatchDialog = {
+                            uiState = uiState.copy(mismatchPreview = null)
+                        },
+                        onCancelExport = {
+                            imageExportJob?.cancel()
+                        },
+                        onNavigateBack = { finish() }
+                    )
+                }
+            }
+        }
 
         SongWithChartRepository.getInstance(AppDataBase.getInstance().songWithChartDao())
-            .getAllSongWithCharts(includeUtage = true).observe(this) {
-                dataList = it
-                setData(dataList)
-            }
-
-    }
-
-    private fun setData(list: List<SongWithChartsEntity>) {
-        binding.proberVp.apply {
-            proberVersionAdapter = ProberVersionAdapter(list)
-            adapter = proberVersionAdapter
-            registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-                override fun onPageSelected(position: Int) {
-                    if (position == 0) {
-                        binding.oldVersionRdoBtn.isChecked = true
-                        binding.oldVersionIndicator.visibility = View.VISIBLE
-                        binding.newVersionIndicator.visibility = View.GONE
-                    } else {
-                        binding.newVersionRdoBtn.isChecked = true
-                        binding.oldVersionIndicator.visibility = View.GONE
-                        binding.newVersionIndicator.visibility = View.VISIBLE
-                    }
-                }
-            })
-        }
-
-        binding.versionGroup.setOnCheckedChangeListener { _, i ->
-            when (i) {
-                R.id.old_version_rdo_btn -> {
-                    binding.proberVp.currentItem = 0
-                    binding.oldVersionIndicator.visibility = View.VISIBLE
-                    binding.newVersionIndicator.visibility = View.GONE
-                }
-
-                R.id.new_version_rdo_btn -> {
-                    binding.proberVp.currentItem = 1
-                    binding.oldVersionIndicator.visibility = View.GONE
-                    binding.newVersionIndicator.visibility = View.VISIBLE
+            .getAllSongWithCharts(includeUtage = true)
+            .observe(this) { list ->
+                dataList = list
+                songsById = list.associateBy { it.songData.id }
+                val existing = rawRecords
+                if (!hasRequestedRecords) {
+                    hasRequestedRecords = true
+                    getRecord(list)
+                } else if (existing != null) {
+                    applySummaryToUi(existing, list, showMismatchAlert = false)
                 }
             }
-        }
-
-        binding.refreshLayout.apply {
-            isEnabled = false
-            isRefreshing = true
-            setColorSchemeResources(R.color.colorPrimary)
-        }
-
-        getRecord(list)
-
     }
 
     private fun getRecord(list: List<SongWithChartsEntity>) {
@@ -170,7 +185,7 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
     private fun getLxnsRecord(list: List<SongWithChartsEntity>) {
         val token = SpUtil.getLxnsUserToken()
         if (token.isBlank()) {
-            binding.refreshLayout.isRefreshing = false
+            uiState = uiState.copy(isLoading = false)
             Toast.makeText(this, R.string.vpn_please_bind_lxns, Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -191,6 +206,8 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
 
                 val convertRecord = LxnsRecordConverter.convert(scores, list)
                 applyRecordsToUi(convertRecord, list)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 e.printStackTrace()
                 Toast.makeText(
@@ -199,7 +216,7 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
                     Toast.LENGTH_LONG
                 ).show()
             } finally {
-                binding.refreshLayout.isRefreshing = false
+                uiState = uiState.copy(isLoading = false)
             }
         }
     }
@@ -212,37 +229,36 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
             return
         }
         divingFishRequest?.dispose()
-        divingFishRequest = MaimaiDataRequests.getRecords(cookie).subscribe({ it ->
+        divingFishRequest = MaimaiDataRequests.getRecords(cookie).subscribe({ json ->
             if (SpUtil.getCookie() != cookie) return@subscribe
-            binding.refreshLayout.isRefreshing = false
-            val hasStatus = it.asJsonObject.has("status")
-            if (hasStatus) {
-                if (it.asJsonObject.get("status").asString == "error") {
-                    Toast.makeText(
-                        this@ProberActivity, "请求出错，请重新登录", Toast.LENGTH_SHORT
-                    ).show()
-                    openDivingFishLogin()
-                    return@subscribe
-                }
+            uiState = uiState.copy(isLoading = false)
+            val hasStatus = json.asJsonObject.has("status")
+            if (hasStatus && json.asJsonObject.get("status").asString == "error") {
+                Toast.makeText(
+                    this@ProberActivity,
+                    "请求出错，请重新登录",
+                    Toast.LENGTH_SHORT
+                ).show()
+                openDivingFishLogin()
+                return@subscribe
             }
 
             if (Settings.getEnableDivingFishNickname()) {
-                val hasNickname = it.asJsonObject.has("nickname")
+                val hasNickname = json.asJsonObject.has("nickname")
                 if (hasNickname) {
-                    SpUtil.saveDivingFishNickname(it.asJsonObject.get("nickname").asString)
+                    SpUtil.saveDivingFishNickname(json.asJsonObject.get("nickname").asString)
                 } else {
                     SpUtil.saveDivingFishNickname("")
                 }
             }
 
-            val hasRecords = it.asJsonObject.has("records")
-            if (hasRecords) {
-                val convertRecord = JsonConvertToDb.convertRecord(it.asJsonObject.get("records"))
+            if (json.asJsonObject.has("records")) {
+                val convertRecord = JsonConvertToDb.convertRecord(json.asJsonObject.get("records"))
                 applyRecordsToUi(convertRecord, list)
             }
         }, { error ->
             if (SpUtil.getCookie() != cookie) return@subscribe
-            binding.refreshLayout.isRefreshing = false
+            uiState = uiState.copy(isLoading = false)
             error.printStackTrace()
             Toast.makeText(this@ProberActivity, "请求出错，请重新登录", Toast.LENGTH_SHORT).show()
             openDivingFishLogin()
@@ -258,107 +274,49 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
         convertRecord: List<RecordEntity>,
         list: List<SongWithChartsEntity>
     ) {
+        rawRecords = convertRecord
+        // 详情页仍读取完整成绩，写入 Room 前不可过滤宴会场。
         lifecycleScope.launch {
             RecordRepository.getInstance(AppDataBase.getInstance().recordDao())
                 .replaceAllRecord(convertRecord)
         }
-
-        // 详情页仍读取完整成绩，查分器只检查和显示常规谱面的成绩。
-        val songsById = list.associateBy { it.songData.id }
-        recordList = convertRecord.filterNot { record ->
-            val song = songsById[record.songId]?.songData
-            if (song != null) song.genre == Constants.GENRE_UTAGE
-            else record.songId >= Constants.UTAGE_ID_THRESHOLD
-        }
-        proberVersionAdapter.setData(recordList)
-
-        oldRating = recordList.sortedByDescending {
-            it.ra
-        }.filter {
-            val song = songsById[it.songId]?.songData
-            song != null && song.genre != Constants.GENRE_UTAGE && !song.isNew
-        }.take(35)
-        newRating = recordList.sortedByDescending {
-            it.ra
-        }.filter {
-            val song = songsById[it.songId]?.songData
-            song != null && song.genre != Constants.GENRE_UTAGE && song.isNew
-        }.take(15)
-
-        val unmatchedRecords = recordList.filter { songsById[it.songId] == null }
-        val alertRecords = if (proberSource == SOURCE_LXNS) {
-            val b50Incomplete = oldRating.size < 35 || newRating.size < 15
-            val minThreshold = if (b50Incomplete) 0 else minOf(oldRating.last().ra, newRating.last().ra)
-            unmatchedRecords.filter { it.ra > 0 && (b50Incomplete || it.ra >= minThreshold) }
-        } else {
-            unmatchedRecords
-        }
-        if (unmatchedRecords.isNotEmpty() && alertRecords.isEmpty()) {
-            Log.i("ProberActivity", "Ignored ${unmatchedRecords.size} unmatched LXNS records below B50 threshold")
-        }
-        if (alertRecords.isNotEmpty()) {
-            val missingTitles = alertRecords.distinctBy { it.songId }
-                .map { it.title.ifBlank { "#${it.songId}" } }
-            val preview = missingTitles.take(5).joinToString("、")
-            val suffix = if (missingTitles.size > 5) " 等共 ${missingTitles.size} 首" else ""
-            val content = "${getString(R.string.mismatching_data_content)}\n\n未匹配曲目：$preview$suffix"
-            MaterialAlertDialogBuilder(this@ProberActivity)
-                .setTitle(R.string.mismatching_data_title)
-                .setMessage(content)
-                .setPositiveButton(R.string.common_confirm, null)
-                .show()
-        }
-
-        binding.oldVersionRdoBtn.text = String.format(
-            getString(R.string.old_version_35), oldRating.sumOf {
-                ConvertUtils.achievementToRating(
-                    Math.round(it.ds * 10).toInt(),
-                    Math.round(it.achievements * 10000).toInt(),
-                    it.isAp()
-                )
-            })
-        binding.newVersionRdoBtn.text = String.format(
-            getString(R.string.new_version_15), newRating.sumOf {
-                ConvertUtils.achievementToRating(
-                    Math.round(it.ds * 10).toInt(),
-                    Math.round(it.achievements * 10000).toInt(),
-                    it.isAp()
-                )
-            })
+        applySummaryToUi(convertRecord, list, showMismatchAlert = true)
     }
 
+    private fun applySummaryToUi(
+        convertRecord: List<RecordEntity>,
+        list: List<SongWithChartsEntity>,
+        showMismatchAlert: Boolean
+    ) {
+        val entitiesBySharedRecord = convertRecord.associateBy { it.toProberRecord() }
+        val sharedRecords = convertRecord.map { it.toProberRecord() }
+        val songMetas = list.map { it.toProberSongMeta() }
 
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        menuInflater.inflate(R.menu.share_menu, menu)
-        return true
-    }
+        val summary = ProberRules.buildSummary(
+            records = sharedRecords,
+            songs = songMetas,
+            source = uiState.source,
+            coverBaseUrl = MaimaiDataClient.IMAGE_BASE_URL
+        )
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            android.R.id.home -> finish()
+        oldRating = summary.oldBest35.mapNotNull { entitiesBySharedRecord[it] }
+        newRating = summary.newBest15.mapNotNull { entitiesBySharedRecord[it] }
 
-            // 查看只需要应用缓存，直接生成图片。
-            R.id.menu_view_image -> createImage(preview = true)
-
-            R.id.menu_share -> permissionHelper.registerLauncher(requestPermissionLauncher)
-                .checkStoragePermission(object : PermissionHelper.PermissionCallback {
-                    override fun onAllGranted() {
-                        createImage(preview = false)
-                    }
-
-                    override fun onDenied(deniedPermissions: List<String>) {
-                        Toast.makeText(
-                            this@ProberActivity,
-                            getString(R.string.storage_permission_denied),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                })
+        if (showMismatchAlert && summary.unmatchedRecords.isNotEmpty() && summary.alertRecords.isEmpty()) {
+            Log.i(
+                "ProberActivity",
+                "Ignored ${summary.unmatchedRecords.size} unmatched LXNS records below B50 threshold"
+            )
         }
 
-        return true
+        uiState = uiState.copy(
+            oldBest35RatingSum = summary.oldBest35RatingSum,
+            newBest15RatingSum = summary.newBest15RatingSum,
+            oldVersionCards = summary.oldVersionCards,
+            newVersionCards = summary.newVersionCards,
+            mismatchPreview = if (showMismatchAlert) summary.mismatchPreviewText else uiState.mismatchPreview
+        )
     }
-
 
     /** 共用绘制进度，生成后按工具栏入口打开预览或保存到相册。 */
     private fun createImage(preview: Boolean) {
@@ -372,18 +330,17 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
             return
         }
 
+        val mode = if (preview) Best50ExportMode.PREVIEW else Best50ExportMode.SAVE
         imageExportJob = lifecycleScope.launch {
-            val progress = DialogBest50ExportBinding.inflate(layoutInflater)
-            if (preview) progress.exportTitle.setText(R.string.best50_preview_title)
-            progress.exportProgress.max = total
-            progress.exportCount.text = getString(R.string.best50_export_count, 0, total)
-            val exportJob = coroutineContext.job
-            val dialog = MaterialAlertDialogBuilder(this@ProberActivity)
-                .setView(progress.root)
-                .setOnCancelListener { exportJob.cancel() }
-                .create()
-            dialog.setCanceledOnTouchOutside(false)
-            dialog.show()
+            uiState = uiState.copy(
+                exportProgress = Best50ExportProgressState(
+                    mode = mode,
+                    rendered = 0,
+                    total = total,
+                    stage = Best50ExportStage.RENDERING,
+                    cancelable = true
+                )
+            )
 
             val preferredNickname = if (proberSource == SOURCE_LXNS) {
                 SpUtil.getLxnsPlayerName().takeIf { it.isNotBlank() }
@@ -395,24 +352,37 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
                     this@ProberActivity, songs, old, current, preferredNickname
                 ) { rendered ->
                     runOnUiThread {
-                        if (dialog.isShowing) {
-                            progress.exportProgress.setProgressCompat(rendered, true)
-                            progress.exportCount.text =
-                                getString(R.string.best50_export_count, rendered, total)
+                        val currentProgress = uiState.exportProgress
+                        if (currentProgress != null) {
+                            uiState = uiState.copy(
+                                exportProgress = currentProgress.copy(rendered = rendered)
+                            )
                         }
                     }
                 }
-                dialog.setCancelable(false)
+
+                val stage = if (preview) {
+                    Best50ExportStage.PREPARING_PREVIEW
+                } else {
+                    Best50ExportStage.SAVING
+                }
+                uiState = uiState.copy(
+                    exportProgress = Best50ExportProgressState(
+                        mode = mode,
+                        rendered = total,
+                        total = total,
+                        stage = stage,
+                        cancelable = false
+                    )
+                )
+
                 val time = SimpleDateFormat("yyyyMMddHHmmss", Locale.CHINA).format(Date())
                 val fileName = "best50_${time}"
-                // 预览先写入应用缓存，保留原图供大图页缩放、保存和分享。
                 if (preview) {
-                    progress.exportStatus.setText(R.string.best50_preview_preparing)
                     val file = PictureUtils.saveCacheBitmap(this@ProberActivity, bitmap, "${fileName}_")
                         ?: error("Could not cache B50 preview")
                     PinchImageActivity.openPreview(this@ProberActivity, file, fileName)
                 } else {
-                    progress.exportStatus.setText(R.string.best50_export_saving)
                     PictureUtils.savePicture(this@ProberActivity, bitmap, PictureUtils.imagePath, fileName)
                 }
             } catch (cancelled: CancellationException) {
@@ -421,26 +391,28 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
                 Log.e("ProberActivity", "B50 export failed", error)
                 Toast.makeText(this@ProberActivity, R.string.image_generation_error, Toast.LENGTH_SHORT).show()
             } finally {
-                dialog.dismiss()
+                uiState = uiState.copy(exportProgress = null)
             }
         }
     }
 
-
     override fun onResume() {
         super.onResume()
-        binding.maimaiBgView.resumeAnimation()
-    }
-
-    override fun onDestroy() {
-        divingFishRequest?.dispose()
-        super.onDestroy()
+        if (::binding.isInitialized) {
+            binding.maimaiBgView.resumeAnimation()
+        }
     }
 
     override fun onPause() {
         super.onPause()
-        binding.maimaiBgView.pauseAnimation()
+        if (::binding.isInitialized) {
+            binding.maimaiBgView.pauseAnimation()
+        }
     }
 
-
+    override fun onDestroy() {
+        imageExportJob?.cancel()
+        divingFishRequest?.dispose()
+        super.onDestroy()
+    }
 }

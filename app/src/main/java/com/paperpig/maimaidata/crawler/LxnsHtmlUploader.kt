@@ -2,6 +2,7 @@ package com.paperpig.maimaidata.crawler
 
 import com.paperpig.maimaidata.network.lxns.LxnsApiException
 import com.paperpig.maimaidata.network.lxns.LxnsClient
+import com.paperpig.maimaidata.shared.proxy.WechatProxyRules
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
@@ -122,27 +123,17 @@ class LxnsHtmlUploader(
     }
 
     companion object {
-        const val UTAGE_DIFFICULTY = 10
+        const val UTAGE_DIFFICULTY = WechatProxyRules.UTAGE_DIFFICULTY
         private val STANDARD_DIFFICULTIES = 0..4
         private const val MAX_FETCH_RETRIES = 3
         private const val DEFAULT_THROTTLE_DELAY_MS = 250L
-
-        private const val NET_BASE_URL = "https://maimai.wahlap.com/maimai-mobile/"
-
-        private val DIFF_NAME_MAP = mapOf(
-            0 to "Basic",
-            1 to "Advance",
-            2 to "Expert",
-            3 to "Master",
-            4 to "Re:Master"
-        )
 
         /**
          * 过滤支持的难度列表（BASIC~Re:MASTER 以及宴会场 10）。
          */
         @JvmStatic
         fun filterSupportedDifficulties(difficulties: Set<Int>): Set<Int> {
-            return difficulties.filter { it in STANDARD_DIFFICULTIES || it == UTAGE_DIFFICULTY }.toSet()
+            return WechatProxyRules.filterSupportedLxnsDifficulties(difficulties)
         }
 
         /**
@@ -150,44 +141,13 @@ class LxnsHtmlUploader(
          */
         @JvmStatic
         fun buildPageTasks(difficulties: Set<Int>): List<LxnsPageTask> {
-            val tasks = mutableListOf(
+            return WechatProxyRules.buildLxnsPageTasks(difficulties).map { task ->
                 LxnsPageTask(
-                    url = "${NET_BASE_URL}friend/userFriendCode/",
-                    displayName = "玩家信息",
-                    expectScoreChanges = false
-                ),
-                LxnsPageTask(
-                    url = "${NET_BASE_URL}record/",
-                    displayName = "最近游玩记录",
-                    expectScoreChanges = true
-                )
-            )
-
-            difficulties
-                .filter { it in STANDARD_DIFFICULTIES }
-                .sorted()
-                .forEach { diff ->
-                    val diffName = DIFF_NAME_MAP[diff] ?: "难度$diff"
-                    tasks.add(
-                        LxnsPageTask(
-                            url = "${NET_BASE_URL}record/musicSort/search/?search=V&sort=1&playCheck=on&diff=$diff",
-                            displayName = "$diffName 最佳成绩",
-                            expectScoreChanges = true
-                        )
-                    )
-                }
-
-            if (difficulties.contains(UTAGE_DIFFICULTY)) {
-                tasks.add(
-                    LxnsPageTask(
-                        url = "${NET_BASE_URL}record/musicGenre/search/?genre=99&diff=$UTAGE_DIFFICULTY",
-                        displayName = "宴会场",
-                        expectScoreChanges = true
-                    )
+                    url = task.url,
+                    displayName = task.displayName,
+                    expectScoreChanges = task.expectScoreChanges
                 )
             }
-
-            return tasks
         }
     }
 }

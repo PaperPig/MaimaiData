@@ -11,12 +11,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.core.content.ContextCompat
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.request.transition.Transition
@@ -55,6 +60,59 @@ object AndroidMaimaiImageRenderer : MaimaiImageRenderer {
         MaimaiImageSource.TipsIcon -> painterResource(R.drawable.ic_tips)
         MaimaiImageSource.CoverSaveIcon -> painterResource(R.drawable.mmd_cover_save)
         MaimaiImageSource.CoverShareIcon -> painterResource(R.drawable.mmd_cover_share)
+        is MaimaiImageSource.ProberDifficultyBanner -> rememberNinePatchDrawablePainter(
+            resolveProberDifficultyBanner(source.levelIndex)
+        )
+
+        MaimaiImageSource.ProberLevelBox -> rememberCachedBitmapPainter(R.drawable.mmd_player_rtsong_level_bg)
+        MaimaiImageSource.ProberRatingIcon -> rememberCachedBitmapPainter(R.drawable.mmd_player_rtsong_rating_icon)
+        MaimaiImageSource.ProberDxTypeIcon -> rememberCachedBitmapPainter(R.drawable.mmd_player_rtsong_icon_dx)
+        MaimaiImageSource.ProberStandardTypeIcon -> rememberCachedBitmapPainter(R.drawable.mmd_player_rtsong_icon_standard)
+        MaimaiImageSource.ProberTabIndicator -> rememberCachedBitmapPainter(R.drawable.icon_on)
+        MaimaiImageSource.ProberDividerLeft -> rememberCachedBitmapPainter(R.drawable.mmd_circle_divider_left)
+        MaimaiImageSource.ProberDividerRight -> rememberCachedBitmapPainter(R.drawable.mmd_circle_divider_right)
+    }
+
+    @Composable
+    private fun rememberNinePatchDrawablePainter(@DrawableRes resId: Int): Painter? {
+        val appContext = LocalContext.current.applicationContext
+        return remember(appContext, resId) {
+            ContextCompat.getDrawable(appContext, resId)?.mutate()?.let { drawable ->
+                AndroidDrawablePainter(drawable)
+            }
+        }
+    }
+
+    private class AndroidDrawablePainter(
+        private val drawable: Drawable
+    ) : Painter() {
+        override val intrinsicSize: Size
+            get() = if (drawable.intrinsicWidth >= 0 && drawable.intrinsicHeight >= 0) {
+                Size(drawable.intrinsicWidth.toFloat(), drawable.intrinsicHeight.toFloat())
+            } else {
+                Size.Unspecified
+            }
+
+        override fun DrawScope.onDraw() {
+            drawIntoCanvas { canvas ->
+                drawable.setBounds(
+                    0,
+                    0,
+                    size.width.roundToInt().coerceAtLeast(0),
+                    size.height.roundToInt().coerceAtLeast(0)
+                )
+                drawable.draw(canvas.nativeCanvas)
+            }
+        }
+    }
+
+    @DrawableRes
+    private fun resolveProberDifficultyBanner(levelIndex: Int): Int = when (levelIndex) {
+        0 -> R.drawable.mmd_player_rtsong_diff_bsc
+        1 -> R.drawable.mmd_player_rtsong_diff_adv
+        2 -> R.drawable.mmd_player_rtsong_diff_exp
+        3 -> R.drawable.mmd_player_rtsong_diff_mst
+        else -> R.drawable.mmd_player_rtsong_diff_rem
     }
 
     @Composable

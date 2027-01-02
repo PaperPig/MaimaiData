@@ -1,6 +1,7 @@
 package com.paperpig.maimaidata.network.lxns
 
 import com.google.gson.annotations.SerializedName
+import com.paperpig.maimaidata.shared.account.LxnsAccountRules
 import java.io.IOException
 
 /**
@@ -83,26 +84,7 @@ class LxnsApiException(
 ) : IOException(buildReadableMessage(statusCode, apiMessage)) {
 
     companion object {
-        fun buildReadableMessage(statusCode: Int, apiMessage: String?): String {
-            val detail = apiMessage?.takeIf { it.isNotBlank() }
-            return when (statusCode) {
-                401 ->
-                    "落雪个人 API 密钥无效或已过期（401）${detail?.let { ": $it" } ?: ""}"
-                403 ->
-                    "落雪个人 API 权限拒绝（403）${detail?.let { ": $it" } ?: ""}"
-                404 -> when {
-                    detail?.contains("player", ignoreCase = true) == true ->
-                        "未找到落雪玩家档案（404: $detail）：请先在落雪网页同步一次数据"
-                    else ->
-                        "落雪接口返回 404（${detail ?: "Not Found"}）：该接口可能未对个人 API 开放或尚未建档"
-                }
-                429 ->
-                    "落雪接口请求过于频繁（429），请稍后再试"
-                400 ->
-                    "请求参数或 HTML 格式有误（400）${detail?.let { ": $it" } ?: ""}"
-                else ->
-                    "落雪接口请求失败（HTTP $statusCode）${detail?.let { ": $it" } ?: ""}"
-            }
-        }
+        fun buildReadableMessage(statusCode: Int, apiMessage: String?): String =
+            LxnsAccountRules.buildApiErrorMessage(statusCode, apiMessage)
     }
 }

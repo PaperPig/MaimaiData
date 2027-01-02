@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
-import android.media.MediaPlayer
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
@@ -18,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -50,28 +50,32 @@ import com.paperpig.maimaidata.glide.GlideApp
 import com.paperpig.maimaidata.model.ChartNotesRank
 import com.paperpig.maimaidata.model.DifficultyType
 import com.paperpig.maimaidata.model.FriendChartKey
-import com.paperpig.maimaidata.model.FriendRanking
+import com.paperpig.maimaidata.model.toSharedFriendDifficulty
 import com.paperpig.maimaidata.network.MaimaiDataClient
 import com.paperpig.maimaidata.network.lxns.LxnsClient
 import com.paperpig.maimaidata.repository.AliasRepository
 import com.paperpig.maimaidata.repository.ChartRepository
 import com.paperpig.maimaidata.repository.ChartStatsRepository
 import com.paperpig.maimaidata.repository.RecordRepository
+import com.paperpig.maimaidata.shared.friend.SharedFriendRankingEntry
+import com.paperpig.maimaidata.shared.friend.SongDetailFriendRankingLoader
 import com.paperpig.maimaidata.shared.imageviewer.CoverImageResolver
 import com.paperpig.maimaidata.shared.imageviewer.SharedCoverViewerOverlay
 import com.paperpig.maimaidata.shared.songdetail.NoteRankScope
 import com.paperpig.maimaidata.shared.songdetail.SongDetailCalculator
 import com.paperpig.maimaidata.shared.songdetail.SongDetailData
+import com.paperpig.maimaidata.shared.songdetail.SongDetailFriendRanking
 import com.paperpig.maimaidata.shared.songdetail.SongDetailScreen
 import com.paperpig.maimaidata.shared.songdetail.SongDetailShareContent
-import com.paperpig.maimaidata.shared.songdetail.TtsPlaybackState
+import com.paperpig.maimaidata.shared.tts.TtsPlaybackCoordinator
 import com.paperpig.maimaidata.shared.ui.LocalMaimaiImageRenderer
 import com.paperpig.maimaidata.ui.compose.AndroidMaimaiImageRenderer
+import com.paperpig.maimaidata.ui.maimaidxprober.toSharedModel
+import com.paperpig.maimaidata.utils.AndroidSongTitleTtsPlayer
 import com.paperpig.maimaidata.utils.FriendStore
 import com.paperpig.maimaidata.utils.PermissionHelper
 import com.paperpig.maimaidata.utils.PictureUtils
 import com.paperpig.maimaidata.utils.SpUtil
-import com.paperpig.maimaidata.utils.TtsManager
 import com.paperpig.maimaidata.utils.enableAppEdgeToEdge
 import com.paperpig.maimaidata.widgets.Settings
 import kotlinx.coroutines.CancellationException
@@ -90,8 +94,6 @@ class SongDetailActivity : AppCompatActivity() {
     private var aliases by mutableStateOf<List<String>>(emptyList())
     private var isFavorite by mutableStateOf(false)
     private var noteRankScope by mutableStateOf(NoteRankScope.ALL)
-    private var ttsState by mutableStateOf(TtsPlaybackState.IDLE)
-    private var ttsReadingPopupText by mutableStateOf<String?>(null)
     private var shareRequest by mutableStateOf<ShareCaptureRequest?>(null)
     private var isSharing by mutableStateOf(false)
 
@@ -116,11 +118,26 @@ class SongDetailActivity : AppCompatActivity() {
     private val fitDiffByChartIndex = mutableMapOf<Int, Double?>()
     private val allRankByChartIndex = mutableMapOf<Int, ChartNotesRank?>()
     private val sameLevelRankByChartIndex = mutableMapOf<Int, ChartNotesRank?>()
-    private val friendRankingsByChartIndex = mutableMapOf<Int, List<FriendRanking>>()
+    private val friendRankingsByChartIndex = mutableMapOf<Int, List<SongDetailFriendRanking>>()
+
+    private val friendRankingLoader = SongDetailFriendRankingLoader { key ->
+        withContext(Dispatchers.IO) {
+            FriendStore.getInstance()
+                .getChartRankings(FriendChartKey(key.songId, key.levelIndex))
+                .map { ranking ->
+                    SharedFriendRankingEntry(
+                        friend = ranking.friend.toSharedModel(),
+                        achievement = ranking.achievement,
+                        rank = ranking.rank
+                    )
+                }
+        }
+    }
 
     private var friendRankingJob: Job? = null
-    private var ttsJob: Job? = null
     private var shareJob: Job? = null
+
+    private val ttsCoordinator = TtsPlaybackCoordinator(AndroidSongTitleTtsPlayer())
 
     private data class ShareCaptureRequest(
         val selectedPageIndex: Int,
@@ -128,21 +145,6 @@ class SongDetailActivity : AppCompatActivity() {
         val jacketPainter: Painter?,
         val recorded: CompletableDeferred<Result<Unit>> = CompletableDeferred()
     )
-
-    // 异步准备音频，并统一处理解码或播放失败。
-    private val mediaPlayer = MediaPlayer().apply {
-        setOnPreparedListener {
-            it.start()
-            ttsState = TtsPlaybackState.PLAYING
-        }
-        setOnCompletionListener { ttsState = TtsPlaybackState.IDLE }
-        setOnErrorListener { player, what, extra ->
-            Log.e("TTS", "Audio playback failed: $what, $extra")
-            player.reset()
-            showTtsError()
-            true
-        }
-    }
 
     companion object {
         const val EXTRA_DATA_KEY = "data"
@@ -211,6 +213,7 @@ class SongDetailActivity : AppCompatActivity() {
                 }
 
                 CompositionLocalProvider(LocalMaimaiImageRenderer provides AndroidMaimaiImageRenderer) {
+                    val ttsUiState by ttsCoordinator.uiState.collectAsState()
                     val activeShare = shareRequest
                     Layout(
                         content = {
@@ -236,8 +239,8 @@ class SongDetailActivity : AppCompatActivity() {
                                 coverBaseUrl = MaimaiDataClient.IMAGE_BASE_URL,
                                 defaultMaxValues = defaultMaxValues,
                                 isFavorite = isFavorite,
-                                ttsState = ttsState,
-                                ttsReadingPopupText = ttsReadingPopupText,
+                                ttsState = ttsUiState.playbackState,
+                                ttsReadingPopupText = ttsUiState.readingPopupText,
                                 initialPageIndex = initialPageIndex,
                                 noteRankScope = noteRankScope,
                                 isSharing = isSharing,
@@ -258,13 +261,14 @@ class SongDetailActivity : AppCompatActivity() {
                                     openCoverViewer(currentSong, jacketPainter)
                                 },
                                 onTtsClick = {
-                                    if (ttsState == TtsPlaybackState.IDLE) {
-                                        playTTS(currentSong.reading)
-                                    } else {
-                                        stopTts()
+                                    ttsCoordinator.togglePlay(lifecycleScope, currentSong.reading) { e ->
+                                        if (e != null) {
+                                            Log.e("TTS", "Failed to play song title", e)
+                                        }
+                                        showTtsError()
                                     }
                                 },
-                                onDismissTtsPopup = { ttsReadingPopupText = null },
+                                onDismissTtsPopup = ttsCoordinator::dismissPopup,
                                 onSelectNoteRankScope = { scope -> noteRankScope = scope },
                                 onNoRecordTipsClick = {
                                     Toast.makeText(
@@ -315,7 +319,7 @@ class SongDetailActivity : AppCompatActivity() {
 
     // 离开详情页时停止语音，防止后台请求完成后突然播放。
     override fun onStop() {
-        stopTts()
+        ttsCoordinator.stop()
         super.onStop()
     }
 
@@ -328,8 +332,7 @@ class SongDetailActivity : AppCompatActivity() {
         clearCoverViewerTargets()
         coverViewerPainter = null
         coverViewerLoadedBitmap = null
-        ttsReadingPopupText = null
-        mediaPlayer.release()
+        ttsCoordinator.release()
         super.onDestroy()
     }
 
@@ -394,23 +397,10 @@ class SongDetailActivity : AppCompatActivity() {
         friendRankingsByChartIndex.clear()
         rebuildSongDetailData()
         friendRankingJob = lifecycleScope.launch {
-            val loaded = mutableMapOf<Int, List<FriendRanking>>()
-            for (index in data.charts.indices) {
-                val chart = data.charts[index]
-                val key = FriendChartKey.fromCatalog(data.songData.id, chart.difficultyType)
-                    ?: continue
-                val ranks = try {
-                    withContext(Dispatchers.IO) { FriendStore.getInstance().getChartRankings(key) }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // A friend cache error must not prevent local song details.
-                    emptyList()
-                }
-                if (ranks.isNotEmpty()) {
-                    loaded[index] = ranks
-                }
-            }
+            val loaded = friendRankingLoader.loadByChartIndex(
+                songId = data.songData.id,
+                chartDifficulties = data.charts.map { it.difficultyType.toSharedFriendDifficulty() }
+            )
             friendRankingsByChartIndex.clear()
             friendRankingsByChartIndex.putAll(loaded)
             rebuildSongDetailData()
@@ -726,39 +716,8 @@ class SongDetailActivity : AppCompatActivity() {
         }
     }
 
-    // 仅播放最近一次点击的曲名，避免较慢的旧请求覆盖新请求。
-    private fun playTTS(content: String) {
-        if (content.isBlank()) return
-        ttsReadingPopupText = content
-        ttsJob?.cancel()
-        mediaPlayer.reset()
-        ttsState = TtsPlaybackState.LOADING
-        ttsJob = lifecycleScope.launch {
-            try {
-                val transTTSFilePath = TtsManager.transTTS(content)
-                mediaPlayer.setDataSource(transTTSFilePath)
-                mediaPlayer.prepareAsync()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e("TTS", "Failed to play song title", e)
-                mediaPlayer.reset()
-                showTtsError()
-            }
-        }
-    }
-
     // 提示网络或音频异常，允许用户重新点击播放。
     private fun showTtsError() {
-        ttsState = TtsPlaybackState.IDLE
         Toast.makeText(this, R.string.tts_play_failed, Toast.LENGTH_SHORT).show()
-    }
-
-    // 取消合成和播放，统一清理按钮动效。
-    private fun stopTts() {
-        ttsJob?.cancel()
-        mediaPlayer.reset()
-        ttsReadingPopupText = null
-        ttsState = TtsPlaybackState.IDLE
     }
 }

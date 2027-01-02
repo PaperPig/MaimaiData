@@ -1,33 +1,35 @@
 package com.paperpig.maimaidata.ui.maimaidxprober
 
 import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu
 import androidx.test.espresso.Espresso.pressBack
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
-import androidx.test.espresso.matcher.ViewMatchers.isClickable
-import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
-import androidx.test.espresso.matcher.ViewMatchers.withId
-import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.paperpig.maimaidata.R
 import com.paperpig.maimaidata.utils.SpUtil
-import org.hamcrest.Matchers.allOf
-import org.hamcrest.Matchers.not
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 // Run on the debug application and use fake credentials only. No login is sent.
 @RunWith(AndroidJUnit4::class)
 class DivingFishAccountTest {
+    @get:Rule
+    val composeRule = createEmptyComposeRule()
+
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
 
     private var isolated = false
@@ -51,7 +53,7 @@ class DivingFishAccountTest {
     @Test
     fun signedOutDivingFishQueryOpensLogin() {
         ActivityScenario.launch(ProberActivity::class.java).use {
-            onView(withId(R.id.username)).check(matches(isDisplayed()))
+            composeRule.onNodeWithTag(TAG_USERNAME_INPUT).assertIsDisplayed()
             pressBack()
         }
     }
@@ -59,13 +61,13 @@ class DivingFishAccountTest {
     @Test
     fun emptyHistoryIsNotAnAccountOrDeletable() {
         ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
-            onView(withId(R.id.show_account_list_button)).perform(click())
-            onView(withId(R.id.account_empty_state))
-                .check(matches(isDisplayed()))
-                .check(matches(not(isClickable())))
-            onView(withId(R.id.account_delete_button)).check(doesNotExist())
+            composeRule.onNodeWithTag(TAG_ACCOUNT_LIST_BUTTON).performClick()
+            composeRule.onNodeWithTag(TAG_EMPTY_STATE)
+                .assertIsDisplayed()
+                .assertHasNoClickAction()
+            composeRule.onAllNodesWithTag(TAG_DELETE_BUTTON).assertCountEquals(0)
             scenario.recreate()
-            onView(withId(R.id.account_empty_state)).check(matches(isDisplayed()))
+            composeRule.onNodeWithTag(TAG_EMPTY_STATE).assertIsDisplayed()
         }
     }
 
@@ -73,12 +75,14 @@ class DivingFishAccountTest {
     fun deletingCurrentAccountSignsOutAndPreservesOtherAccounts() {
         seedAccounts()
         ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
-            onView(withId(R.id.show_account_list_button)).perform(click())
-            onView(allOf(withId(R.id.account_current_badge), isDisplayed())).check(matches(withText(R.string.current_diving_fish_account)))
+            composeRule.onNodeWithTag(TAG_ACCOUNT_LIST_BUTTON).performClick()
+            composeRule.onNodeWithTag(TAG_CURRENT_BADGE)
+                .assertIsDisplayed()
+                .assertTextEquals("当前登录")
             clickDelete("fake-active")
-            onView(withText(context.getString(R.string.delete_current_account_message, "fake-active")))
-                .check(matches(isDisplayed()))
-            onView(withId(android.R.id.button1)).perform(click())
+            composeRule.onNodeWithText(deleteMessage("fake-active", isCurrent = true))
+                .assertIsDisplayed()
+            composeRule.onNodeWithTag(TAG_CONFIRM_DELETE_BUTTON).performClick()
             assertSignedOut()
             assertEquals(listOf("fake-other"), SpUtil.getAccountHistory().map { it.first })
             assertEmptyLoginFields()
@@ -89,7 +93,7 @@ class DivingFishAccountTest {
         assertLxnsBindingPreserved()
 
         ActivityScenario.launch(ProberActivity::class.java).use {
-            onView(withId(R.id.username)).check(matches(isDisplayed()))
+            composeRule.onNodeWithTag(TAG_USERNAME_INPUT).assertIsDisplayed()
             assertEmptyLoginFields()
             pressBack()
         }
@@ -101,9 +105,9 @@ class DivingFishAccountTest {
         ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
             deleteSavedAccount("fake-other")
             assertActiveSession()
-            onView(withId(R.id.username)).check(matches(withText("fake-active")))
+            composeRule.onNodeWithTag(TAG_USERNAME_INPUT).assertTextEquals("fake-active")
             scenario.recreate()
-            onView(withId(R.id.username)).check(matches(withText("fake-active")))
+            composeRule.onNodeWithTag(TAG_USERNAME_INPUT).assertTextEquals("fake-active")
         }
         assertActiveSession()
         assertEquals(listOf("fake-active"), SpUtil.getAccountHistory().map { it.first })
@@ -114,9 +118,9 @@ class DivingFishAccountTest {
     fun deletingSelectedNonCurrentAccountClearsOnlyItsPrefilledCredentials() {
         seedAccounts()
         ActivityScenario.launch(LoginActivity::class.java).use {
-            onView(withId(R.id.show_account_list_button)).perform(click())
-            onView(allOf(withId(R.id.account_name), withText("fake-other"))).perform(click())
-            onView(withId(R.id.username)).check(matches(withText("fake-other")))
+            composeRule.onNodeWithTag(TAG_ACCOUNT_LIST_BUTTON).performClick()
+            composeRule.onNode(hasText("fake-other")).performClick()
+            composeRule.onNodeWithTag(TAG_USERNAME_INPUT).assertTextEquals("fake-other")
             deleteSavedAccount("fake-other")
             assertEmptyLoginFields()
         }
@@ -129,10 +133,10 @@ class DivingFishAccountTest {
     fun cancellingCurrentAccountDeletionKeepsSessionAndAccountList() {
         seedAccounts()
         ActivityScenario.launch(LoginActivity::class.java).use {
-            onView(withId(R.id.show_account_list_button)).perform(click())
+            composeRule.onNodeWithTag(TAG_ACCOUNT_LIST_BUTTON).performClick()
             clickDelete("fake-active")
-            onView(withId(android.R.id.button2)).perform(click())
-            onView(allOf(withId(R.id.account_name), withText("fake-active"))).check(matches(isDisplayed()))
+            composeRule.onNodeWithTag(TAG_CANCEL_DELETE_BUTTON).performClick()
+            composeRule.onNode(hasText("fake-active")).assertIsDisplayed()
         }
         assertActiveSession()
         assertEquals(listOf("fake-active", "fake-other"), SpUtil.getAccountHistory().map { it.first })
@@ -143,24 +147,26 @@ class DivingFishAccountTest {
     fun currentAccountMissingFromLegacyHistoryCanStillBeDeleted() {
         seedAccounts()
         // Reproduce old versions: history removed while current session remained.
-        check(context.getSharedPreferences("userInfo", Context.MODE_PRIVATE)
-            .edit().remove("account_history").commit())
+        check(
+            context.getSharedPreferences("userInfo", Context.MODE_PRIVATE)
+                .edit().remove("account_history").commit()
+        )
         assertActiveSession()
         assertEquals(emptyList<Pair<String, String>>(), SpUtil.getAccountHistory())
 
         ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
-            onView(withId(R.id.show_account_list_button)).perform(click())
-            onView(allOf(withId(R.id.account_name), withText("fake-active"))).check(matches(isDisplayed()))
+            composeRule.onNodeWithTag(TAG_ACCOUNT_LIST_BUTTON).performClick()
+            composeRule.onNode(hasText("fake-active")).assertIsDisplayed()
             clickDelete("fake-active")
-            onView(withText(context.getString(R.string.delete_current_account_message, "fake-active")))
-                .check(matches(isDisplayed()))
-            onView(withId(android.R.id.button1)).perform(click())
+            composeRule.onNodeWithText(deleteMessage("fake-active", isCurrent = true))
+                .assertIsDisplayed()
+            composeRule.onNodeWithTag(TAG_CONFIRM_DELETE_BUTTON).performClick()
             assertEmptyLoginFields()
             scenario.recreate()
             assertEmptyLoginFields()
-            onView(withId(R.id.show_account_list_button)).perform(click())
-            onView(withId(R.id.account_empty_state)).check(matches(isDisplayed()))
-            onView(withId(R.id.account_delete_button)).check(doesNotExist())
+            composeRule.onNodeWithTag(TAG_ACCOUNT_LIST_BUTTON).performClick()
+            composeRule.onNodeWithTag(TAG_EMPTY_STATE).assertIsDisplayed()
+            composeRule.onAllNodesWithTag(TAG_DELETE_BUTTON).assertCountEquals(0)
         }
         assertSignedOut()
         assertLxnsBindingPreserved()
@@ -174,25 +180,26 @@ class DivingFishAccountTest {
     }
 
     private fun deleteSavedAccount(username: String) {
-        onView(withId(R.id.show_account_list_button)).perform(click())
+        composeRule.onNodeWithTag(TAG_ACCOUNT_LIST_BUTTON).performClick()
         clickDelete(username)
-        val message = if (username == SpUtil.getUserName()) {
-            R.string.delete_current_account_message
-        } else {
-            R.string.delete_saved_account_message
-        }
-        onView(withText(context.getString(message, username))).check(matches(isDisplayed()))
-        onView(withId(android.R.id.button1)).perform(click())
+        val isCurrent = username == SpUtil.getUserName()
+        composeRule.onNodeWithText(deleteMessage(username, isCurrent)).assertIsDisplayed()
+        composeRule.onNodeWithTag(TAG_CONFIRM_DELETE_BUTTON).performClick()
     }
 
     private fun clickDelete(username: String) {
-        onView(withContentDescription(context.getString(R.string.delete_account_accessibility, username)))
-            .perform(click())
+        composeRule.onNode(hasContentDescription("删除账号 $username")).performClick()
+    }
+
+    private fun deleteMessage(username: String, isCurrent: Boolean): String = if (isCurrent) {
+        "「$username」是当前登录的账号。删除后将退出水鱼登录并移除本机保存的登录信息，不影响落雪绑定和本地成绩。"
+    } else {
+        "从本机移除「$username」的登录记录？不会影响当前登录的账号。"
     }
 
     private fun assertEmptyLoginFields() {
-        onView(withId(R.id.username)).check(matches(withText("")))
-        onView(withId(R.id.password)).check(matches(withText("")))
+        composeRule.onNodeWithTag(TAG_USERNAME_INPUT).assertTextEquals("")
+        composeRule.onNodeWithTag(TAG_PASSWORD_INPUT).assertTextEquals("")
     }
 
     private fun assertSignedOut() {
@@ -214,5 +221,16 @@ class DivingFishAccountTest {
         assertEquals(123L, SpUtil.getLxnsFriendCode())
         assertEquals("fake-lxns-player", SpUtil.getLxnsPlayerName())
         assertEquals(100, SpUtil.getLxnsRating())
+    }
+
+    companion object {
+        private const val TAG_USERNAME_INPUT = "diving_fish_username_input"
+        private const val TAG_PASSWORD_INPUT = "diving_fish_password_input"
+        private const val TAG_ACCOUNT_LIST_BUTTON = "diving_fish_account_list_button"
+        private const val TAG_EMPTY_STATE = "diving_fish_account_empty_state"
+        private const val TAG_CURRENT_BADGE = "diving_fish_account_current_badge"
+        private const val TAG_DELETE_BUTTON = "diving_fish_account_delete_button"
+        private const val TAG_CONFIRM_DELETE_BUTTON = "diving_fish_confirm_delete_button"
+        private const val TAG_CANCEL_DELETE_BUTTON = "diving_fish_cancel_delete_button"
     }
 }

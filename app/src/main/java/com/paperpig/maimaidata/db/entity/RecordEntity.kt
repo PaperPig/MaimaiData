@@ -89,31 +89,6 @@ data class RecordEntity(
         else -> R.drawable.mmd_player_rtsong_stub
     }
 
-    fun getDifficultyDiff() = when (levelIndex) {
-        0 -> R.drawable.mmd_player_rtsong_diff_bsc
-        1 -> R.drawable.mmd_player_rtsong_diff_adv
-        2 -> R.drawable.mmd_player_rtsong_diff_exp
-        3 -> R.drawable.mmd_player_rtsong_diff_mst
-        else -> R.drawable.mmd_player_rtsong_diff_rem
-    }
-
-    fun getBackgroundColor() = when (levelIndex) {
-        0 -> R.color.mmd_player_rtsong_bsc_main
-        1 -> R.color.mmd_player_rtsong_adv_main
-        2 -> R.color.mmd_player_rtsong_exp_main
-        3 -> R.color.mmd_player_rtsong_mst_main
-        else -> R.color.mmd_player_rtsong_rem_main
-    }
-
-
-    fun getShadowColor() = when (levelIndex) {
-        0 -> R.color.mmd_player_rtsong_bsc_dark
-        1 -> R.color.mmd_player_rtsong_adv_dark
-        2 -> R.color.mmd_player_rtsong_exp_dark
-        3 -> R.color.mmd_player_rtsong_mst_dark
-        else -> R.color.mmd_player_rtsong_rem_dark
-    }
-
     fun getRankIcon() = when (rate) {
         "d" -> R.drawable.mmd_player_rtsong_d
         "c" -> R.drawable.mmd_player_rtsong_c

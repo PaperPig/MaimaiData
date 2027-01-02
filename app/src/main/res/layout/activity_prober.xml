@@ -1,135 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <com.paperpig.maimaidata.widgets.MaimaiDxBackgroundView
+        android:id="@+id/maimai_bg_view"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="match_parent"
+        app:showCorners="true" />
 
-        <include
-            android:id="@+id/toolbar_layout"
-            layout="@layout/title" />
-    </com.google.android.material.appbar.AppBarLayout>
-
-    <FrameLayout
-        android:id="@+id/prober_container_layout"
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/prober_compose"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent" />
 
-        <com.paperpig.maimaidata.widgets.MaimaiDxBackgroundView
-            android:id="@+id/maimai_bg_view"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            app:showCorners="true" />
-
-        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-            android:id="@+id/refresh_layout"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical">
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <RadioGroup
-                        android:id="@+id/version_group"
-                        android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/prober_version_bg"
-                        android:orientation="horizontal">
-
-
-                        <RadioButton
-                            android:id="@+id/old_version_rdo_btn"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:background="@null"
-                            android:button="@null"
-                            android:checked="true"
-                            android:gravity="center"
-                            android:text="@string/old_version_35"
-                            android:textColor="@color/white" />
-
-                        <View
-                            android:layout_width="2dp"
-                            android:layout_height="match_parent"
-                            android:layout_marginTop="6dp"
-                            android:layout_marginBottom="6dp"
-                            android:alpha="0.45"
-                            android:background="@color/white" />
-
-                        <RadioButton
-                            android:id="@+id/new_version_rdo_btn"
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1"
-                            android:background="@null"
-                            android:button="@null"
-                            android:gravity="center"
-                            android:text="@string/new_version_15"
-                            android:textColor="@color/white" />
-                    </RadioGroup>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:baselineAligned="false"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center">
-
-                            <ImageView
-                                android:id="@+id/old_version_indicator"
-                                android:layout_width="28dp"
-                                android:layout_height="28dp"
-                                android:src="@drawable/icon_on" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center">
-
-                            <ImageView
-                                android:id="@+id/new_version_indicator"
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
-                                android:src="@drawable/icon_on"
-                                android:visibility="gone" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                </FrameLayout>
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent">
-
-                    <androidx.viewpager2.widget.ViewPager2
-                        android:id="@+id/prober_vp"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
-                </FrameLayout>
-
-            </LinearLayout>
-        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-
-    </FrameLayout>
-
-
-</LinearLayout>
+</FrameLayout>

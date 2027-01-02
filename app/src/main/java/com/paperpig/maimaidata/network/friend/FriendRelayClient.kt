@@ -6,6 +6,7 @@ import com.google.gson.annotations.SerializedName
 import com.paperpig.maimaidata.model.FriendSource
 import com.paperpig.maimaidata.model.FriendRawScore
 import com.paperpig.maimaidata.model.FriendScoreSnapshot
+import com.paperpig.maimaidata.shared.friend.FriendManageRules
 import com.paperpig.maimaidata.utils.FriendStore
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -286,22 +287,8 @@ class FriendRelayClient(
         }
     }
 
-    private fun mapErrorMessage(status: Int, errorCode: String?, serverMessage: String?): String {
-        return when (errorCode) {
-            "invalid_or_expired_code" -> "一次性好友码无效、已使用或已过期（10分钟有效），请让好友重新生成"
-            "viewer_revoked" -> "好友已撤销你的查看权限"
-            "invalid_view_token" -> "查看凭证无效，请移除后用新的好友码重新添加"
-            "invalid_owner_token" -> "本人分享凭证已失效，请重新进行 OAuth 授权"
-            "upstream_revoked", "upstream_unauthorized" -> "好友的上游授权已失效或被撤销，请让好友重新授权"
-            "upstream_rate_limited" -> "上游查分器请求过于频繁，请稍后再试"
-            "records_refresh_cooldown", "records_refresh_in_progress" -> "好友成绩暂不可刷新，请稍后再试"
-            "records_refresh_timeout" -> "获取好友成绩超时，请稍后刷新"
-            "provider_not_configured" -> "轻后端尚未配置该平台的 OAuth 应用凭据"
-            "server_not_configured" -> "轻后端尚未配置 TOKEN_ENC_KEY"
-            "refresh_in_progress" -> "正在刷新授权令牌，请稍后重试"
-            else -> serverMessage ?: "请求轻后端失败（HTTP $status）"
-        }
-    }
+    private fun mapErrorMessage(status: Int, errorCode: String?, serverMessage: String?): String =
+        FriendManageRules.mapRelayErrorMessage(status, errorCode, serverMessage)
 
     private fun requireBaseUrl(baseUrl: String): String {
         val normalized = FriendStore.normalizeRelayBaseUrl(baseUrl)

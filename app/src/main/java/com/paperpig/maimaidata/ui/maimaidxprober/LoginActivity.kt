@@ -1,151 +1,150 @@
 package com.paperpig.maimaidata.ui.maimaidxprober
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
-import android.text.InputType
-import android.view.MenuItem
-import android.view.View
 import android.widget.Toast
-import com.google.gson.Gson
+import androidx.activity.compose.setContent
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
 import com.paperpig.maimaidata.R
-import com.paperpig.maimaidata.databinding.ActivityLoginBinding
-import com.paperpig.maimaidata.model.ResponseErrorBody
-import com.paperpig.maimaidata.network.MaimaiDataRequests
-import com.paperpig.maimaidata.ui.BaseActivity
-import com.paperpig.maimaidata.utils.SpUtil
-import io.reactivex.disposables.Disposable
+import com.paperpig.maimaidata.shared.account.DivingFishAccountMessage
+import com.paperpig.maimaidata.shared.account.DivingFishLoginCoordinator
+import com.paperpig.maimaidata.shared.account.DivingFishLoginSavedState
+import com.paperpig.maimaidata.shared.account.DivingFishLoginScreen
+import com.paperpig.maimaidata.utils.enableAppEdgeToEdge
 
-class LoginActivity : BaseActivity<ActivityLoginBinding>() {
-    private var isPasswordVisible = false
-    private var loginRequest: Disposable? = null
-    private var pendingLoginUsername: String? = null
+class LoginActivity : AppCompatActivity() {
 
-    override val includeImeInBottomInset: Boolean = true
-
-    override fun inflateBinding() = ActivityLoginBinding.inflate(layoutInflater)
-
-    override fun topInsetTargetView(): View = binding.toolbarLayout.toolbar
-
-    override fun bottomInsetTargetView(): View = binding.container
+    private lateinit var coordinator: DivingFishLoginCoordinator
+    private var isNavigatingToProber by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setSupportActionBar(binding.toolbarLayout.toolbar)
+        enableAppEdgeToEdge(
+            lightNavigationBar = true,
+            lightStatusBar = false
+        )
 
-        supportActionBar?.apply {
-            setDisplayHomeAsUpEnabled(true)
-            setDisplayShowHomeEnabled(true)
-            title = getString(R.string.login)
+        val savedState = savedInstanceState?.let { bundle ->
+            if (bundle.containsKey(KEY_USERNAME)) {
+                DivingFishLoginSavedState(
+                    username = bundle.getString(KEY_USERNAME, ""),
+                    password = bundle.getString(KEY_PASSWORD, ""),
+                    isPasswordVisible = bundle.getBoolean(KEY_PASSWORD_VISIBLE, false),
+                    isAccountSheetVisible = bundle.getBoolean(KEY_SHEET_VISIBLE, false),
+                    pendingDeleteUsername = bundle.getString(KEY_PENDING_DELETE_USERNAME)
+                )
+            } else {
+                null
+            }
         }
 
-        binding.username.setText(SpUtil.getUserName())
-        binding.password.setText(SpUtil.getPassword())
+        coordinator = DivingFishLoginCoordinator(
+            store = AndroidDivingFishAccountStore(),
+            authClient = AndroidDivingFishAuthClient(),
+            initialSavedState = savedState
+        )
 
-        supportFragmentManager.setFragmentResultListener(AccountListBottomSheet.REQUEST_KEY, this) { _, result ->
-            val selected = result.getString(AccountListBottomSheet.RESULT_ACCOUNT)
-                ?: return@setFragmentResultListener
-            if (selected !in SpUtil.getManagedDivingFishUsernames()) return@setFragmentResultListener
+        setContent {
+            val state by coordinator.uiState.collectAsState()
+            val displayState = if (isNavigatingToProber) {
+                state.copy(isLoggingIn = true)
+            } else {
+                state
+            }
+            DivingFishLoginScreen(
+                state = displayState,
+                onUsernameChange = coordinator::onUsernameChange,
+                onPasswordChange = coordinator::onPasswordChange,
+                onTogglePasswordVisibility = coordinator::togglePasswordVisibility,
+                onSubmitLogin = {
+                    coordinator.submitLogin(
+                        scope = lifecycleScope,
+                        onSuccess = {
+                            if (!isFinishing && !isDestroyed) {
+                                isNavigatingToProber = true
+                                startActivity(Intent(this, ProberActivity::class.java))
+                                finish()
+                            }
+                        },
+                        onMessage = ::showAccountMessage
+                    )
+                },
+                onOpenAccountSheet = coordinator::openAccountSheet,
+                onDismissAccountSheet = coordinator::dismissAccountSheet,
+                onSelectAccount = coordinator::selectAccount,
+                onRequestDeleteAccount = coordinator::requestDeleteAccount,
+                onCancelDeleteAccount = coordinator::cancelDeleteAccount,
+                onConfirmDeleteAccount = {
+                    coordinator.confirmDeleteAccount(onMessage = ::showAccountMessage)
+                },
+                onOpenUrl = ::openUrl,
+                onNavigateBack = { finish() }
+            )
+        }
+    }
 
-            if (result.getBoolean(AccountListBottomSheet.RESULT_DELETE)) {
-                val signedOut = SpUtil.removeAccount(selected)
-                if (signedOut || pendingLoginUsername == selected) {
-                    cancelPendingLogin()
-                }
-                if (signedOut || binding.username.text.toString() == selected) {
-                    clearLoginFields()
-                }
-                val message = if (signedOut) {
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (::coordinator.isInitialized) {
+            val saved = coordinator.exportSavedState()
+            outState.putString(KEY_USERNAME, saved.username)
+            outState.putString(KEY_PASSWORD, saved.password)
+            outState.putBoolean(KEY_PASSWORD_VISIBLE, saved.isPasswordVisible)
+            outState.putBoolean(KEY_SHEET_VISIBLE, saved.isAccountSheetVisible)
+            outState.putString(KEY_PENDING_DELETE_USERNAME, saved.pendingDeleteUsername)
+        }
+    }
+
+    override fun onDestroy() {
+        if (::coordinator.isInitialized) {
+            coordinator.cancelLogin()
+        }
+        super.onDestroy()
+    }
+
+    private fun showAccountMessage(message: DivingFishAccountMessage) {
+        if (isFinishing || isDestroyed) return
+        val text = when (message) {
+            DivingFishAccountMessage.MissingCredentials ->
+                getString(R.string.type_in_account_pwd_hint)
+
+            is DivingFishAccountMessage.AccountRemoved -> {
+                val resId = if (message.signedOut) {
                     R.string.saved_account_removed_and_signed_out
                 } else {
                     R.string.saved_account_removed
                 }
-                Toast.makeText(this, getString(message, selected), Toast.LENGTH_SHORT).show()
-            } else {
-                val password = if (selected == SpUtil.getUserName()) {
-                    SpUtil.getPassword()
-                } else {
-                    SpUtil.getAccountHistory().firstOrNull { it.first == selected }?.second
-                        ?: return@setFragmentResultListener
-                }
-                binding.username.setText(selected)
-                binding.password.setText(password)
-            }
-        }
-        binding.showAccountListButton.setOnClickListener {
-            AccountListBottomSheet().show(supportFragmentManager, "AccountList")
-        }
-
-        binding.eyeIcon.setOnClickListener {
-            isPasswordVisible = !isPasswordVisible
-            if (isPasswordVisible) {
-                binding.password.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                binding.eyeIcon.setImageResource(R.drawable.eye_closed)
-            } else {
-                binding.password.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-                binding.eyeIcon.setImageResource(R.drawable.eye_open)
-            }
-            binding.password.setSelection(binding.password.text.length)
-        }
-
-        binding.loginBtn.setOnClickListener {
-            val username = binding.username.text.toString()
-            val password = binding.password.text.toString()
-
-            if (username.isEmpty() || password.isEmpty()) {
-                Toast.makeText(this, R.string.type_in_account_pwd_hint, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+                getString(resId, message.username)
             }
 
-            binding.loading.visibility = View.VISIBLE
-            loginRequest?.dispose()
-            pendingLoginUsername = username
-            loginRequest = MaimaiDataRequests.login(username, password)
-                .subscribe({
-                    pendingLoginUsername = null
-                    binding.loading.visibility = View.GONE
+            is DivingFishAccountMessage.ServerError -> message.message
 
-                    if (it.code() == 200) {
-                        val cookie = it.headers()["set-cookie"] ?: ""
-                        if (cookie.isNotBlank()) {
-                            SpUtil.putLoginInfo(username, password, cookie)
-                            startActivity(Intent(this, ProberActivity::class.java))
-                            finish()
-                        }
-                    } else {
-                        val errorString = it.errorBody()?.string()
-                        val errorEntity = Gson().fromJson(errorString, ResponseErrorBody::class.java)
-                        Toast.makeText(this, errorEntity.message, Toast.LENGTH_SHORT).show()
-                    }
-                }, {
-                    pendingLoginUsername = null
-                    binding.loading.visibility = View.GONE
-                    it.printStackTrace()
-                })
+            DivingFishAccountMessage.LoginFailed ->
+                getString(R.string.diving_fish_login_failed)
+        }
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun openUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url.trim())))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.open_browser_failed, Toast.LENGTH_SHORT).show()
         }
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        android.R.id.home -> {
-            finish()
-            true
-        }
-        else -> super.onOptionsItemSelected(item)
-    }
-
-    private fun cancelPendingLogin() {
-        loginRequest?.dispose()
-        loginRequest = null
-        pendingLoginUsername = null
-        binding.loading.visibility = View.GONE
-    }
-
-    private fun clearLoginFields() {
-        binding.username.text.clear()
-        binding.password.text.clear()
-    }
-
-    override fun onDestroy() {
-        loginRequest?.dispose()
-        super.onDestroy()
+    companion object {
+        private const val KEY_USERNAME = "diving_fish_login_username"
+        private const val KEY_PASSWORD = "diving_fish_login_password"
+        private const val KEY_PASSWORD_VISIBLE = "diving_fish_login_password_visible"
+        private const val KEY_SHEET_VISIBLE = "diving_fish_login_sheet_visible"
+        private const val KEY_PENDING_DELETE_USERNAME = "diving_fish_login_pending_delete"
     }
 }
