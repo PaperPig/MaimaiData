@@ -63,4 +63,9 @@
     <color name="nav_bar_ripple">#22FA3582</color>
     <color name="song_data_update_bg">#FFF2F7</color>
     <color name="song_data_update_stroke">#FFD4E5</color>
+
+    <color name="widget_text_primary">#1E2028</color>
+    <color name="widget_text_secondary">#6B7280</color>
+    <color name="widget_fc_badge">#EA580C</color>
+    <color name="widget_diff_rem_text">#7E22CE</color>
 </resources>

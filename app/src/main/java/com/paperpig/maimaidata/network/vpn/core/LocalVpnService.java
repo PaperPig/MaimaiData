@@ -19,6 +19,9 @@ import android.util.Log;
 
 
 import com.paperpig.maimaidata.R;
+import com.paperpig.maimaidata.network.server.HttpServerService;
+import com.paperpig.maimaidata.quickupload.ScoreUploadTileService;
+import com.paperpig.maimaidata.quickupload.ScoreWidgetProvider;
 import com.paperpig.maimaidata.ui.MainActivity;
 import com.paperpig.maimaidata.network.vpn.dns.DnsPacket;
 import com.paperpig.maimaidata.network.vpn.tcpip.CommonMethods;
@@ -38,7 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class LocalVpnService extends VpnService implements Runnable {
 
     public static LocalVpnService Instance;
-    public static boolean IsRunning = false;
+    public static volatile boolean IsRunning = false;
 
     private final String device = Build.DEVICE;
     private final String model = Build.MODEL;
@@ -109,7 +112,14 @@ public class LocalVpnService extends VpnService implements Runnable {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         super.onStartCommand(intent, flags, startId);
+        if (IsRunning && m_VPNThread != null && m_VPNThread.isAlive()) {
+            ScoreUploadTileService.requestUpdate(this);
+            ScoreWidgetProvider.refreshAll(this);
+            return START_NOT_STICKY;
+        }
         IsRunning = true;
+        ScoreUploadTileService.requestUpdate(this);
+        ScoreWidgetProvider.refreshAll(this);
         // Start a new session by creating a new thread.
         m_VPNThread = new Thread(this, "VPNServiceThread");
         m_VPNThread.start();
@@ -211,6 +221,9 @@ public class LocalVpnService extends VpnService implements Runnable {
 
     private void runVPN() throws Exception {
         this.m_VPNInterface = establishVPN();
+        if (this.m_VPNInterface == null) {
+            throw new Exception("Failed to establish VPN interface.");
+        }
         this.m_VPNOutputStream = new FileOutputStream(m_VPNInterface.getFileDescriptor());
         FileInputStream in = new FileInputStream(m_VPNInterface.getFileDescriptor());
         try {
@@ -353,15 +366,24 @@ public class LocalVpnService extends VpnService implements Runnable {
         builder.setSession(ProxyConfig.Instance.getSessionName());
 
         ParcelFileDescriptor pfdDescriptor = builder.establish();
-        onStatusChanged(ProxyConfig.Instance.getSessionName() + " " + getString(R.string.vpn_connected_status), true);
+        if (pfdDescriptor != null) {
+            onStatusChanged(ProxyConfig.Instance.getSessionName() + " " + getString(R.string.vpn_connected_status), true);
+            ScoreUploadTileService.requestUpdate(this);
+        }
         return pfdDescriptor;
     }
 
     private synchronized void dispose() {
+        boolean hadActiveState = IsRunning || m_VPNInterface != null || m_VPNOutputStream != null || m_VPNThread != null;
+        if (!hadActiveState) {
+            return;
+        }
 
         onStatusChanged(ProxyConfig.Instance.getSessionName() + " " + getString(R.string.vpn_disconnected_status), false);
 
         IsRunning = false;
+        ScoreUploadTileService.requestUpdate(this);
+        ScoreWidgetProvider.refreshAll(this);
 
         try {
             if (m_VPNInterface != null) {
@@ -396,7 +418,7 @@ public class LocalVpnService extends VpnService implements Runnable {
     @Override
     public void onDestroy() {
         Log.d(TAG, "VPNService(%s) destroyed: " + ID);
-        if (IsRunning) dispose();
+        dispose();
         try {
             // ֹͣTcpServer
             if (m_TcpProxyServer != null) {
@@ -418,6 +440,7 @@ public class LocalVpnService extends VpnService implements Runnable {
         } catch (Exception e) {
             // ignore
         }
+        ScoreUploadTileService.requestUpdate(this);
         super.onDestroy();
     }
 
@@ -426,6 +449,10 @@ public class LocalVpnService extends VpnService implements Runnable {
         super.onRevoke();
         IsRunning = false;
         dispose();
+        try {
+            stopService(new Intent(this, HttpServerService.class));
+        } catch (Exception ignored) {
+        }
     }
 
     public interface onStatusChangedListener {

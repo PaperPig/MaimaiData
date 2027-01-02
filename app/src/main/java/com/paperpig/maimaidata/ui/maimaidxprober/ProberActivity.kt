@@ -22,6 +22,8 @@ import com.paperpig.maimaidata.db.entity.SongWithChartsEntity
 import com.paperpig.maimaidata.network.MaimaiDataRequests
 import com.paperpig.maimaidata.network.lxns.LxnsClient
 import com.paperpig.maimaidata.network.lxns.LxnsRecordConverter
+import com.paperpig.maimaidata.quickupload.LxnsRecentScoreHelper
+import com.paperpig.maimaidata.quickupload.ScoreWidgetProvider
 import com.paperpig.maimaidata.repository.RecordRepository
 import com.paperpig.maimaidata.repository.SongWithChartRepository
 import com.paperpig.maimaidata.ui.BaseActivity
@@ -191,6 +193,21 @@ class ProberActivity : BaseActivity<ActivityProberBinding>() {
 
                 val convertRecord = LxnsRecordConverter.convert(scores, list)
                 applyRecordsToUi(convertRecord, list)
+
+                // 非阻塞在后台补全最近游玩单局历史并刷新桌面小组件（不阻塞主成绩页展示）
+                if (ScoreWidgetProvider.hasActiveWidgets(this@ProberActivity)) {
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        runCatching {
+                            LxnsRecentScoreHelper.enrichAndSaveFromScores(
+                                this@ProberActivity,
+                                token,
+                                scores,
+                                list
+                            )
+                            ScoreWidgetProvider.refreshAll(this@ProberActivity)
+                        }
+                    }
+                }
             } catch (e: Exception) {
                 e.printStackTrace()
                 Toast.makeText(

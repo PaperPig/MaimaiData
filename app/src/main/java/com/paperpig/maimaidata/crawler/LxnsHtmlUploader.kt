@@ -29,7 +29,8 @@ class LxnsHtmlUploader(
         netHttpClient: OkHttpClient,
         userToken: String,
         difficulties: Set<Int>,
-        prefetchedFriendHtml: String? = null
+        prefetchedFriendHtml: String? = null,
+        prefetchedRecordHtml: String? = null
     ) {
         if (userToken.isBlank()) {
             logger("落雪个人 API 密钥未配置，已跳过落雪上传")
@@ -50,6 +51,10 @@ class LxnsHtmlUploader(
                     task.url.endsWith("friend/userFriendCode/")
                 ) {
                     prefetchedFriendHtml
+                } else if (!prefetchedRecordHtml.isNullOrBlank() &&
+                    task.url.endsWith("maimai-mobile/record/")
+                ) {
+                    prefetchedRecordHtml
                 } else {
                     logger("落雪 - 开始获取 ${task.displayName} 页面")
                     fetchHtmlWithRetry(netHttpClient, task.url, task.displayName)

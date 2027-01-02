@@ -43,7 +43,13 @@ data class LxnsScore(
     @SerializedName("dx_rating")
     val dxRating: Double = 0.0,
     val rate: String = "",
-    val type: String = ""
+    val type: String = "",
+    @SerializedName("play_time")
+    val playTime: String? = null,
+    @SerializedName("upload_time")
+    val uploadTime: String? = null,
+    @SerializedName("last_played_time")
+    val lastPlayedTime: String? = null
 )
 
 /**

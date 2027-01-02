@@ -1,0 +1,43 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- 舞萌外圈边框 -->
+    <path
+        android:pathData="M12,1.05 A10.95,10.95 0 1,1 11.99,1.05 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="0.9" />
+
+    <!-- 舞萌外圈 8 块交替色块（单色反白表现） -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.88"
+        android:pathData="M14.56,1.97 A10.35,10.35 0 0,1 17.28,3.1 L16.11,5.08 A8.05,8.05 0 0,0 13.99,4.2 Z M20.9,6.72 A10.35,10.35 0 0,1 22.03,9.44 L19.8,10.01 A8.05,8.05 0 0,0 18.92,7.89 Z M22.03,14.56 A10.35,10.35 0 0,1 20.9,17.28 L18.92,16.11 A8.05,8.05 0 0,0 19.8,13.99 Z M17.28,20.9 A10.35,10.35 0 0,1 14.56,22.03 L13.99,19.8 A8.05,8.05 0 0,0 16.11,18.92 Z M9.44,22.03 A10.35,10.35 0 0,1 6.72,20.9 L7.89,18.92 A8.05,8.05 0 0,0 10.01,19.8 Z M3.1,17.28 A10.35,10.35 0 0,1 1.97,14.56 L4.2,13.99 A8.05,8.05 0 0,0 5.08,16.11 Z M1.97,9.44 A10.35,10.35 0 0,1 3.1,6.72 L5.08,7.89 A8.05,8.05 0 0,0 4.2,10.01 Z M6.72,3.1 A10.35,10.35 0 0,1 9.44,1.97 L10.01,4.2 A8.05,8.05 0 0,0 7.89,5.08 Z" />
+
+    <!-- 内圈与迪拉熊双耳轮廓 -->
+    <path
+        android:pathData="M5.68,8.05 A1.65,1.65 0 0,1 8.50,5.42 A7.45,7.45 0 0,1 15.50,5.42 A1.65,1.65 0 0,1 18.32,8.05 A7.45,7.45 0 1,1 5.68,8.05 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="0.9"
+        android:strokeLineJoin="round" />
+
+    <!-- 迪拉熊双眼 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M8.9,12.25 A1.15,1.15 0 1,1 8.89,12.25 Z M15.1,12.25 A1.15,1.15 0 1,1 15.09,12.25 Z" />
+
+    <!-- 迪拉熊鼻子 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M11.2,13.35 C11.2,13.1 12.8,13.1 12.8,13.35 C12.8,13.75 12.35,14.2 12.0,14.2 C11.65,14.2 11.2,13.75 11.2,13.35 Z" />
+
+    <!-- 迪拉熊嘴巴 -->
+    <path
+        android:pathData="M12,14.1 L12,15.2 M12,15.1 L10.7,16.25 M12,15.1 L13.3,16.25"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="0.95"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

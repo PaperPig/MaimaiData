@@ -362,4 +362,21 @@
     <string name="song_friend_ranking_achievement">%1$s%%</string>
     <string name="friend_catalog_not_ready">本地曲库尚未加载，请稍后刷新好友成绩。</string>
     <string name="open_browser_failed">未找到可用的浏览器应用</string>
+
+    <string name="shortcut_quick_upload_short">一键传分</string>
+    <string name="shortcut_quick_upload_long">开启舞萌传分代理并跳转微信</string>
+    <string name="qs_tile_label">舞萌传分</string>
+    <string name="qs_tile_subtitle_running">代理运行中</string>
+    <string name="qs_tile_subtitle_idle">点击传分</string>
+    <string name="quick_upload_vpn_denied">未授予 VPN 权限，已取消传分</string>
+    <string name="quick_upload_start_failed">启动传分代理失败，请打开应用重试</string>
+    <string name="quick_upload_proxy_stopped">已关闭舞萌传分代理</string>
+    <string name="quick_upload_wechat_launched">传分代理已开启，链接已复制，正在打开微信</string>
+    <string name="quick_upload_wechat_missing">代理已开启并复制链接，但未检测到微信</string>
+    <string name="widget_score_label">舞萌近期成绩与传分</string>
+    <string name="widget_score_description">展示近期游玩曲绘、难度、定数与达成率，支持一键开启传分</string>
+    <string name="widget_score_empty">暂无近期游玩记录\n绑定落雪或点击右侧传分</string>
+    <string name="widget_upload_btn_label">一键传分</string>
+    <string name="widget_upload_status_idle">点击开启</string>
+    <string name="widget_upload_status_running">代理中</string>
 </resources>

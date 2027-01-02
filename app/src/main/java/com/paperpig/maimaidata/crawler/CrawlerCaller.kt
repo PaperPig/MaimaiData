@@ -1,6 +1,10 @@
 package com.paperpig.maimaidata.crawler
 
+import android.content.Intent
+import com.paperpig.maimaidata.MaimaiDataApplication
+import com.paperpig.maimaidata.network.server.HttpServerService
 import com.paperpig.maimaidata.network.vpn.core.LocalVpnService
+import com.paperpig.maimaidata.quickupload.ScoreWidgetProvider
 import com.paperpig.maimaidata.utils.SpUtil
 import com.paperpig.maimaidata.widgets.Settings
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +42,8 @@ object CrawlerCaller {
 
     @JvmStatic
     fun finishUpdate() {
+        stopHttpServerSafely()
+        runCatching { ScoreWidgetProvider.refreshAll(MaimaiDataApplication.instance) }
         CoroutineScope(Dispatchers.Main).launch {
             listener?.onFinishUpdate()
         }
@@ -45,8 +51,16 @@ object CrawlerCaller {
 
     @JvmStatic
     fun onError(e: Exception) {
+        stopHttpServerSafely()
         CoroutineScope(Dispatchers.Main).launch {
             listener?.onError(e)
+        }
+    }
+
+    private fun stopHttpServerSafely() {
+        runCatching {
+            val app = MaimaiDataApplication.instance
+            app.stopService(Intent(app, HttpServerService::class.java))
         }
     }
 

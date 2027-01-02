@@ -56,6 +56,31 @@ class LxnsClient(
     }
 
     /**
+     * 通过个人 API 密钥获取当前授权玩家的单局游玩历史记录（可按曲目/难度过滤，返回实际每次游玩成绩而非仅最高分）。
+     */
+    @Throws(IOException::class)
+    fun fetchUserScoreHistory(
+        userToken: String,
+        songId: Int? = null,
+        levelIndex: Int? = null,
+        songType: String? = null
+    ): List<LxnsScore> {
+        val type = object : TypeToken<LxnsResponse<List<LxnsScore>>>() {}.type
+        val result: LxnsResponse<List<LxnsScore>>? = executeOptionalWithRetry(
+            callFactory = {
+                service.getUserScoreHistory(
+                    userToken = userToken.trim(),
+                    songId = songId,
+                    levelIndex = levelIndex,
+                    songType = songType
+                )
+            },
+            responseType = type
+        )
+        return result?.data ?: emptyList()
+    }
+
+    /**
      * 通过个人 API 向落雪提交单个页面的完整 NET HTML 源码。
      * 上传玩家信息页面时服务端可能返回空 body 或无 data 字段，此时返回空列表。
      */
