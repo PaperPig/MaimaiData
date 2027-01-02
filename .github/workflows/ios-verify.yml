@@ -15,8 +15,6 @@ permissions:
 env:
   XCODE_PROJECT: iosApp/iosApp.xcodeproj
   XCODE_SCHEME: iosApp
-  DERIVED_DATA_PATH: ${{ runner.temp }}/DerivedData
-  ARTIFACTS_DIR: ${{ runner.temp }}/artifacts
 
 jobs:
   verify:
@@ -43,6 +41,12 @@ jobs:
           elif [[ "$COMMIT_MSG" == *"[ios-full]"* ]]; then
             MODE="full"
           fi
+          DERIVED_DATA_PATH="$RUNNER_TEMP/DerivedData"
+          ARTIFACTS_DIR="$RUNNER_TEMP/artifacts"
+          {
+            echo "DERIVED_DATA_PATH=$DERIVED_DATA_PATH"
+            echo "ARTIFACTS_DIR=$ARTIFACTS_DIR"
+          } >> "$GITHUB_ENV"
           mkdir -p "$ARTIFACTS_DIR/diagnostics" "$ARTIFACTS_DIR/gradle-tests"
           {
             echo "mode=$MODE"
