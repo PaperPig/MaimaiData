@@ -6,5 +6,5 @@ pluginManagement {
     }
 }
 
-include(":app", ":shared")
+include(":app", ":shared", ":shared-debug")
 rootProject.name = "MaimaiData"

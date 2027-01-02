@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -51,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -202,11 +204,14 @@ private data class NoteRowMeta(
 @Composable
 fun FinaleToDxScreen(
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initialState: FinaleToDxUiState = FinaleToDxUiState(),
+    stateKey: Any? = null,
+    topBarActions: @Composable RowScope.() -> Unit = {}
 ) {
     MaimaiTheme {
-        var uiState by rememberSaveable(stateSaver = FinaleToDxUiStateSaver) {
-            mutableStateOf(FinaleToDxUiState())
+        var uiState by rememberSaveable(stateKey, stateSaver = FinaleToDxUiStateSaver) {
+            mutableStateOf(initialState)
         }
         val focusManager = LocalFocusManager.current
         val keyboardController = LocalSoftwareKeyboardController.current
@@ -253,7 +258,8 @@ fun FinaleToDxScreen(
         ) {
             MaimaiTopBar(
                 title = stringResource(Res.string.dx_score_transform),
-                onNavigateBack = onNavigateBack
+                onNavigateBack = onNavigateBack,
+                actions = topBarActions
             )
 
             Column(
@@ -375,6 +381,7 @@ fun FinaleToDxScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .padding(horizontal = 3.dp)
+                                            .testTag("finale_input_${row.type.name.lowercase()}_${column.type.name.lowercase()}")
                                             .then(
                                                 if (isTapPerfect) {
                                                     Modifier.focusRequester(tapPerfectFocusRequester)
@@ -393,7 +400,9 @@ fun FinaleToDxScreen(
                                 text = stringResource(Res.string.finale_no_judgments),
                                 color = MaterialTheme.colorScheme.error,
                                 fontSize = 12.sp,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                                modifier = Modifier
+                                    .testTag("finale_no_judgments_error")
+                                    .semantics { liveRegion = LiveRegionMode.Polite }
                             )
                         }
 
@@ -412,7 +421,10 @@ fun FinaleToDxScreen(
                                 Text(text = stringResource(Res.string.finale_optional_break_score))
                             },
                             supportingText = {
-                                Text(text = breakScoreHelper)
+                                Text(
+                                    text = breakScoreHelper,
+                                    modifier = Modifier.testTag("finale_break_score_supporting")
+                                )
                             },
                             isError = uiState.invalidBreakScoreError,
                             singleLine = true,
@@ -422,7 +434,9 @@ fun FinaleToDxScreen(
                                 fontFeatureSettings = "tnum"
                             ),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("finale_input_break_score")
                         )
                     }
                 }
@@ -444,6 +458,7 @@ fun FinaleToDxScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
+                        .testTag("finale_calculate_button")
                 ) {
                     Text(
                         text = stringResource(Res.string.calculate),
@@ -475,6 +490,7 @@ fun FinaleToDxScreen(
                             style = TextStyle(fontFeatureSettings = "tnum"),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .testTag("finale_result_value")
                                 .semantics { liveRegion = LiveRegionMode.Polite }
                         )
                     }

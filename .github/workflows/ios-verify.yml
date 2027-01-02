@@ -1,0 +1,304 @@
+name: iOS Verify
+
+on:
+  push:
+    branches:
+      - ci/ios
+
+concurrency:
+  group: ios-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  XCODE_PROJECT: iosApp/iosApp.xcodeproj
+  XCODE_SCHEME: iosApp
+  DERIVED_DATA_PATH: ${{ runner.temp }}/DerivedData
+  ARTIFACTS_DIR: ${{ runner.temp }}/artifacts
+
+jobs:
+  verify:
+    name: iOS Build & Verify
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Determine verification mode and commit metadata
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          COMMIT_MSG="$(git log -1 --pretty=%B)"
+          SHORT_SHA="$(git rev-parse --short HEAD)"
+          MODE="smoke"
+          if [[ "$COMMIT_MSG" == *"[ios-build]"* ]]; then
+            MODE="build"
+          elif [[ "$COMMIT_MSG" == *"[ios-full]"* ]]; then
+            MODE="full"
+          fi
+          mkdir -p "$ARTIFACTS_DIR/diagnostics" "$ARTIFACTS_DIR/gradle-tests"
+          {
+            echo "mode=$MODE"
+            echo "short_sha=$SHORT_SHA"
+            echo "full_sha=${{ github.sha }}"
+          } >> "$GITHUB_OUTPUT"
+          echo "Commit: $SHORT_SHA | Mode: $MODE"
+
+      - name: Inspect and select Xcode & SDKs
+        id: xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          CANDIDATE="$(ls -d /Applications/Xcode_26.0*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [[ -n "$CANDIDATE" ]]; then
+            sudo xcode-select -s "$CANDIDATE/Contents/Developer"
+          else
+            echo "::warning::Xcode 26.0.x not found on runner; falling back to default Xcode"
+          fi
+
+          echo "=== Available Xcodes ==="
+          ls -d /Applications/Xcode*.app 2>/dev/null || true
+
+          XCODE_VER_RAW="$(xcodebuild -version)"
+          echo "=== Selected Xcode ==="
+          echo "$XCODE_VER_RAW"
+          XCODE_SHORT="$(echo "$XCODE_VER_RAW" | head -n 1 | awk '{print $2}')"
+
+          echo "=== Installed Simulator Runtimes ==="
+          xcrun simctl runtime list || true
+
+          echo "=== Android SDK Check ==="
+          if [[ -n "${ANDROID_HOME:-}" && -d "$ANDROID_HOME/platforms/android-35" ]]; then
+            echo "Found Android SDK 35 at $ANDROID_HOME/platforms/android-35"
+          elif [[ -n "${ANDROID_SDK_ROOT:-}" && -d "$ANDROID_SDK_ROOT/platforms/android-35" ]]; then
+            echo "Found Android SDK 35 at $ANDROID_SDK_ROOT/platforms/android-35"
+          else
+            echo "::warning::Android SDK 35 not found at ANDROID_HOME=${ANDROID_HOME:-<unset>} / ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-<unset>}"
+          fi
+
+          echo "xcode_short=$XCODE_SHORT" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Enable Gradle build cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle"
+          cat <<'EOF' >> "$HOME/.gradle/gradle.properties"
+          org.gradle.caching=true
+          EOF
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+          gradle-home-cache-cleanup: true
+
+      - name: Cache Kotlin/Native compiler (~/.konan)
+        id: konan-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-kotlin-2.2.21-xcode-${{ steps.xcode.outputs.xcode_short }}-${{ hashFiles('build.gradle.kts', 'shared/build.gradle.kts', 'shared-debug/build.gradle.kts') }}
+          restore-keys: |
+            konan-${{ runner.os }}-${{ runner.arch }}-kotlin-2.2.21-xcode-${{ steps.xcode.outputs.xcode_short }}-
+            konan-${{ runner.os }}-${{ runner.arch }}-kotlin-2.2.21-
+
+      - name: Select iPhone simulator
+        id: sim
+        if: steps.meta.outputs.mode != 'build'
+        shell: bash
+        run: |
+          set -euo pipefail
+          SIM_INFO="$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          data = json.load(sys.stdin)
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              nums = [int(x) for x in re.findall(r"\d+", runtime)]
+              ver = tuple(nums[:3]) if nums else (0,)
+              for d in devices:
+                  if not d.get("isAvailable", False):
+                      continue
+                  name = d.get("name", "")
+                  if "iPhone" not in name:
+                      continue
+                  # Prefer standard iPhone models over SE/Plus/Max only slightly
+                  is_base = 1 if ("Pro" not in name and "Max" not in name and "Plus" not in name and "SE" not in name) else 0
+                  candidates.append((ver, is_base, name, d["udid"], runtime))
+          if not candidates:
+              sys.stderr.write("No available iPhone simulators found.\n")
+              sys.exit(1)
+          candidates.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+          _, _, name, udid, runtime = candidates[0]
+          print(f"{udid}|{name}|{runtime}")
+          ')"
+          IFS='|' read -r SIM_UDID SIM_NAME SIM_RUNTIME <<< "$SIM_INFO"
+          echo "Selected simulator: $SIM_NAME ($SIM_UDID) on $SIM_RUNTIME"
+          {
+            echo "udid=$SIM_UDID"
+            echo "name=$SIM_NAME"
+            echo "runtime=$SIM_RUNTIME"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build iOS Simulator app & package artifact
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          START_TS=$(date +%s)
+          SHORT_SHA="${{ steps.meta.outputs.short_sha }}"
+          MODE="${{ steps.meta.outputs.mode }}"
+
+          chmod +x gradlew
+
+          if [[ "$MODE" == "build" ]]; then
+            xcodebuild build \
+              -project "$XCODE_PROJECT" \
+              -scheme "$XCODE_SCHEME" \
+              -configuration Debug \
+              -destination "generic/platform=iOS Simulator" \
+              ARCHS=arm64 \
+              ONLY_ACTIVE_ARCH=YES \
+              CODE_SIGNING_ALLOWED=NO \
+              APP_COMMIT_SHA="$SHORT_SHA" \
+              -derivedDataPath "$DERIVED_DATA_PATH" \
+              | tee "$ARTIFACTS_DIR/diagnostics/xcodebuild-build.log"
+          else
+            xcodebuild build-for-testing \
+              -project "$XCODE_PROJECT" \
+              -scheme "$XCODE_SCHEME" \
+              -configuration Debug \
+              -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+              ARCHS=arm64 \
+              ONLY_ACTIVE_ARCH=YES \
+              CODE_SIGNING_ALLOWED=NO \
+              APP_COMMIT_SHA="$SHORT_SHA" \
+              -derivedDataPath "$DERIVED_DATA_PATH" \
+              | tee "$ARTIFACTS_DIR/diagnostics/xcodebuild-build.log"
+          fi
+
+          APP_PATH="$DERIVED_DATA_PATH/Build/Products/Debug-iphonesimulator/MaimaiData.app"
+          if [[ ! -d "$APP_PATH" ]]; then
+            echo "::error::Built app bundle not found at $APP_PATH"
+            exit 1
+          fi
+
+          ZIP_PATH="$ARTIFACTS_DIR/MaimaiData-ios-sim-arm64-${SHORT_SHA}.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$ZIP_PATH"
+          ls -lh "$ZIP_PATH"
+
+          END_TS=$(date +%s)
+          {
+            echo "duration_sec=$((END_TS - START_TS))"
+            echo "app_zip=$(basename "$ZIP_PATH")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run XCUITest smoke tests
+        id: uitest
+        if: steps.meta.outputs.mode != 'build' && steps.build.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          START_TS=$(date +%s)
+          RESULT_BUNDLE="$ARTIFACTS_DIR/TestResults.xcresult"
+          rm -rf "$RESULT_BUNDLE"
+
+          set +e
+          xcodebuild test-without-building \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -resultBundlePath "$RESULT_BUNDLE" \
+            | tee "$ARTIFACTS_DIR/diagnostics/xcodebuild-test.log"
+          TEST_EXIT="${PIPESTATUS[0]}"
+          set -e
+
+          END_TS=$(date +%s)
+          echo "duration_sec=$((END_TS - START_TS))" >> "$GITHUB_OUTPUT"
+          exit "$TEST_EXIT"
+
+      - name: Extract XCUITest summary and attachments
+        if: always() && steps.meta.outputs.mode != 'build'
+        shell: bash
+        run: |
+          set -uo pipefail
+          RESULT_BUNDLE="$ARTIFACTS_DIR/TestResults.xcresult"
+          if [[ -d "$RESULT_BUNDLE" ]]; then
+            xcrun xcresulttool get test-results summary --path "$RESULT_BUNDLE" \
+              > "$ARTIFACTS_DIR/diagnostics/xcresult-summary.json" 2>&1 || true
+            mkdir -p "$ARTIFACTS_DIR/diagnostics/attachments"
+            xcrun xcresulttool export attachments \
+              --path "$RESULT_BUNDLE" \
+              --output-path "$ARTIFACTS_DIR/diagnostics/attachments" \
+              > "$ARTIFACTS_DIR/diagnostics/export-attachments.log" 2>&1 || true
+          fi
+
+      - name: Run Kotlin/Native shared tests (full mode)
+        id: native-test
+        if: steps.meta.outputs.mode == 'full' && steps.build.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          START_TS=$(date +%s)
+
+          ./gradlew :shared:iosSimulatorArm64Test :shared-debug:iosSimulatorArm64Test --no-configuration-cache \
+            | tee "$ARTIFACTS_DIR/diagnostics/gradle-native-test.log"
+
+          END_TS=$(date +%s)
+          echo "duration_sec=$((END_TS - START_TS))" >> "$GITHUB_OUTPUT"
+
+      - name: Copy Gradle Native test reports
+        if: always() && steps.meta.outputs.mode == 'full'
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [[ -d "shared/build/reports/tests/iosSimulatorArm64Test" ]]; then
+            cp -R "shared/build/reports/tests/iosSimulatorArm64Test" "$ARTIFACTS_DIR/gradle-tests/shared" || true
+          fi
+          if [[ -d "shared-debug/build/reports/tests/iosSimulatorArm64Test" ]]; then
+            cp -R "shared-debug/build/reports/tests/iosSimulatorArm64Test" "$ARTIFACTS_DIR/gradle-tests/shared-debug" || true
+          fi
+
+      - name: Write job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## iOS Verify Summary"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Commit | \`${{ steps.meta.outputs.short_sha }}\` |"
+            echo "| Mode | \`${{ steps.meta.outputs.mode }}\` |"
+            echo "| Xcode | \`${{ steps.xcode.outputs.xcode_short || 'unknown' }}\` |"
+            echo "| Simulator | \`${{ steps.sim.outputs.name || 'none (build-only)' }}\` |"
+            echo "| Konan Cache Hit | \`${{ steps.konan-cache.outputs.cache-hit || 'false' }}\` |"
+            echo "| Build Outcome | \`${{ steps.build.outcome }}\` (${{ steps.build.outputs.duration_sec || 'n/a' }}s) |"
+            echo "| UI Smoke Outcome | \`${{ steps.uitest.outcome }}\` (${{ steps.uitest.outputs.duration_sec || 'n/a' }}s) |"
+            echo "| Native Tests Outcome | \`${{ steps.native-test.outcome }}\` (${{ steps.native-test.outputs.duration_sec || 'n/a' }}s) |"
+            echo "| Experience App Zip | \`${{ steps.build.outputs.app_zip || 'not produced' }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload experience app and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-verify-${{ steps.meta.outputs.mode }}-${{ steps.meta.outputs.short_sha }}
+          path: ${{ runner.temp }}/artifacts/
+          retention-days: 14
+          if-no-files-found: warn

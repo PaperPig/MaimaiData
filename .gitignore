@@ -9,6 +9,8 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
+/shared/build/
+/shared-debug/build/
 /captures
 .externalNativeBuild
 .cxx
@@ -18,3 +20,8 @@
 friend-relay-worker/node_modules/
 friend-relay-worker/.wrangler/
 friend-relay-worker/.dev.vars
+iosApp/iosApp.xcodeproj/xcuserdata/
+iosApp/iosApp.xcodeproj/project.xcworkspace/xcuserdata/
+iosApp/build/
+DerivedData/
+*.xcuserstate

@@ -14,6 +14,16 @@ kotlin {
         }
     }
 
+    listOf(
+        iosArm64(),
+        iosSimulatorArm64()
+    ).forEach { iosTarget ->
+        iosTarget.binaries.framework {
+            baseName = "Shared"
+            isStatic = true
+        }
+    }
+
     sourceSets {
         commonMain.dependencies {
             implementation(compose.runtime)
@@ -34,6 +44,7 @@ kotlin {
 }
 
 compose.resources {
+    publicResClass = true
     packageOfResClass = "com.paperpig.maimaidata.shared.resources"
 }
 

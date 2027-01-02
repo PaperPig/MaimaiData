@@ -2,7 +2,7 @@
 
 适用于 `migration/kmp`，承接 [Android A6 验收与 I1–I3 总计划](KMP_MIGRATION_PLAN.md)。后续 iOS 开发默认按本文推进。
 
-**当前进度**：I1 接入中。工作区已有 iOS 宿主、开发者菜单和 [Actions 工作流](../.github/workflows/ios-verify.yml)。按 [I1 实施检查单](#i1-实施检查单) 核对本地自测、云端构建与体验包验收结果。
+**当前进度**：I1 本地准备已完成，待触发首次 GitHub Actions `full` 验证。已完成 `:shared` 双 iOS 目标与静态框架（`Shared`）、`gradlew` LF 与可执行权限（`100755`）、`:shared` iOS Release 入口、独立 Debug 模块 `:shared-debug`（含 I1 脱敏样例、开发者菜单与 iOS Debug 入口）、`iosApp` Xcode 工程与 XCUITest 冒烟测试、以及仅监听 `ci/ios` 的 [Actions 工作流](../.github/workflows/ios-verify.yml)。Windows 本地结果：`:shared:testDebugUnitTest` 160/160、`:shared-debug:testDebugUnitTest` 6/6、`:app:testDebugUnitTest` 9/9、`:app:assembleDebug` 通过；`iosSimulatorArm64` 四个 `.klib` 编译任务全部成功（产物位于 `shared/build/classes/kotlin/iosSimulatorArm64/{main,test}/klib/` 与 `shared-debug/build/classes/kotlin/iosSimulatorArm64/{main,test}/klib/`）。待验收项：首次 `ci/ios` 云端 `full` 构建（Swift/链接/资源打包/XCUITest/Native 单测）与下载 `.app` 体验包后的浏览器或后续真机验收。最近一次构建链接：尚未触发。下一步：等待确认是否推送 `HEAD:refs/heads/ci/ios` 触发首次 `full` 构建。
 
 **每次接续开发**先核对本段进度、[当前阶段](#4-按功能推进)和[开发者菜单](#5-debug-开发者菜单)。完成一批后更新本段，记录已完成项、本地测试结果、待验收项、最近一次构建链接及下一步。按[触发节点与提醒](#触发节点与提醒)跟进，已有体验包能验证的反馈优先复用原包。
 
@@ -98,12 +98,12 @@
 
 ### I1 实施检查单
 
-- [ ] 在 `:shared` 加入两个 iOS 目标和 framework，创建 `iosApp`、共享 scheme 与 `iosMain` 入口。保持 Windows 本地单测与 Android Debug 构建可用，记录 Windows 编译 `.klib` 的实际结果。
-- [ ] 先解决整个 `:shared` 的 Native 编译。即使首页只挂 FiNALE，编译也会覆盖其余共享源码。将 JVM 专属调用留在平台实现中。
-- [ ] 采用 [Xcode 直接集成](https://kotlinlang.org/docs/multiplatform/multiplatform-direct-integration.html)，由 Actions 中的 Xcode 调用对应模块的 `embedAndSignAppleFrameworkForXcode`，避免外层再单独链接一次。确认 Git 中 `gradlew` 可执行且使用 LF 换行。
-- [ ] 按 [UIKit 接入说明](https://kotlinlang.org/docs/multiplatform/compose-uikit-integration.html) 配置 `Info.plist` 和宿主，验证中文、图标与资源打包。进入依赖图片的页面前注入 `LocalMaimaiImageRenderer`，当前默认实现会抛错。
-- [ ] 交付[第一版开发者菜单](#5-debug-开发者菜单)，同一包可载入 FiNALE 样例、清空输入并返回。此时无需实现后续阶段的账号或曲库模拟。
-- [ ] 按第 3 节配置工作流，核对普通分支推送不会触发。完成本地检查后汇报并确认首次 `full` 构建，跟进运行结果和体验包。
+- [x] 在 `:shared` 加入两个 iOS 目标和 framework，创建 `iosApp`、共享 scheme 与 `iosMain` 入口。保持 Windows 本地单测与 Android Debug 构建可用，记录 Windows 编译 `.klib` 的实际结果。（`:shared` 160/160、`:shared-debug` 6/6、`:app` 9/9、`:app:assembleDebug` 通过；Windows 上 `iosSimulatorArm64` main/test `.klib` 交叉编译全部成功。）
+- [x] 先解决整个 `:shared` 的 Native 编译。即使首页只挂 FiNALE，编译也会覆盖其余共享源码。将 JVM 专属调用留在平台实现中。（全部 80 个 `commonMain` 文件与 `commonTest` 已通过 Windows `compileKotlinIosSimulatorArm64` / `compileTestKotlinIosSimulatorArm64`；链接与测试运行仍待 Actions `full` 验证。）
+- [ ] 采用 [Xcode 直接集成](https://kotlinlang.org/docs/multiplatform/multiplatform-direct-integration.html)，由 Actions 中的 Xcode 调用对应模块的 `embedAndSignAppleFrameworkForXcode`，避免外层再单独链接一次。确认 Git 中 `gradlew` 可执行且使用 LF 换行。（已完成配置、`gradlew` `100755` 与 LF；待 Actions 验证。）
+- [ ] 按 [UIKit 接入说明](https://kotlinlang.org/docs/multiplatform/compose-uikit-integration.html) 配置 `Info.plist` 和宿主，验证中文、图标与资源打包。进入依赖图片的页面前注入 `LocalMaimaiImageRenderer`，当前默认实现会抛错。（已配置 `Info.plist` 并注入 `IosPlaceholderImageRenderer`；待 Actions 验证。）
+- [x] 交付[第一版开发者菜单](#5-debug-开发者菜单)，同一包可载入 FiNALE 样例、清空输入并返回。此时无需实现后续阶段的账号或曲库模拟。（已隔离到 `:shared-debug`，Android 使用 `debugImplementation`，iOS 仅 `Debug` 链接；待体验包验收。）
+- [ ] 按第 3 节配置工作流，核对普通分支推送不会触发。完成本地检查后汇报并确认首次 `full` 构建，跟进运行结果和体验包。（已创建仅监听 `ci/ios` 的工作流；待确认后推送触发。）
 - [ ] 首轮 UI 冒烟复用 [FiNALE 用例](KMP_MIGRATION_PLAN.md#5-首个试点的开发自测用例)。空输入提示错误，单独 TAP PERFECT = 1 得到 100.0000%，清空后 BREAK PERFECT = 1 且总分 2550 得到 100.7500%，改成 2499 报错并清除结果，最后收键盘并返回。
 - [ ] 在 Windows 下载同一提交的体验包，通过浏览器实际操作输入、计算与返回。若浏览器环境不适配，核对 Actions 自动测试结果，将未能亲自操作的部分标为待真机验收。
 
